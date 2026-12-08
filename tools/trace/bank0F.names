@@ -1,0 +1,166 @@
+# Names used when importing bank $0F with da65 (tools/trace6502.py --names).
+# Format: ADDR NAME [SIZE] [; comment]
+# All names and comments here are this project's own.
+
+# ---- Hardware registers --------------------------------------------------
+2000 PPUCTRL
+2001 PPUMASK
+2002 PPUSTATUS
+2005 PPUSCROLL
+2006 PPUADDR
+2007 PPUDATA
+4014 OAMDMA
+4015 APUSTATUS
+4016 JOY1
+4017 JOY2_FRAMECTR
+5010 MMC5_PCM_MODE
+5100 MMC5_PRG_MODE
+5101 MMC5_CHR_MODE
+5102 MMC5_RAM_PROTECT1
+5103 MMC5_RAM_PROTECT2
+5104 MMC5_EXRAM_MODE
+5105 MMC5_NT_MAPPING
+5106 MMC5_FILL_TILE
+5107 MMC5_FILL_COLOR
+5113 MMC5_PRG_RAM_BANK
+5114 MMC5_PRG_BANK_8000
+5115 MMC5_PRG_BANK_A000
+5116 MMC5_PRG_BANK_C000
+5117 MMC5_PRG_BANK_E000
+5120 MMC5_CHR_BANK0
+5121 MMC5_CHR_BANK1
+5122 MMC5_CHR_BANK2
+5123 MMC5_CHR_BANK3
+5127 MMC5_CHR_BANK7
+5200 MMC5_SPLIT_MODE
+5201 MMC5_SPLIT_SCROLL
+5202 MMC5_SPLIT_BANK
+5203 MMC5_IRQ_SCANLINE
+5204 MMC5_IRQ_STATUS
+5205 MMC5_MUL_A
+5206 MMC5_MUL_B
+
+# ---- RAM (only what is understood so far) ---------------------------------
+0000 tmp0 2
+0002 tmp2 2
+0004 tmp4 2
+0006 tmp6 2
+000A ppuctrl_shadow
+000B ppumask_shadow
+000C oam_used
+000D ppu_queue_read
+000E ppu_queue_write
+000F ram_queue_read
+0010 ram_queue_write
+0011 nmi_busy
+0012 frame_done
+001A bankswitch_lock
+001B frame_counter
+001D rng_state 3
+0027 current_thread
+0028 thread_sp 2
+002A thread_bank_8000 2
+002C thread_bank_A000 2
+002E thread_wram_write 2
+0030 bank_8000
+0031 bank_A000
+0032 wram_write_enabled
+0042 pad1_held
+0043 pad1_pressed
+0044 pad1_repeat
+0045 pad1_repeat_timer
+0047 pad1_previous
+0048 pad2_held
+00DC farcall_ptr 2
+0200 oam_buffer 256
+0300 ppu_queue 256
+0400 ram_queue 256
+0740 boot_tag 4
+07C0 palette_buffer 32
+
+# ---- Code and data in other banks called from here -------------------------
+8000 Bank05_8000
+8CC8 Bank05_8CC8
+A003 Bank00_A003
+ACD6 Bank03_ACD6
+
+# ---- Bank $0F --------------------------------------------------------------
+E000 Reset ; Power-on and soft reset entry
+E119 MainThreadLoop ; Main thread: run one step of the current mode, then wait for NMI
+E122 RunModeStep
+E15D BootTagText 5 ; "ISHI" + $FF; compared with boot_tag to tell a warm boot from a cold one
+E162 Nmi
+E3D9 ColorCycleTable 40
+E401 BitMasks 11
+E40C UpdateScroll ; Writes PPUSCROLL, including the screen shake
+E461 ApplyPpuShadows ; Copies ppuctrl_shadow/ppumask_shadow to the PPU
+E46C SetupScanlineIrq
+E498 ArmScanlineIrq
+E4A4 Irq ; MMC5 scanline IRQ: status-bar split
+E4E0 WasteTime ; JSR here burns 24 cycles
+E521 WaitForNmi
+E52A WaitForInFrame ; Spins until MMC5_IRQ_STATUS reports in-frame
+E532 WaitForFlag13 ; Not called from anywhere found so far
+E538 StoreFlag13
+E53B ReadControllers
+E5CD ReadJoypad ; X = port (0 or 1); returns buttons in A: A,B,Sel,Start,Up,Down,Left,Right = bits 7..0
+E5E9 DrawMetaspriteFlip ; Metasprite from the bank $02 set, with flipping
+E64C DrawMetaspriteClip ; Metasprite from the bank $08 set, clipped to the play area
+E6AD FlushPpuQueue ; Sends up to two queued PPU writes from ppu_queue
+E700 FlushRamQueue ; Applies up to two queued memory writes from ram_queue
+E752 ResetUpdateQueues
+E75D HideUnusedSprites
+E761 HideAllSprites
+E76F ApplyWramWriteState
+E775 WramWriteEnable
+E786 WramWriteDisable
+E797 FarCall ; JSR FarCall / .byte bank8000, bankA000 / .word target
+E7FE JumpToTmp0
+E801 FarCallXY ; Like FarCall, but passes X/Y through $EE/$EF
+E856 JumpToFarcallPtr
+E85B AdvanceRamQueuePtr
+E874 UploadPalettes ; A bit 0: sprite half, bit 1: background half
+E88A UploadPaletteHalf
+E8AF LoadPalette ; A = palette number; bit 7 set = sprite palette
+E8EF FadeIn
+E929 DarkenPaletteBuffer
+E937 FadeInStep
+E977 BrightenTowards
+E98B FadeOut
+E9B7 FadeOutStep
+E9CF RenderingOff
+E9E0 RenderingOn
+E9EC PpuIncrementBy1
+E9F6 PpuIncrementBy32
+EA00 ClearWram ; Fills $6000-$7690 with $90 (cold boot only)
+EA2B ResetScroll
+EA37 CopyNametableToWram
+EB13 CopyExramToWram
+EBB3 InitTable0744
+EBBF Table0744Init 12
+EBCB SetDefaultChrBanks
+EBE4 InitThreads ; Sets up the second thread to start at $A000 in bank $0B
+EC23 SoundSuspend
+EC37 SoundResume
+EC3E DrawPackedScreen ; X/Y = pointer to packed screen data
+EE63 DrawIndicator0634
+EEC7 MetaspritePtrLo 169
+EF70 MetaspritePtrHi 169
+F019 MetaspriteData 2914
+FB7B NextRandom ; Advances rng_state, result in A
+FB88 FillNametable ; A = tile, X = nametable high byte
+FBA3 SetPpuIncrement ; Carry set = +32, clear = +1
+FBD9 WritePpuStrings ; tmp0 = pointer to PPU string list
+FBE2 AddYToTmp0
+FBED AddYToTmp2 ; Not called from anywhere found so far
+FBF8 BgPalettes 320
+FD38 SpritePalettes 192
+FDF8 RandomBelow ; Returns a random number from 0 to A-1
+FE03 Divide16 ; ($E6) / ($EA); carry set on divide by zero
+FE3B Multiply8x8 ; Operands and result on the stack
+FE61 Multiply16x8 ; Operands and result on the stack
+FEA2 Multiply32x8 ; Operands and result on the stack
+FF19 Multiply16x16 ; Operands and result on the stack
+FFA2 Unused_FFA2 62
+FFE0 UnknownWords_FFE0 24
+FFFA Vectors 6

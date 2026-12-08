@@ -1,0 +1,13 @@
+# Copyrighted inputs: never commit these.
+*.nes
+*.rar
+*.zip
+/baserom/
+/reference/
+
+# Build output
+/build/
+*.o
+*.dbg
+*.map
+__pycache__/

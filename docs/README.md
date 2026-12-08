@@ -1,0 +1,17 @@
+# Technical notes
+
+Notes on how the disassembly is built and what we know about the ROM's
+structure. Articles about the game itself are in [../wiki/](../wiki/README.md).
+
+## How we work
+
+- [process.md](process.md): who does the work, inputs and hashes, method,
+  how progress is measured, confidence labels, tool versions
+- [sources.md](sources.md): everything we cite
+- [building.md](building.md): requirements, base ROM, build targets,
+  repository layout
+
+## ROM and hardware
+
+- [rom-layout.md](rom-layout.md): iNES header, MMC5 setup, vectors, RAM
+  signature, PRG bank windows

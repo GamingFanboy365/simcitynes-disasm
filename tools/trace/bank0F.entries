@@ -1,0 +1,41 @@
+# Entry points for tracing bank $0F (besides its NMI/RESET/IRQ vectors).
+# Each was checked to decode cleanly. Generated from JSR/JMP targets found
+# in other banks, then filtered by hand (see docs/process.md).
+#
+# addr   refs  note
+E498   2
+E521   51
+E538   8
+E5E9   21
+E64C   1
+E6AD   4
+E700   4
+E752   11
+E75D   10
+E761   33
+E775   25
+E786   24
+E797   88
+E801   21
+E807   5
+E8AF   8
+E8EF   14
+E920   6
+E98B   26
+E9CF   12
+E9E0   12
+EA2B   2
+EBCB   10
+EC3E   15
+FB7B   33
+FB88   2
+FBD9   6
+FDF8   27
+FE00   3
+FE03   16
+FE3B   14
+FE61   19
+FEA2   1
+FF19   9
+E532   0     not called from anywhere we have found (waits on $13)
+FBED   0     not called from anywhere we have found (adds Y to pointer $02)
