@@ -91,22 +91,38 @@ We used three kinds of evidence:
 | `$02` | `$04000` | `$A000` | Verified (far calls) | 4 at `$A000` | 2 / 6 / 25 / 10 |
 | `$03` | `$06000` | `$A000` | Verified (far calls) | 18 at `$A000` | 6 / 173 / 7 / 88 |
 | `$04` | `$08000` | `$8000` | Likely | none | 30 / 4 / 1 / 3 |
-| `$05` | `$0A000` | `$8000` | Likely | none | 108 / 6 / 1 / 15 |
+| `$05` | `$0A000` | `$8000` | Verified (NMI handler maps it there) | none | 108 / 6 / 1 / 15 |
 | `$06` | `$0C000` | `$8000` | Verified (far calls) | 20 at `$8000` | 25 / 5 / 27 / 20 |
 | `$07` | `$0E000` | `$8000` | Verified (far calls) | 27 at `$8000` | 106 / 6 / 4 / 40 |
-| `$08` | `$10000` | `$8000` | Tentative | none | 1 / 0 / 0 / 32 |
+| `$08` | `$10000` | `$8000` | Verified (`DrawMetaspriteClip` maps it there; data only so far) | none | 1 / 0 / 0 / 32 |
 | `$09` | `$12000` | `$A000` | Verified (far calls) | 6 at `$A000` | 2 / 185 / 5 / 75 |
 | `$0A` | `$14000` | `$A000` | Verified (far calls) | 21 at `$A000` | 45 / 98 / 2 / 70 |
 | `$0B` | `$16000` | `$A000` | Verified (far calls) | 4 at `$A000` | 0 / 363 / 19 / 102 |
 | `$0C` | `$18000` | `$8000` | Verified (boot, far calls) | 9 at `$8000` | 248 / 64 / 2 / 59 |
-| `$0D` | `$1A000` | `$A000` | Likely (mapped there at boot) | none | 24 / 77 / 2 / 35 |
+| `$0D` | `$1A000` | `$A000` | Verified (boot, NMI handler) | none | 24 / 77 / 2 / 35 |
 | `$0E` | `$1C000` | `$C000` | Likely (mapped there at boot) | none | 1 / 1 / 1 / 10 |
 | `$0F` | `$1E000` | `$E000` | Verified (holds the vectors) | n/a | 14 / 12 / 9 / 153 |
 
 Calls into `$E000` are expected from every bank, because bank `$0F` is
-always mapped there. Banks `$04`, `$05`, `$08`, `$0D` and `$0E` are never
-far-call targets. They may be switched in some other way, or hold mostly
-data.
+always mapped there. Banks `$05`, `$08`, `$0D` and `$0E` are never far-call
+targets, but bank `$0F` maps them directly (see below). Nothing found so far
+maps bank `$04`.
+
+### Direct bank switches in bank `$0F`
+
+Besides far calls, bank `$0F` writes the bank registers itself in a few
+places:
+
+| Where | `$8000` | `$A000` | Then |
+|-------|---------|---------|------|
+| `Nmi` (`$E258`) | `$05` | `$0D` | calls `$8CC8` and `$8000` |
+| `Nmi` (`$E35B`) | `$0A` | `$00` | calls `$A003` (bank `$00`); bank `$0A` is mapped at `$8000`, probably as data |
+| `Nmi` (`$E38F`) | `$07` | `$03` | calls `$ACD6` (bank `$03`) |
+| `DrawMetaspriteFlip` (`$E5E9`) | unchanged | `$02` | reads metasprite data from bank `$02` |
+| `DrawMetaspriteClip` (`$E64C`) | `$08` | unchanged | reads metasprite data from bank `$08` |
+
+This means bank `$0A` is used in both windows: code at `$A000` and, it
+seems, data at `$8000`.
 
 ## Far calls — Verified
 

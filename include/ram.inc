@@ -1,0 +1,48 @@
+; ram.inc - names for RAM locations that are understood so far.
+;
+; Anything not listed here still appears as a plain address in the source.
+
+.ifndef RAM_INC
+RAM_INC = 1
+
+; ---- Zero page -------------------------------------------------------------
+tmp0               = $00        ; 2 bytes, general pointer/scratch
+tmp2               = $02        ; 2 bytes
+tmp4               = $04        ; 2 bytes
+tmp6               = $06        ; 2 bytes
+ppuctrl_shadow     = $0A        ; copied to PPUCTRL by the NMI handler
+ppumask_shadow     = $0B        ; copied to PPUMASK by the NMI handler
+oam_used           = $0C        ; next free byte in oam_buffer this frame
+ppu_queue_read     = $0D        ; read index into ppu_queue
+ppu_queue_write    = $0E        ; write index into ppu_queue
+ram_queue_read     = $0F        ; read index into ram_queue
+ram_queue_write    = $10        ; write index into ram_queue
+nmi_busy           = $11        ; nonzero while the NMI handler is running
+frame_done         = $12        ; set to $FF at the end of every NMI
+bankswitch_lock    = $1A        ; nonzero while FarCall is changing banks
+frame_counter      = $1B
+rng_state          = $1D        ; 3 bytes, see NextRandom
+current_thread     = $27        ; 0 = main thread, 1 = second thread
+thread_sp          = $28        ; 2 bytes: saved stack pointer per thread
+thread_bank_8000   = $2A        ; 2 bytes: saved $8000 bank per thread
+thread_bank_A000   = $2C        ; 2 bytes: saved $A000 bank per thread
+thread_wram_write  = $2E        ; 2 bytes: saved wram_write_enabled per thread
+bank_8000          = $30        ; copy of the bank in MMC5_PRG_BANK_8000
+bank_A000          = $31        ; copy of the bank in MMC5_PRG_BANK_A000
+wram_write_enabled = $32        ; $FF = PRG RAM writable, $00 = protected
+pad1_held          = $42        ; buttons held: A,B,Sel,Start,Up,Down,Left,Right = bits 7..0
+pad1_pressed       = $43        ; buttons newly pressed this frame
+pad1_repeat        = $44        ; like pad1_pressed, plus auto-repeat while held
+pad1_repeat_timer  = $45
+pad1_previous      = $47        ; pad1_held from the previous read
+pad2_held          = $48
+farcall_ptr        = $DC        ; 2 bytes, used by FarCallXY
+
+; ---- Other RAM ---------------------------------------------------------------
+oam_buffer         = $0200      ; sprite buffer sent with OAMDMA
+ppu_queue          = $0300      ; queued VRAM writes (see FlushPpuQueue)
+ram_queue          = $0400      ; queued memory writes (see FlushRamQueue)
+boot_tag           = $0740      ; 4 bytes, holds "ISHI" after a boot
+palette_buffer     = $07C0      ; 32 bytes, sent to the PPU by UploadPalettes
+
+.endif

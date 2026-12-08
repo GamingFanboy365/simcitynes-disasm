@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Turn da65 output for one bank into a project source file.
+
+    tools/import_bank.py --bank 0F --listing build/bank0F.da65.s --out src/bank0F.s
+
+What it does:
+  * drops da65's header and every 'NAME := $xxxx' line for a name that is
+    already defined in include/*.inc
+  * keeps other equates (addresses in other banks), rewritten as 'NAME = $xxxx'
+  * turns 'jsr FarCall' / 'jsr FarCallXY' followed by four inline bytes into
+    the farcall / farcall_xy macros
+  * turns the vector bytes at $FFFA into '.word Nmi, Reset, Irq' when those
+    labels exist
+"""
+
+import argparse
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+EQU_RE = re.compile(r"^(\w+)\s*:=\s*\$([0-9A-Fa-f]+)\s*$")
+DEF_RE = re.compile(r"^\s*(\w+)\s*=\s*\$([0-9A-Fa-f]+)")
+BYTES_RE = re.compile(r"^\s+\.byte\s+(.*)$")
+LABEL_RE = re.compile(r"^(\w+):")
+
+
+def included_names():
+    names = {}
+    for inc in (ROOT / "include").glob("*.inc"):
+        for line in inc.read_text().splitlines():
+            m = DEF_RE.match(line)
+            if m:
+                names[m.group(1)] = int(m.group(2), 16)
+    return names
+
+
+def parse_bytes(text):
+    text = text.split(";", 1)[0]
+    return [int(x.strip().lstrip("$"), 16) for x in text.split(",") if x.strip()]
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--bank", required=True)
+    ap.add_argument("--base", required=True, help="CPU address the bank runs at, e.g. E000")
+    ap.add_argument("--listing", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--title", default="")
+    args = ap.parse_args()
+
+    known = included_names()
+    bank_base = int(args.base, 16)
+    lines = pathlib.Path(args.listing).read_text().splitlines()
+
+    # Pass 1: equates and labels
+    labels = {}
+    equates = []
+    body = []
+    started = False
+    for line in lines:
+        m = EQU_RE.match(line)
+        if m:
+            name, value = m.group(1), int(m.group(2), 16)
+            if name in known:
+                if known[name] != value:
+                    sys.exit(f"{name}: include says ${known[name]:04X}, da65 says ${value:04X}")
+            else:
+                equates.append((name, value))
+            labels[value] = name
+            continue
+        if not started:
+            if line.startswith(";") or not line.strip() or ".setcpu" in line:
+                continue
+            started = True
+        body.append(line)
+
+    # Pass 2: far calls and vectors. Inline bytes may be split over lines,
+    # so collect enough bytes after the jsr.
+    out = []
+    i = 0
+    while i < len(body):
+        line = body[i]
+        m = re.match(r"^(\w+:)?(\s+)jsr\s+(FarCall|FarCallXY)\s*$", line)
+        if m:
+            got, j = [], i + 1
+            extra = []
+            while len(got) < 4 and j < len(body):
+                bm = BYTES_RE.match(body[j])
+                if not bm or LABEL_RE.match(body[j]):
+                    break
+                vals = parse_bytes(bm.group(1))
+                need = 4 - len(got)
+                got += vals[:need]
+                extra = vals[need:]
+                j += 1
+            if len(got) == 4:
+                b8, ba, lo, hi = got
+                tgt = hi << 8 | lo
+                # Only name targets inside this bank: the same address in
+                # another window can belong to different banks.
+                in_bank = bank_base <= tgt < bank_base + 0x2000
+                tname = labels.get(tgt, f"${tgt:04X}") if in_bank else f"${tgt:04X}"
+                macro = "farcall" if m.group(3) == "FarCall" else "farcall_xy"
+                label = m.group(1) or ""
+                out.append(f"{label}{m.group(2)}{macro} {tname}, ${b8:02X}, ${ba:02X}")
+                if extra:
+                    out.append("        .byte   " + ",".join(f"${v:02X}" for v in extra))
+                i = j
+                continue
+        out.append(line)
+        i += 1
+
+    text = "\n".join(out)
+    if all(re.search(rf"^{n}:", text, re.M) for n in ("Nmi", "Reset", "Irq")):
+        text = re.sub(
+            r"^Vectors:\s*\.byte\s+\$[0-9A-F]{2},\$[0-9A-F]{2},\$[0-9A-F]{2},\$[0-9A-F]{2},\$[0-9A-F]{2},\$[0-9A-F]{2}\s*$",
+            "Vectors:\n        .word   Nmi\n        .word   Reset\n        .word   Irq",
+            text, flags=re.M)
+
+    head = [
+        f"; PRG bank ${args.bank} (8 KiB).{(' ' + args.title) if args.title else ''}",
+        "; See docs/rom-layout.md for how this bank is mapped.",
+        "",
+        '.include "hardware.inc"',
+        '.include "ram.inc"',
+        '.include "macros.inc"',
+        "",
+    ]
+    if equates:
+        head.append("; Addresses in other banks")
+        width = max(len(n) for n, _ in equates)
+        for name, value in sorted(equates, key=lambda e: e[1]):
+            head.append(f"{name.ljust(width)} = ${value:04X}")
+        head.append("")
+    head.append(f'.segment "BANK{args.bank}"')
+    head.append("")
+    pathlib.Path(args.out).write_text("\n".join(head) + "\n" + text.rstrip() + "\n")
+    print("wrote", args.out)
+
+
+if __name__ == "__main__":
+    main()

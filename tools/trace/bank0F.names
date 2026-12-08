@@ -132,7 +132,7 @@ E9CF RenderingOff
 E9E0 RenderingOn
 E9EC PpuIncrementBy1
 E9F6 PpuIncrementBy32
-EA00 ClearWram ; Fills $6000-$7690 with $90 (cold boot only)
+EA00 ClearWram ; Fills $6000-$768F with $90 (on cold boot, and from one call in another bank)
 EA2B ResetScroll
 EA37 CopyNametableToWram
 EB13 CopyExramToWram
@@ -142,7 +142,7 @@ EBCB SetDefaultChrBanks
 EBE4 InitThreads ; Sets up the second thread to start at $A000 in bank $0B
 EC23 SoundSuspend
 EC37 SoundResume
-EC3E DrawPackedScreen ; X/Y = pointer to packed screen data
+EC3E UnpackToVram ; X/Y = pointer to a packed VRAM data header
 EE63 DrawIndicator0634
 EEC7 MetaspritePtrLo 169
 EF70 MetaspritePtrHi 169

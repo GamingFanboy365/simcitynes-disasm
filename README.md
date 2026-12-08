@@ -9,9 +9,9 @@ December 2018. The source here assembles with
 ## Progress
 
 <!-- progress:start -->
-**PRG disassembled: 0.00%** (0 of 131,072 bytes)
+**PRG disassembled: 6.25%** (8,192 of 131,072 bytes)
 
-`░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░`
+`██░░░░░░░░░░░░░░░░░░░░░░░░░░░░`
 
 | Bank | Disassembled | Progress |
 |------|-------------:|----------|
@@ -30,7 +30,7 @@ December 2018. The source here assembles with
 | $0C |   0.00% | `░░░░░░░░░░░░░░░░░░░░` |
 | $0D |   0.00% | `░░░░░░░░░░░░░░░░░░░░` |
 | $0E |   0.00% | `░░░░░░░░░░░░░░░░░░░░` |
-| $0F |   0.00% | `░░░░░░░░░░░░░░░░░░░░` |
+| $0F | 100.00% | `████████████████████` |
 
 _Counts PRG bytes written as source rather than pulled raw from the base ROM. CHR graphics are not counted. Regenerate with `make progress`._
 <!-- progress:end -->

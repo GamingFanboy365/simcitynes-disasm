@@ -14,4 +14,9 @@ structure. Articles about the game itself are in [../wiki/](../wiki/README.md).
 ## ROM and hardware
 
 - [rom-layout.md](rom-layout.md): iNES header, MMC5 setup, vectors, RAM
-  signature, PRG bank windows
+  signature, far calls, PRG bank windows
+
+## Banks
+
+- [bank0F.md](bank0F.md): the fixed bank: boot, NMI/IRQ, the two threads,
+  update queues, graphics helpers, controllers, math

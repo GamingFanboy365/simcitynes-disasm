@@ -33,10 +33,16 @@ SHA-1  6ba9ea7000b2beb1a8ffabd198f4dc1338cb850e   (262,160 bytes, iNES header in
    `ROMDATA` line, which copies its bytes straight out of the base ROM. The
    build already produces the original ROM exactly, so the project never
    starts from a broken state.
-2. **Replace raw bytes with source, one piece at a time.** We find code with
-   `da65` and by following jumps and calls by hand. Each piece goes in as
-   instructions or as `.byte`/`.word` data, with our own labels and comments,
-   and its `ROMDATA` range shrinks to match.
+2. **Replace raw bytes with source, one bank at a time.**
+   - `tools/trace6502.py` follows the code from known entry points
+     (vectors, and calls from other banks, filtered by hand) and marks what
+     is code and what is data. It understands the game's far calls.
+   - Entry points and our names for each bank are kept in
+     `tools/trace/bankNN.entries` and `tools/trace/bankNN.names`.
+   - `da65` disassembles using the tracer's map, and `tools/import_bank.py`
+     turns that into `src/bankNN.s`, using the shared includes and macros.
+   - After import, the source file is edited by hand. Labels are renamed
+     and comments added as the code becomes understood.
 3. **Rebuild and compare after every change.** The output must still match
    the SHA-1 above. A change that breaks the match does not get committed.
 4. **Document what we learn.** Technical findings go in `docs/`, and
@@ -75,5 +81,6 @@ say which one the code supports.
 | GNU Make | 4.3 | build |
 | Python | 3.13 | `tools/` scripts |
 | unar | 1.10.1 | opening the reference archive |
+| FCEUX | 2.6.5 | checking behaviour in an emulator (for **Observed** claims); not part of the build |
 
 See [building.md](building.md) to set up a build yourself.

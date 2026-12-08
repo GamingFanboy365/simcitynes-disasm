@@ -95,9 +95,9 @@ def main():
     args = ap.parse_args()
     raw = raw_bytes_per_bank()
     block = render(raw)
-    print(block)
     if args.update:
         update(args.update, block)
+    print(block)
 
 
 if __name__ == "__main__":

@@ -39,6 +39,8 @@ sound effect below is the only specific example we have so far.
 | Park tree animation | Trees on park tiles go through an animation cycle, but all of its frames are the same tile, so nothing visibly changes. | Reported | BFS notes |
 | Unreferenced sound effect | One sound effect is never triggered by the game. The Guide gives a Game Genie code plus a RAM write (`$08` to `$00F1`) to hear it. | Reported | Guide §XVI |
 | Spare name buffers | Of five text-name buffers, two are never used. A third, the bank's name, is never filled in and always prints blank. | Reported | Guide §XVI |
+| `WaitForFlag13` (`$E532`) | A small routine that waits for `$13` to become nonzero, then clears it. No `JSR` or `JMP` anywhere in the ROM targets it. | Verified (no direct callers; a pointer to it hasn't been ruled out) | [bank0F.md](../docs/bank0F.md) |
+| `AddYToTmp2` (`$FBED`) | Adds Y to the pointer in `$02`/`$03`. It's the unused twin of `AddYToTmp0` just before it. | Verified (no direct callers; a pointer to it hasn't been ruled out) | [bank0F.md](../docs/bank0F.md) |
 
 ## Unfinished features
 
@@ -57,7 +59,7 @@ sound effect below is the only specific example we have so far.
 | Item | Description | Status | Source |
 |------|-------------|--------|--------|
 | Debug mode | A two-controller button sequence entered while a message window is open turns on a debug mode. It shows "I AM GOD" alerts, makes building free, and turns off placement collision checks. Entering it again turns it off. | Reported | Guide §XII; BFS notes; TCRF |
-| Soft reset | Holding A+B+Select+Start on controller 1 resets the game. | Reported | Guide §XII; BFS notes |
+| Soft reset | Holding A+B+Select+Start on controller 1 resets the game. The NMI handler checks for it every frame (`$E3B2`), and the boot code waits for those buttons to be released (`$E053`). | Verified | Guide §XII; BFS notes; [bank0F.md](../docs/bank0F.md) |
 | Clear save data | Holding A+B+Up+Left on controller 2 at the title screen erases SRAM. | Reported | Guide §XII; BFS notes |
 | Movable windows | The small menu windows can be dragged around by grabbing their top-left corner with A. | Reported | BFS notes |
 
@@ -65,4 +67,6 @@ sound effect below is the only specific example we have so far.
 
 | Item | Description | Status |
 |------|-------------|--------|
+| Values before the vectors | `$FFE0`–`$FFF9` holds six 16-bit values (`$0849`, `$0600`, `$218D`, `$88D0`, `$A40B`, `$AEDD`), each after two zero bytes. They aren't simple checksums. Their purpose is unknown. | Verified (contents only) |
+| Odd filler byte | `$FFC0`–`$FFDF` is `$FF` filler except for one `$FE` at `$FFC4`. | Verified (contents only) |
 | `"ISHI"` RAM signature | An ASCII string at `$E15D` (bank `$0F`) that the reset code compares with RAM at `$0740`. If they differ, it calls `$EA00`. The Guide and BFS notes say this is a soft- vs hard-reset check. See [../docs/rom-layout.md](../docs/rom-layout.md). | Verified |

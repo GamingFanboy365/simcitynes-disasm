@@ -243,7 +243,8 @@ def write_info(path, tr, rom_rel, bank, names=None):
         if size > 1:
             entry += f" SIZE {size};"
         if comment:
-            entry += f' COMMENT "{comment}";'
+            safe = comment.replace('"', "'")   # da65 info files cannot escape quotes
+            entry += f' COMMENT "{safe}";'
         lines.append(entry + " };")
         labelled.add(addr)
     for addr in sorted(tr.labels):
