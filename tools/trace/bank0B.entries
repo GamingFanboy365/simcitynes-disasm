@@ -1,0 +1,8 @@
+# Entry points for tracing bank $0B (runs at $A000).
+# addr   note
+A000     second thread starts here (InitThreads in bank $0F)
+B906     far call
+B958     far call
+BD74     far call
+BF88     far call
+B35F     not referenced anywhere in the ROM; jumps to $B8C7

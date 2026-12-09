@@ -25,10 +25,10 @@ check-baserom:
 	@sha1sum -c --quiet baserom.sha1 || { echo "$(BASEROM) is not the expected ROM (see README)."; exit 1; }
 
 build/%.o: src/%.s $(INCS) | build check-baserom
-	$(CA65) -g -I include --bin-include-dir . -o $@ $<
+	$(CA65) -g -U -I include --bin-include-dir . -o $@ $<
 
 $(ROM): $(OBJS) $(CFG)
-	$(LD65) -C $(CFG) -o $@ -m build/simcity.map --dbgfile build/simcity.dbg $(OBJS)
+	$(LD65) -C $(CFG) -o $@ -m build/simcity.map -Ln build/simcity.lbl --dbgfile build/simcity.dbg $(OBJS)
 
 verify: $(ROM)
 	@sha1sum -c --quiet simcity.sha1 && echo "OK: $(ROM) matches the original."

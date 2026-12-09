@@ -41,6 +41,8 @@ SHA-1  6ba9ea7000b2beb1a8ffabd198f4dc1338cb850e   (262,160 bytes, iNES header in
      `tools/trace/bankNN.entries` and `tools/trace/bankNN.names`.
    - `da65` disassembles using the tracer's map, and `tools/import_bank.py`
      turns that into `src/bankNN.s`, using the shared includes and macros.
+   - Bank `$0F` exports its named labels, and the build auto-imports them
+     (`ca65 -U`), so other banks can call its routines by name.
    - After import, the source file is edited by hand. Labels are renamed
      and comments added as the code becomes understood.
 3. **Rebuild and compare after every change.** The output must still match

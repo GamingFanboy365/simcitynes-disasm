@@ -11,6 +11,27 @@ Bank05_8CC8 = $8CC8
 Bank00_A003 = $A003
 Bank03_ACD6 = $ACD6
 
+; Labels other banks may use (they are auto-imported there).
+.export Reset, MainThreadLoop, RunModeStep, BootTagText, Nmi
+.export ColorCycleTable, BitMasks, UpdateScroll, ApplyPpuShadows
+.export SetupScanlineIrq, ArmScanlineIrq, Irq, WasteTime, WaitForNmi
+.export WaitForInFrame, WaitForFlag13, StoreFlag13, ReadControllers
+.export ReadJoypad, DrawMetaspriteFlip, DrawMetaspriteClip, FlushPpuQueue
+.export FlushRamQueue, ResetUpdateQueues, HideUnusedSprites, HideAllSprites
+.export ApplyWramWriteState, WramWriteEnable, WramWriteDisable, FarCall
+.export JumpToTmp0, FarCallXY, JumpToFarcallPtr, AdvanceRamQueuePtr
+.export UploadPalettes, UploadPaletteHalf, LoadPalette, FadeIn
+.export DarkenPaletteBuffer, FadeInStep, BrightenTowards, FadeOut
+.export FadeOutStep, RenderingOff, RenderingOn, PpuIncrementBy1
+.export PpuIncrementBy32, ClearWram, ResetScroll, CopyNametableToWram
+.export CopyExramToWram, InitTable0744, Table0744Init, SetDefaultChrBanks
+.export InitThreads, SoundSuspend, SoundResume, UnpackToVram
+.export DrawIndicator0634, MetaspritePtrLo, MetaspritePtrHi, MetaspriteData
+.export NextRandom, FillNametable, SetPpuIncrement, WritePpuStrings
+.export AddYToTmp0, AddYToTmp2, BgPalettes, SpritePalettes, RandomBelow
+.export Divide16, Multiply8x8, Multiply16x8, Multiply32x8, Multiply16x16
+.export Unused_FFA2, UnknownWords_FFE0, Vectors
+
 .segment "BANK0F"
 
 Reset:  sei
@@ -312,7 +333,7 @@ LE295:  pla
         sta     MMC5_PRG_BANK_8000
 LE2A1:  lda     $012D
         bne     LE2D6
-        lda     $060B
+        lda     game_speed
         cmp     #$03
         bne     LE2B4
         lda     #$00
@@ -322,7 +343,7 @@ LE2B4:  lda     $0532
         bne     LE2BC
         inc     $0536
 LE2BC:  lda     $0536
-        ldx     $060B
+        ldx     game_speed
         bne     LE2CA
         and     #$7F
         bne     LE2D6
@@ -976,7 +997,8 @@ WramWriteDisable:
         rts
 
 ; JSR FarCall / .byte bank8000, bankA000 / .word target
-FarCall:dec     bankswitch_lock
+FarCall:
+        dec     bankswitch_lock
         sta     tmp2+1
         stx     tmp4
         sty     tmp4+1
@@ -1272,7 +1294,8 @@ LE986:  iny
         bne     LE97B
         rts
 
-FadeOut:lda     $0106
+FadeOut:
+        lda     $0106
         pha
         lda     #$01
         sta     $0106

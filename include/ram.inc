@@ -39,10 +39,22 @@ pad2_held          = $48
 farcall_ptr        = $DC        ; 2 bytes, used by FarCallXY
 
 ; ---- Other RAM ---------------------------------------------------------------
-oam_buffer         = $0200      ; sprite buffer sent with OAMDMA
-ppu_queue          = $0300      ; queued VRAM writes (see FlushPpuQueue)
-ram_queue          = $0400      ; queued memory writes (see FlushRamQueue)
+oam_buffer         = $0200      ; 256 bytes, sprite buffer sent with OAMDMA
+ppu_queue          = $0300      ; 256 bytes, queued VRAM writes (see FlushPpuQueue)
+ram_queue          = $0400      ; 256 bytes, queued memory writes (see FlushRamQueue)
 boot_tag           = $0740      ; 4 bytes, holds "ISHI" after a boot
 palette_buffer     = $07C0      ; 32 bytes, sent to the PPU by UploadPalettes
+
+; ---- Simulation --------------------------------------------------------------
+sim_handshake      = $0101      ; second thread sets $FF and waits for the main thread to clear it
+sim_year           = $0605      ; 2 bytes, stops at 9999
+sim_month          = $0607      ; 0-11
+sim_pass           = $0608      ; counts passes of SimLoop
+game_speed         = $060B      ; 3 = stopped
+map_x              = $06A1      ; map cursor used by GetMapTile/SetMapTile (0-75)
+map_y              = $06A2
+
+; ---- PRG RAM (bank 4 at $6000) --------------------------------------------------
+city_map           = $6000      ; 5776 bytes: 76 rows of 76 tiles
 
 .endif

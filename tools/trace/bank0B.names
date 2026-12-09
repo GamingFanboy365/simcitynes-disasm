@@ -1,0 +1,44 @@
+# Names used when importing bank $0B with da65 (tools/trace6502.py --names).
+# Format: ADDR NAME [SIZE] [; comment]
+# All names and comments here are this project's own.
+
+A000 SimThreadStart ; Second thread starts here (see InitThreads)
+A034 SimLoop ; One pass of the simulation; loops forever
+A17A SpeedSkipMask 4 ; Indexed by game speed ($060B)
+A17E SpeedPhaseMask 4
+A182 SpeedPhaseA 4
+A186 SpeedPhaseB 4
+A18A SpeedPhaseC 4
+A18E YieldToMainThread ; Sets $0101/$0106, then waits until the main thread clears $0101
+A19E ScanWholeMap ; Visits all 76x76 map tiles
+B137 SnapToBuildingCorner ; If the tile is part of a building, moves the cursor to the building's corner
+B178 BuildingCornerDX 15
+B187 BuildingCornerDY 15
+B196 GetMapTile ; A = tile at ($06A1, $06A2)
+B1B1 SetMapTile ; Writes A to the tile at ($06A1, $06A2)
+B1D3 StepCursor ; X = direction; carry set if the edge of the map stops it
+B1E5 StepCursorOpposite ; Same, with directions reversed
+B1F7 CursorUp
+B201 CursorRight
+B20D CursorDown
+B219 CursorLeft
+B223 CursorBlocked
+B225 SaveCursor ; X = slot
+B232 RestoreCursor ; X = slot
+B23F ClearScanTotals ; Zeroes the counters filled in by a map scan
+B2FD AdvanceTileAnimation ; Steps tiles $E7-$EA towards $B4 until none are left
+B33D TileAnimationNext 4
+B35F UnusedBlockDistance ; Not referenced anywhere in the ROM
+B685 ReadMap19_816A
+B68B ReadMap19_82D4
+B691 ReadMap19_821F
+B697 ReadMap19_80B5
+B69D ReadMap19_8000
+B6A3 ReadMap19_83ED
+B6A7 ReadMap19 ; X/Y = base of a 19x19 nibble map; reads the value for the cursor
+B6C6 ReadMap38_7962 ; 38x38 nibble map
+B6E7 ReadMap10 ; 10x10 nibble map chosen by $06C4
+B71D ReadMapNibble
+B8C7 BlockDistance ; |dx|/8 + |dy|/8 between ($06BF,$06C0) and the cursor, at most 15; only reached from UnusedBlockDistance
+B9DC BitMasksMsbFirst 8
+B9E4 TileFlags 256

@@ -23,6 +23,7 @@ Options:
 
 import argparse
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -105,6 +106,15 @@ class Tracer:
         self.forced_data = set()
         self.problems = []
 
+    def farcall_hits_me(self, bank8000, bankA000, tgt):
+        """True if a far call with these bank bytes runs code in this bank."""
+        if not self.inside(tgt):
+            return False
+        if self.base >= 0xC000:            # $C000/$E000 windows are never switched by far calls
+            return True
+        value = bank8000 if tgt < 0xA000 else bankA000
+        return bool(value & 0x80) and (value & 0x0F) == self.bank
+
     def inside(self, a):
         return self.base <= a < self.end
 
@@ -170,7 +180,7 @@ class Tracer:
                         if operand in self.farcalls and size >= 4 and self.inside(nxt + 3):
                             tgt = self.byte(nxt + 2) | self.byte(nxt + 3) << 8
                             self.farcall_targets.append((pc, self.byte(nxt), self.byte(nxt + 1), tgt))
-                            if self.inside(tgt):
+                            if self.farcall_hits_me(self.byte(nxt), self.byte(nxt + 1), tgt):
                                 self._target(tgt, "call", todo)
                         nxt += size
                     pc = nxt
@@ -213,6 +223,39 @@ def read_names(path):
             continue
         size = int(parts[2]) if len(parts) > 2 else 1
         names[hexaddr(parts[0])] = (parts[1], size, comment.strip())
+    return names
+
+
+def include_names():
+    """Names defined in include/*.inc as 'name = $xxxx'. A comment like
+    '; 2 bytes' gives the size, so da65 writes name+1 and so on."""
+    names = {}
+    def_re = re.compile(r"^\s*(\w+)\s*=\s*\$([0-9A-Fa-f]+)\s*(?:;(.*))?$")
+    for inc in sorted((ROOT / "include").glob("*.inc")):
+        for line in inc.read_text().splitlines():
+            m = def_re.match(line)
+            if not m or m.group(1).isupper() and m.group(1).endswith("_INC"):
+                continue
+            size = 1
+            sm = re.search(r"(\d+) bytes", m.group(3) or "")
+            if sm:
+                size = int(sm.group(1))
+            addr = int(m.group(2), 16)
+            if addr > 0xFFFF or m.group(1).startswith("BASEROM_"):
+                continue                   # constants, not addresses
+            names[addr] = (m.group(1), size, "")
+    return names
+
+
+def fixed_bank_names(path):
+    """Labels at $C000-$FFFF (banks that never move) from an ld65 -Ln file."""
+    names = {}
+    for line in pathlib.Path(path).read_text().splitlines():
+        parts = line.split()
+        if len(parts) == 3 and parts[0] == "al":
+            addr, name = int(parts[1], 16), parts[2].lstrip(".")
+            if addr >= 0xC000 and not re.fullmatch(r"L[0-9A-F]{4}", name):
+                names[addr] = (name, 1, "")
     return names
 
 
@@ -268,6 +311,8 @@ def main():
     ap.add_argument("--vectors", action="store_true")
     ap.add_argument("--info", help="write a da65 info file here")
     ap.add_argument("--names", help="names file (ADDR NAME [SIZE] [; comment]) for --info")
+    ap.add_argument("--known", action="store_true",
+                    help="also use names from include/*.inc and fixed-bank labels from build/simcity.lbl")
     ap.add_argument("--entries", help="file with one entry address per line ('#' comments)")
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args()
@@ -276,6 +321,7 @@ def main():
     off = 0x10 + args.bank * BANK_SIZE
     data = rom[off:off + BANK_SIZE]
     tr = Tracer(data, args.base)
+    tr.bank = args.bank
     tr.noreturn = set(args.noreturn)
     for spec in args.inline:
         a, n = spec.split(":")
@@ -306,7 +352,16 @@ def main():
         for a, b in tr.gaps():
             print(f"gap ${a:04X}-${b:04X} ({b - a + 1} bytes)")
     if args.info:
-        names = read_names(args.names) if args.names else {}
+        names = {}
+        if args.known:
+            names.update(include_names())
+            lbl = ROOT / "build" / "simcity.lbl"
+            if lbl.exists():
+                for addr, val in fixed_bank_names(lbl).items():
+                    if not (args.base <= addr < args.base + BANK_SIZE):
+                        names[addr] = val
+        if args.names:
+            names.update(read_names(args.names))
         write_info(args.info, tr, "baserom/simcity.nes", args.bank, names)
         print("wrote", args.info)
     return 0

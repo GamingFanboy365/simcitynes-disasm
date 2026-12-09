@@ -32,6 +32,14 @@ def included_names():
             m = DEF_RE.match(line)
             if m:
                 names[m.group(1)] = int(m.group(2), 16)
+    # Labels exported by other banks: these are auto-imported (ca65 -U),
+    # so they need no equate either.
+    lbl = ROOT / "build" / "simcity.lbl"
+    if lbl.exists():
+        for line in lbl.read_text().splitlines():
+            parts = line.split()
+            if len(parts) == 3 and parts[0] == "al":
+                names.setdefault(parts[2].lstrip("."), int(parts[1], 16))
     return names
 
 
@@ -51,6 +59,7 @@ def main():
 
     known = included_names()
     bank_base = int(args.base, 16)
+    fixed_by_addr = {v: k for k, v in known.items() if v >= 0xC000}
     lines = pathlib.Path(args.listing).read_text().splitlines()
 
     # Pass 1: equates and labels
@@ -100,7 +109,12 @@ def main():
                 # Only name targets inside this bank: the same address in
                 # another window can belong to different banks.
                 in_bank = bank_base <= tgt < bank_base + 0x2000
-                tname = labels.get(tgt, f"${tgt:04X}") if in_bank else f"${tgt:04X}"
+                if in_bank:
+                    tname = labels.get(tgt, f"${tgt:04X}")
+                elif tgt >= 0xC000:
+                    tname = fixed_by_addr.get(tgt, f"${tgt:04X}")
+                else:
+                    tname = f"${tgt:04X}"
                 macro = "farcall" if m.group(3) == "FarCall" else "farcall_xy"
                 label = m.group(1) or ""
                 out.append(f"{label}{m.group(2)}{macro} {tname}, ${b8:02X}, ${ba:02X}")
@@ -135,7 +149,9 @@ def main():
         head.append("")
     head.append(f'.segment "BANK{args.bank}"')
     head.append("")
-    pathlib.Path(args.out).write_text("\n".join(head) + "\n" + text.rstrip() + "\n")
+    sys.path.insert(0, str(ROOT / "tools"))
+    from fix_labels import fix
+    pathlib.Path(args.out).write_text(fix("\n".join(head) + "\n" + text.rstrip()))
     print("wrote", args.out)
 
 

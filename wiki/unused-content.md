@@ -40,6 +40,7 @@ sound effect below is the only specific example we have so far.
 | Unreferenced sound effect | One sound effect is never triggered by the game. The Guide gives a Game Genie code plus a RAM write (`$08` to `$00F1`) to hear it. | Reported | Guide §XVI |
 | Spare name buffers | Of five text-name buffers, two are never used. A third, the bank's name, is never filled in and always prints blank. | Reported | Guide §XVI |
 | `WaitForFlag13` (`$E532`) | A small routine that waits for `$13` to become nonzero, then clears it. No `JSR` or `JMP` anywhere in the ROM targets it. | Verified (no direct callers; a pointer to it hasn't been ruled out) | [bank0F.md](../docs/bank0F.md) |
+| Block distance (`$B35F`, `$B8C7`, bank `$0B`) | A routine in the simulation bank that works out a rough distance (in 8-tile steps, at most 15) between a stored point and the map cursor. The way in, `$B35F`, isn't jumped to, called or pointed at anywhere in the ROM. | Verified (no references at all) | [bank0B.md](../docs/bank0B.md) |
 | `AddYToTmp2` (`$FBED`) | Adds Y to the pointer in `$02`/`$03`. It's the unused twin of `AddYToTmp0` just before it. | Verified (no direct callers; a pointer to it hasn't been ruled out) | [bank0F.md](../docs/bank0F.md) |
 
 ## Unfinished features

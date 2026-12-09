@@ -100,7 +100,7 @@ We used three kinds of evidence:
 | `$0B` | `$16000` | `$A000` | Verified (far calls) | 4 at `$A000` | 0 / 363 / 19 / 102 |
 | `$0C` | `$18000` | `$8000` | Verified (boot, far calls) | 9 at `$8000` | 248 / 64 / 2 / 59 |
 | `$0D` | `$1A000` | `$A000` | Verified (boot, NMI handler) | none | 24 / 77 / 2 / 35 |
-| `$0E` | `$1C000` | `$C000` | Likely (mapped there at boot) | none | 1 / 1 / 1 / 10 |
+| `$0E` | `$1C000` | `$C000` | Verified (mapped at boot and never changed) | none | 1 / 1 / 1 / 10 |
 | `$0F` | `$1E000` | `$E000` | Verified (holds the vectors) | n/a | 14 / 12 / 9 / 153 |
 
 Calls into `$E000` are expected from every bank, because bank `$0F` is
@@ -154,9 +154,20 @@ from interfering mid-switch, but this isn't confirmed yet.
 `$E801` is a second version that keeps its pointer in `$DC`/`$DD` and
 passes X/Y through `$EE`/`$EF`.
 
-The byte for the `$8000` slot is often `$00`, which maps PRG RAM rather
-than ROM there. It seems to be a "don't care" value when only the `$A000`
-bank matters.
+The byte for the `$8000` slot is often `$00`. That maps PRG RAM bank 0 at
+`$8000`, and it's deliberate: the simulation thread keeps a second 8 KiB of
+work RAM there (see [bank0B.md](bank0B.md)), so its far calls keep that RAM
+in place.
+
+## PRG RAM — Verified
+
+| Window | RAM bank | Set by | Used for |
+|--------|----------|--------|----------|
+| `$6000`–`$7FFF` | 4 | `Reset` (`$5113` = 4) | the city map (`$6000`–`$768F`) and more |
+| `$8000`–`$9FFF` | 0 | `InitThreads` (second thread's `$8000` bank = `$00`) and far calls with `$00` | low-resolution simulation maps |
+
+The `$C000` window is effectively fixed too. `$5116` is written only once,
+at boot, so bank `$0E` stays at `$C000` the whole time.
 
 ## CHR ROM
 
