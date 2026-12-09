@@ -1,6 +1,3180 @@
-; PRG bank $0A (8 KiB). See docs/rom-layout.md for its CPU window.
+; PRG bank $0A (8 KiB). Simulation: evaluation, budget, power, messages.
+; See docs/rom-layout.md for how this bank is mapped.
 
-.include "baserom.inc"
+.include "hardware.inc"
+.include "ram.inc"
+.include "macros.inc"
 
 .segment "BANK0A"
-    ROMDATA $14000, $2000
+
+YearLastDigit:
+        lda     sim_year
+        sta     sim_tmp
+        lda     sim_year+1
+        sta     sim_tmp+1
+        ldy     #$02
+LA00C:  lda     sim_tmp
+        cmp     PowersOfTenLo,y
+        lda     sim_tmp+1
+        sbc     PowersOfTenHi,y
+        bcc     LA028
+        lda     sim_tmp
+        sbc     PowersOfTenLo,y
+        sta     sim_tmp
+        lda     sim_tmp+1
+        sbc     PowersOfTenHi,y
+        sta     sim_tmp+1
+        bcs     LA00C
+LA028:  dey
+        bpl     LA00C
+        lda     sim_tmp
+        rts
+
+; 10, 100, 1000
+PowersOfTenLo:
+        .byte   $0A,$64,$E8
+PowersOfTenHi:
+        .byte   $00,$00,$03
+; Recomputes the residential, commercial and industrial demand values ($05F3-$05F5)
+UpdateDemand:
+        lda     $05ED
+        sta     $06AA
+        lda     $05EE
+        lsr     a
+        ror     $06AA
+        lsr     a
+        ror     $06AA
+        lsr     a
+        ror     $06AA
+        sta     $06AB
+        lda     $0672
+        sta     $06B2
+        lda     $0673
+        sta     $06B3
+        lda     $05F1
+        clc
+        adc     $05EF
+        sta     $06AC
+        sta     sim_tmp+1
+        lda     $05F2
+        adc     $05F0
+        sta     $06AD
+        sta     sim_tmp+2
+        lda     $06AA
+        sta     sim_tmp+4
+        clc
+        adc     sim_tmp+1
+        sta     $0672
+        lda     $06AB
+        sta     sim_tmp+5
+        adc     sim_tmp+2
+        sta     $0673
+        lda     #$00
+        sta     sim_tmp+3
+        sta     sim_tmp
+        jsr     Divide16
+        bcc     LA09D
+        lda     #$00
+        sta     sim_tmp+2
+        sta     sim_tmp+3
+        lda     #$01
+        sta     sim_tmp+1
+        lda     #$4D
+        sta     sim_tmp
+LA09D:  lda     sim_tmp
+        clc
+        adc     #$05
+        sta     sim_tmp
+        bcc     LA0A8
+        inc     sim_tmp+1
+LA0A8:  ldx     #$00
+        jsr     AdjustDemand
+        lda     $06AA
+        sta     sim_tmp+1
+        lda     $06AB
+        sta     sim_tmp+2
+        lda     $06AC
+        sta     sim_tmp+4
+        lda     $06AD
+        sta     sim_tmp+5
+        lda     #$00
+        sta     sim_tmp+3
+        sta     sim_tmp
+        jsr     Divide16
+        bcc     LA0D8
+        lda     #$01
+        sta     sim_tmp+1
+        lda     #$00
+        sta     sim_tmp
+        sta     sim_tmp+2
+        sta     sim_tmp+3
+LA0D8:  lda     sim_tmp
+        cmp     #$4C
+        lda     sim_tmp+1
+        sbc     #$01
+        bcc     LA0EA
+        lda     #$4C
+        sta     sim_tmp
+        lda     #$01
+        sta     sim_tmp+1
+LA0EA:  lda     sim_tmp+1
+        pha
+        lda     sim_tmp
+        pha
+        lda     #$33
+        sta     sim_tmp+2
+        lda     #$01
+        sta     sim_tmp+3
+        lda     sim_tmp+3
+        pha
+        lda     sim_tmp+2
+        pha
+        lda     sim_tmp+1
+        pha
+        lda     sim_tmp
+        pha
+        jsr     Multiply16x16
+        pla
+        pla
+        sta     sim_tmp
+        pla
+        sta     sim_tmp+1
+        pla
+        ldx     #$02
+        jsr     AdjustDemand
+        pla
+        sta     sim_tmp
+        pla
+        sta     sim_tmp+1
+        lda     $0672
+        sta     sim_tmp+2
+        lda     $0673
+        sta     sim_tmp+3
+        lda     sim_tmp+3
+        pha
+        lda     sim_tmp+2
+        pha
+        lda     sim_tmp+1
+        pha
+        lda     sim_tmp
+        pha
+        jsr     Multiply16x16
+        lda     #$45
+        pha
+        jsr     Multiply32x8
+        pla
+        pla
+        sta     sim_tmp
+        pla
+        sta     sim_tmp+1
+        pla
+        sta     sim_tmp+2
+        pla
+        sta     sim_tmp+3
+        lda     $05EF
+        sta     sim_tmp+4
+        lda     $05F0
+        sta     sim_tmp+5
+LA150:  jsr     Divide16
+        bcc     LA15F
+        lda     #$00
+        sta     sim_tmp+5
+        lda     #$01
+        sta     sim_tmp+4
+        beq     LA150
+LA15F:  ldx     #$01
+; X = 0-2 picks which of the three demand values to change
+AdjustDemand:
+        lda     $05F3,x
+        bmi     LA16D
+        lda     #$00
+        ldy     $06AE,x
+        bne     LA1BD
+LA16D:  lda     sim_tmp
+        ldy     sim_tmp+1
+        bne     LA17B
+        eor     #$FF
+        clc
+        adc     #$01
+        jmp     LA181
+
+LA17B:  cpy     #$02
+        bcc     LA181
+        lda     #$FF
+LA181:  pha
+        lda     #$19
+        cpx     #$00
+        beq     LA18A
+        lda     #$14
+LA18A:  pha
+        jsr     Multiply8x8
+        pla
+        pla
+        ldy     sim_tmp+1
+        bne     LA199
+        eor     #$FF
+        clc
+        adc     #$01
+LA199:  sta     sim_tmp+2
+        lda     tax_rate
+        clc
+        adc     $05FE
+        cmp     #$14
+        bcc     LA1A8
+        lda     #$14
+LA1A8:  tay
+        lda     TaxDemandEffect,y
+        clc
+        adc     sim_tmp+2
+        clc
+        adc     $05F3,x
+        bvc     LA1BD
+        bmi     LA1BB
+        lda     #$80
+        bne     LA1BD
+LA1BB:  lda     #$7F
+LA1BD:  sta     $05F3,x
+        lda     $05F3,x
+        bpl     LA1DB
+        eor     #$FF
+        clc
+        adc     #$01
+        pha
+        lda     #$1B
+        pha
+        jsr     Multiply8x8
+        pla
+        pla
+        eor     #$FF
+        clc
+        adc     #$01
+        jmp     LA1E4
+
+LA1DB:  pha
+        lda     #$1B
+        pha
+        jsr     Multiply8x8
+        pla
+        pla
+LA1E4:  sta     $0502,x
+        rts
+
+; Signed demand change, indexed by tax rate + difficulty (0-20)
+TaxDemandEffect:
+        .byte   $0D,$0A,$08,$06,$05,$03,$02,$00
+        .byte   $FF,$FD,$FA,$F6,$F3,$F0,$ED,$EA
+        .byte   $E6,$E3,$E0,$DD,$DA
+; Clears the power bitmap, then floods power outwards from every power plant
+SpreadPower:
+        jsr     WramWriteEnable
+        lda     #$00
+        tay
+LA203:  sta     power_bitmap,y
+        sta     power_bitmap+256,y
+        iny
+        bne     LA203
+        lda     #$00
+        tay
+LA20F:  sta     power_bitmap+512,y
+        iny
+        cpy     #$D2
+        bne     LA20F
+        jsr     WramWriteDisable
+        lda     #$02
+        pha
+        lda     #$BC
+        pha
+        lda     $0686
+        pha
+        jsr     Multiply16x8
+        pla
+        sta     sim_tmp
+        pla
+        sta     sim_tmp+1
+        pla
+        sta     sim_tmp+2
+        lda     #$07
+        pha
+        lda     #$D0
+        pha
+        lda     $0687
+        pha
+        jsr     Multiply16x8
+        pla
+        clc
+        adc     sim_tmp
+        sta     sim_tmp
+        pla
+        adc     sim_tmp+1
+        sta     sim_tmp+1
+        pla
+        adc     sim_tmp+2
+        beq     LA253
+        lda     #$FF
+        sta     sim_tmp
+        sta     sim_tmp+1
+LA253:  lda     sim_tmp
+        sta     $06CC
+        lda     sim_tmp+1
+        sta     $06CD
+        lda     #$00
+        sta     $06CE
+        sta     $06CF
+LA265:  lda     $06C5
+        ora     $06C6
+        bne     LA26E
+        rts
+
+LA26E:  ldy     $06C5
+        lda     $06C6
+        beq     LA27F
+        ldx     $83ED,y
+        lda     $86ED,y
+        jmp     LA285
+
+LA27F:  ldx     $84ED,y
+        lda     $85ED,y
+LA285:  stx     map_x
+        sta     map_y
+        dey
+        sty     $06C5
+        cpy     #$FF
+        bne     LA296
+        dec     $06C6
+LA296:  lda     #$04
+        sta     $06D0
+LA29B:  inc     $06CE
+        bne     LA2A3
+        inc     $06CF
+LA2A3:  lda     $06CE
+        cmp     $06CC
+        lda     $06CF
+        sbc     $06CD
+        bcs     LA2F9
+        ldx     $06D0
+        jsr     StepCursorDir
+        jsr     MarkPowered
+        lda     #$00
+        sta     $06D2
+        sta     $06D1
+LA2C2:  lda     $06D1
+        cmp     #$04
+        bcs     LA2E7
+        lda     $06D2
+        cmp     #$02
+        bcs     LA2E7
+        farcall_xy $B958, $00, $FB
+        bcs     LA2E2
+        inc     $06D2
+        lda     $06D1
+        sta     $06D0
+LA2E2:  inc     $06D1
+        bne     LA2C2
+LA2E7:  lda     $06D2
+        cmp     #$02
+        bcc     LA2F1
+        jsr     PushPowerTile
+LA2F1:  lda     $06D2
+        bne     LA29B
+        jmp     LA265
+
+LA2F9:  rts
+
+; X = direction 0-3 (up, right, down, left); stops at the map edge
+StepCursorDir:
+        cpx     #$00
+        bne     LA307
+        lda     map_y
+        beq     LA32E
+        dec     map_y
+        rts
+
+LA307:  dex
+        bne     LA315
+        lda     map_x
+        cmp     #$4B
+        beq     LA32E
+        inc     map_x
+        rts
+
+LA315:  dex
+        bne     LA323
+        lda     map_y
+        cmp     #$4B
+        beq     LA32E
+        inc     map_y
+        rts
+
+LA323:  dex
+        bne     LA32E
+        lda     map_x
+        beq     LA32E
+        dec     map_x
+LA32E:  rts
+
+; Adds the cursor position to the list of tiles still to visit
+PushPowerTile:
+        jsr     WramWriteEnable
+        ldy     $06C5
+        ldx     $06C6
+        iny
+        bne     LA33C
+        inx
+LA33C:  cpx     #$02
+        beq     LA368
+        sty     $06C5
+        stx     $06C6
+        ldy     $06C5
+        cpx     #$00
+        beq     LA35C
+        lda     map_x
+        sta     $83ED,y
+        lda     map_y
+        sta     $86ED,y
+        jmp     LA368
+
+LA35C:  lda     map_x
+        sta     $84ED,y
+        lda     map_y
+        sta     $85ED,y
+LA368:  jmp     WramWriteDisable
+
+; Sets the cursor tile's bit in the power bitmap
+MarkPowered:
+        lda     map_y
+        sta     $05A2
+        sta     MMC5_MUL_B
+        lda     #$4C
+        sta     $05A3
+        sta     MMC5_MUL_A
+        lda     MMC5_MUL_A
+        clc
+        adc     map_x
+        sta     sim_tmp
+        pha
+        lda     MMC5_MUL_B
+        adc     #$00
+        lsr     a
+        ror     sim_tmp
+        lsr     a
+        ror     sim_tmp
+        lsr     a
+        ror     sim_tmp
+        sta     sim_tmp+1
+        lda     sim_tmp
+        clc
+        adc     #$90
+        sta     sim_tmp
+        lda     sim_tmp+1
+        adc     #$76
+        sta     sim_tmp+1
+        pla
+        and     #$07
+        tax
+        ldy     #$00
+        lda     (sim_tmp),y
+        ora     BitMaskTable,x
+        jsr     WramWriteEnable
+        sta     (sim_tmp),y
+        jmp     WramWriteDisable
+
+BitMaskTable:
+        .byte   $80,$40,$20,$10,$08,$04,$02,$01
+; Sets up a city for the start type in $05A1 (called from bank $0F)
+InitNewGame:
+        jsr     WramWriteEnable
+        ldx     #$00
+        txa
+LA3C4:  sta     $87ED,x
+        inx
+        cpx     #$78
+        bne     LA3C4
+        jsr     WramWriteDisable
+        ldx     #$00
+LA3D1:  sta     $05ED,x
+        inx
+        cpx     #$DF
+        bne     LA3D1
+        sta     $013E
+        lda     #$FF
+        sta     $0610
+        sta     $0611
+        sta     $0612
+        sta     $0613
+        sta     $0614
+        sta     $0615
+        ldx     start_type
+        bne     LA3FF
+        farcall $B143, $00, $F3
+        jmp     LA494
+
+LA3FF:  dex
+        bne     LA428
+        ldy     $05FE
+        lda     StartFundsLo,y
+        sta     funds
+        lda     StartFundsHi,y
+        sta     funds+1
+        lda     #$6C
+        sta     sim_year
+        lda     #$07
+        sta     sim_year+1
+        lda     #$09
+        sta     $060A
+        lda     #$00
+        sta     city_class
+        jmp     LA494
+
+LA428:  dex
+        bne     LA476
+        lda     #$20
+        sta     funds
+        lda     #$4E
+        sta     funds+1
+        ldy     scenario
+        lda     ScenarioYearHi,y
+        sta     sim_year+1
+        lda     ScenarioYearLo,y
+        sta     sim_year
+        clc
+        adc     ScenarioLength,y
+        sta     $05A0
+        lda     ScenarioValue,y
+        sta     $059F
+        lda     ScenarioCityClass,y
+        sta     city_class
+        tya
+        asl     a
+        asl     a
+        tay
+        ldx     #$00
+LA45D:  lda     ScenarioNoticeMask,y
+        sta     $060C,x
+        iny
+        inx
+        cpx     #$04
+        bne     LA45D
+        lda     #$02
+        sta     game_speed
+        lda     #$09
+        sta     $060A
+        jmp     LA494
+
+LA476:  lda     #$20
+        sta     funds
+        lda     #$4E
+        sta     funds+1
+        lda     #$6C
+        sta     sim_year
+        lda     #$07
+        sta     sim_year+1
+        lda     #$00
+        sta     city_class
+        lda     #$09
+        sta     $060A
+LA494:  ldy     city_class
+        lda     $060A
+        and     #$08
+        beq     LA4A3
+        lda     ClassSoundTable,y
+        sta     $F0
+LA4A3:  lda     #$07
+        sta     tax_rate
+        sta     $0585
+        lda     #$0F
+        sta     $0659
+        sta     $065A
+        lda     #$20
+        sta     $0658
+        lda     #$26
+        sta     $06BF
+        sta     $06C0
+        jsr     WramWriteEnable
+        lda     #$90
+        sta     sim_tmp
+        lda     #$76
+        sta     sim_tmp+1
+        ldx     #$05
+        ldy     #$00
+        tya
+LA4D0:  sta     (sim_tmp),y
+        iny
+        bne     LA4D0
+        inc     sim_tmp+1
+        dex
+        bne     LA4D0
+LA4DA:  sta     (sim_tmp),y
+        iny
+        cpy     #$70
+        bne     LA4DA
+        lda     #$00
+        sta     sim_tmp
+        lda     #$80
+        sta     sim_tmp+1
+        ldx     #$03
+        ldy     #$00
+        tya
+LA4EE:  sta     (sim_tmp),y
+        iny
+        bne     LA4EE
+        inc     sim_tmp+1
+        dex
+        bne     LA4EE
+LA4F8:  sta     (sim_tmp),y
+        iny
+        cpy     #$ED
+        bne     LA4F8
+        jsr     WramWriteDisable
+        jmp     ClearEvaluation
+
+; Value for $F0 (sound driver), by city class
+ClassSoundTable:
+        .byte   $08,$20,$41,$42,$44,$48
+; New city funds by difficulty: 20000, 10000, 5000
+StartFundsLo:
+        .byte   $20,$10,$88
+StartFundsHi:
+        .byte   $4E,$27,$13
+; Scenario start years: 1906, 1965, 1972, 1961, 2010, 2047, 2100
+ScenarioYearLo:
+        .byte   $72,$AD,$B4,$A9,$DA,$FF,$34
+ScenarioYearHi:
+        .byte   $07,$07,$07,$07,$07,$07,$08
+ScenarioValue:
+        .byte   $0A,$14,$05,$03,$05,$F0,$03
+; Years until the scenario is judged
+ScenarioLength:
+        .byte   $05,$0A,$0A,$05,$05,$0A,$0A
+; Four bytes per scenario, copied to $060C
+ScenarioNoticeMask:
+        .byte   $0E,$1F,$FF,$FF,$0E,$1F,$FF,$FF
+        .byte   $0E,$1F,$FF,$FF,$1E,$1F,$FF,$FF
+        .byte   $0E,$1F,$FF,$FF,$0E,$1F,$FF,$FF
+        .byte   $0E,$1F,$FF,$FF
+ScenarioCityClass:
+        .byte   $03,$03,$03,$04,$03,$03,$03
+; Yearly: scrolls the six 10-year graph series and adds this year's values
+ShiftHistory10:
+        lda     #$00
+        sta     sim_tmp
+        jsr     WramWriteEnable
+        ldx     #$00
+LA559:  lda     $87EE,x
+        sta     $87ED,x
+        cmp     sim_tmp
+        bcc     LA565
+        sta     sim_tmp
+LA565:  lda     $87F8,x
+        sta     $87F7,x
+        cmp     sim_tmp
+        bcc     LA571
+        sta     sim_tmp
+LA571:  lda     $8802,x
+        sta     $8801,x
+        cmp     sim_tmp
+        bcc     LA57D
+        sta     sim_tmp
+LA57D:  lda     $880C,x
+        sta     $880B,x
+        lda     $8816,x
+        sta     $8815,x
+        lda     $8820,x
+        sta     $881F,x
+        inx
+        cpx     #$09
+        bne     LA559
+        lda     sim_tmp
+        sta     $06C7
+        lda     $05ED
+        sta     sim_tmp
+        lda     $05EE
+        sta     sim_tmp
+        asl     sim_tmp
+        rol     a
+        sta     $87F6
+        lda     $05F0
+        sta     sim_tmp
+        lda     $05EF
+        lsr     sim_tmp
+        ror     a
+        lsr     sim_tmp
+        ror     a
+        lsr     sim_tmp
+        ror     a
+        lsr     sim_tmp
+        ror     a
+        sta     $8800
+        lda     $05F2
+        sta     sim_tmp
+        lda     $05F1
+        lsr     sim_tmp
+        ror     a
+        lsr     sim_tmp
+        ror     a
+        lsr     sim_tmp
+        ror     a
+        lsr     sim_tmp
+        ror     a
+        sta     $880A
+        lda     $05FB
+        and     #$7F
+        sec
+        sbc     $8813
+        lsr     a
+        lsr     a
+        adc     $8813
+        bcc     LA5E9
+        lda     #$FF
+LA5E9:  sta     $8814
+        lda     funds+2
+        and     #$7F
+        sec
+        sbc     $881D
+        lsr     a
+        lsr     a
+        adc     $881D
+        bcc     LA5FE
+        lda     #$FF
+LA5FE:  sta     $881E
+        lda     $0137
+        bne     LA625
+        lda     $0136
+        sta     sim_tmp
+        lda     $0135
+        lsr     sim_tmp
+        ror     a
+        lsr     sim_tmp
+        ror     a
+        lsr     sim_tmp
+        ror     a
+        lsr     sim_tmp
+        ror     a
+        lsr     sim_tmp
+        ror     a
+        ldy     sim_tmp
+        bne     LA625
+        adc     #$80
+        bcc     LA627
+LA625:  lda     #$FF
+LA627:  sta     $8828
+        jsr     WramWriteDisable
+        ldx     #$00
+        lda     $05EE
+        cmp     $067F
+        bcc     LA63B
+        bne     LA63F
+        beq     LA641
+LA63B:  ldx     #$FF
+        bne     LA641
+LA63F:  ldx     #$01
+LA641:  stx     $06A8
+        ldx     #$00
+        lda     $05EE
+        cmp     $0681
+        bcc     LA652
+        bne     LA656
+        beq     LA658
+LA652:  ldx     #$FF
+        bne     LA658
+LA656:  ldx     #$01
+LA658:  stx     $06A9
+        rts
+
+; Once a decade: scrolls the long graph series
+ShiftHistory100:
+        lda     #$00
+        sta     sim_tmp
+        jsr     WramWriteEnable
+        ldx     #$00
+LA665:  lda     $882A,x
+        sta     $8829,x
+        cmp     sim_tmp
+        bcc     LA671
+        sta     sim_tmp
+LA671:  lda     $8834,x
+        sta     $8833,x
+        cmp     sim_tmp
+        bcc     LA67D
+        sta     sim_tmp
+LA67D:  lda     $883E,x
+        sta     $883D,x
+        cmp     sim_tmp
+        bcc     LA689
+        sta     sim_tmp
+LA689:  lda     $8848,x
+        sta     $8847,x
+        lda     $8852,x
+        sta     $8851,x
+        lda     $885C,x
+        sta     $885B,x
+        inx
+        cpx     #$09
+        bne     LA665
+        lda     sim_tmp
+        sta     $06C8
+        lda     $87F6
+        sta     $8832
+        lda     $8800
+        sta     $883C
+        lda     $880A
+        sta     $8846
+        lda     $8814
+        sta     $8850
+        lda     $881E
+        sta     $885A
+        lda     $8828
+        sta     $8864
+        jmp     WramWriteDisable
+
+; Collects taxes and pays for roads, rails, police and fire
+YearlyBudget:
+        lda     #$00
+        sta     $0135
+        lda     $0630
+        sta     $06CC
+        lda     $0631
+        sta     $06CD
+        lda     #$00
+        sta     $0630
+        sta     $0631
+        lda     $0639
+        beq     LA6EB
+        rts
+
+LA6EB:  lda     $068D
+        sta     sim_tmp+1
+        lda     $068C
+        asl     a
+        rol     sim_tmp+1
+        clc
+        adc     $068A
+        sta     sim_tmp
+        lda     sim_tmp+1
+        adc     $068B
+        sta     sim_tmp+1
+        lda     sim_tmp+1
+        pha
+        lda     sim_tmp
+        pha
+        ldy     $05FE
+        lda     DifficultyTaxHi,y
+        pha
+        ldy     $05FE
+        lda     DifficultyTaxLo,y
+        pha
+        jsr     Multiply16x16
+        pla
+        pla
+        sta     $063D
+        pla
+        sta     $063E
+        pla
+        lda     $0683
+        pha
+        lda     #$64
+        pha
+        jsr     Multiply8x8
+        pla
+        sta     $0650
+        pla
+        sta     $0651
+        lda     $0684
+        pha
+        lda     #$64
+        pha
+        jsr     Multiply8x8
+        pla
+        sta     $0652
+        pla
+        sta     $0653
+        lda     $0681
+        pha
+        lda     #$32
+        pha
+        jsr     Multiply8x8
+        pla
+        sta     $0654
+        pla
+        sta     $0655
+        lda     $0673
+        pha
+        lda     $0672
+        pha
+        lda     $05F9
+        pha
+        lda     $05F8
+        pha
+        jsr     Multiply16x16
+        pla
+        pla
+        tax
+        pla
+        tay
+        pla
+        tya
+        pha
+        txa
+        pha
+        ldy     $05FE
+        lda     DifficultyCostHi,y
+        pha
+        lda     DifficultyCostLo,y
+        pha
+        jsr     Multiply16x16
+        pla
+        pla
+        tax
+        pla
+        tay
+        pla
+        tya
+        pha
+        txa
+        pha
+        lda     #$B6
+        pha
+        jsr     Multiply16x8
+        pla
+        lda     $06CD
+        pha
+        lda     $06CC
+        pha
+        jsr     Multiply16x16
+        pla
+        pla
+        sta     $063A
+        pla
+        sta     $063B
+        pla
+        sta     $063C
+        lda     $0672
+        ora     $0673
+        bne     LA7BF
+        lda     #$0F
+        sta     $0659
+        sta     $065A
+        rts
+
+LA7BF:  lda     #$01
+        sta     $0639
+        sta     $0106
+LA7C7:  lda     $0639
+        bne     LA7C7
+        lda     funds
+        clc
+        adc     $063A
+        sta     funds
+        lda     funds+1
+        adc     $063B
+        sta     funds+1
+        bcc     LA7E4
+        inc     funds+2
+LA7E4:  lda     funds
+        sec
+        sbc     $063F
+        sta     funds
+        lda     funds+1
+        sbc     $0640
+        sta     funds+1
+        bcs     LA7FC
+        dec     funds+2
+LA7FC:  lda     funds
+        sec
+        sbc     $0643
+        sta     funds
+        lda     funds+1
+        sbc     $0644
+        sta     funds+1
+        bcs     LA814
+        dec     funds+2
+LA814:  lda     funds
+        sec
+        sbc     $0641
+        sta     funds
+        lda     funds+1
+        sbc     $0642
+        sta     funds+1
+        bcs     LA82C
+        dec     funds+2
+LA82C:  lda     funds
+        sec
+        sbc     $0645
+        sta     funds
+        lda     funds+1
+        sbc     $0646
+        sta     funds+1
+        bcs     LA844
+        dec     funds+2
+LA844:  lda     $0632
+        beq     LA86C
+        dec     $0632
+        bne     LA856
+        lda     $062F
+        and     #$BF
+        sta     $062F
+LA856:  lda     funds
+        sec
+        sbc     #$F4
+        sta     funds
+        lda     funds+1
+        sbc     #$01
+        sta     funds+1
+        bcs     LA86C
+        dec     funds+2
+LA86C:  lda     $063A
+        sec
+        sbc     $063D
+        sta     sim_tmp
+        lda     $063B
+        sbc     $063E
+        sta     sim_tmp+1
+        lda     sim_tmp
+        sec
+        sbc     $0652
+        sta     sim_tmp
+        lda     sim_tmp+1
+        sbc     $0653
+        sta     sim_tmp+1
+        lda     sim_tmp
+        sec
+        sbc     $0650
+        sta     $0135
+        lda     sim_tmp+1
+        sbc     $0651
+        sta     $0136
+        lda     $063D
+        ora     $063E
+        bne     LA8A9
+        lda     #$20
+        bne     LA8D7
+LA8A9:  lda     #$00
+        sta     sim_tmp
+        sta     sim_tmp+3
+        lda     $063F
+        sta     sim_tmp+1
+        lda     $0640
+        sta     sim_tmp+2
+        lda     $063D
+        sta     sim_tmp+4
+        lda     $063E
+        sta     sim_tmp+5
+        jsr     Divide16
+        lda     sim_tmp+1
+        pha
+        lda     sim_tmp
+        pha
+        lda     #$21
+        pha
+        jsr     Multiply16x8
+        pla
+        pla
+        tax
+        pla
+        txa
+LA8D7:  sta     $0658
+        lda     $0650
+        ora     $0651
+        bne     LA8E6
+        lda     #$0F
+        bne     LA914
+LA8E6:  lda     #$00
+        sta     sim_tmp
+        sta     sim_tmp+3
+        lda     $0641
+        sta     sim_tmp+1
+        lda     $0642
+        sta     sim_tmp+2
+        lda     $0650
+        sta     sim_tmp+4
+        lda     $0651
+        sta     sim_tmp+5
+        jsr     Divide16
+        lda     sim_tmp
+        ldy     sim_tmp+1
+        beq     LA90B
+        lda     #$FF
+LA90B:  pha
+        lda     #$10
+        pha
+        jsr     Multiply8x8
+        pla
+        pla
+LA914:  sta     $0659
+        lda     $0652
+        ora     $0653
+        bne     LA923
+        lda     #$0F
+        bne     LA951
+LA923:  lda     #$00
+        sta     sim_tmp
+        sta     sim_tmp+3
+        lda     $0643
+        sta     sim_tmp+1
+        lda     $0644
+        sta     sim_tmp+2
+        lda     $0652
+        sta     sim_tmp+4
+        lda     $0653
+        sta     sim_tmp+5
+        jsr     Divide16
+        lda     sim_tmp
+        ldy     sim_tmp+1
+        beq     LA948
+        lda     #$FF
+LA948:  pha
+        lda     #$10
+        pha
+        jsr     Multiply8x8
+        pla
+        pla
+LA951:  sta     $065A
+        rts
+
+DifficultyTaxLo:
+        .byte   $B3,$E6,$33
+DifficultyTaxHi:
+        .byte   $00,$00,$01
+DifficultyCostLo:
+        .byte   $66,$33,$CC
+DifficultyCostHi:
+        .byte   $01,$01,$00
+; Yearly evaluation: assessed value, population, problems, score and poll
+EvaluateCity:
+        lda     $0672
+        ora     $0673
+        beq     LA97B
+        jsr     AssessCityValue
+        jsr     UpdatePopulationClass
+        jsr     SurveyProblems
+        jsr     UpdateCityScore
+        jsr     PollApproval
+        jmp     LA97E
+
+LA97B:  jsr     ClearEvaluation
+LA97E:  lda     #$01
+        rts
+
+ClearEvaluation:
+        lda     #$00
+        sta     $065B
+        sta     $065C
+        sta     population
+        sta     population+1
+        sta     population+2
+        sta     $0660
+        sta     $0661
+        sta     $0662
+        sta     $06B6
+        sta     $06B7
+        sta     $06B8
+        sta     $0663
+        sta     $0666
+        sta     $0667
+        lda     #$F4
+        sta     city_score
+        lda     #$01
+        sta     city_score+1
+        rts
+
+; Weighted sum of roads, rails and buildings into $0663-$0665
+AssessCityValue:
+        lda     $068B
+        pha
+        lda     $068A
+        pha
+        lda     #$05
+        pha
+        jsr     Multiply16x8
+        pla
+        sta     sim_tmp
+        pla
+        sta     sim_tmp+1
+        pla
+        sta     sim_tmp+2
+        lda     $068D
+        pha
+        lda     $068C
+        pha
+        lda     #$0A
+        pha
+        jsr     Multiply16x8
+        pla
+        clc
+        adc     sim_tmp
+        sta     sim_tmp
+        pla
+        adc     sim_tmp+1
+        sta     sim_tmp+1
+        pla
+        adc     sim_tmp+2
+        sta     sim_tmp+2
+        lda     #$03
+        pha
+        lda     #$E8
+        pha
+        lda     $0683
+        clc
+        adc     $067D
+        pha
+        jsr     Multiply16x8
+        pla
+        clc
+        adc     sim_tmp
+        sta     sim_tmp
+        pla
+        adc     sim_tmp+1
+        sta     sim_tmp+1
+        pla
+        adc     sim_tmp+2
+        sta     sim_tmp+2
+        lda     #$90
+        pha
+        lda     #$01
+        pha
+        lda     $067F
+        pha
+        jsr     Multiply16x8
+        pla
+        clc
+        adc     sim_tmp
+        sta     sim_tmp
+        pla
+        adc     sim_tmp+1
+        sta     sim_tmp+1
+        pla
+        adc     sim_tmp+2
+        sta     sim_tmp+2
+        lda     #$B8
+        pha
+        lda     #$0B
+        pha
+        lda     $0685
+        pha
+        jsr     Multiply16x8
+        pla
+        clc
+        adc     sim_tmp
+        sta     sim_tmp
+        pla
+        adc     sim_tmp+1
+        sta     sim_tmp+1
+        pla
+        adc     sim_tmp+2
+        sta     sim_tmp+2
+        lda     #$88
+        pha
+        lda     #$13
+        pha
+        lda     $0688
+        pha
+        jsr     Multiply16x8
+        pla
+        clc
+        adc     sim_tmp
+        sta     sim_tmp
+        pla
+        adc     sim_tmp+1
+        sta     sim_tmp+1
+        pla
+        adc     sim_tmp+2
+        sta     sim_tmp+2
+        lda     #$10
+        pha
+        lda     #$27
+        pha
+        lda     $0689
+        pha
+        jsr     Multiply16x8
+        pla
+        clc
+        adc     sim_tmp
+        sta     sim_tmp
+        pla
+        adc     sim_tmp+1
+        sta     sim_tmp+1
+        pla
+        adc     sim_tmp+2
+        sta     sim_tmp+2
+        lda     #$B8
+        pha
+        lda     #$0B
+        pha
+        lda     $0686
+        pha
+        jsr     Multiply16x8
+        pla
+        clc
+        adc     sim_tmp
+        sta     sim_tmp
+        pla
+        adc     sim_tmp+1
+        sta     sim_tmp+1
+        pla
+        adc     sim_tmp+2
+        sta     sim_tmp+2
+        lda     #$70
+        pha
+        lda     #$17
+        pha
+        lda     $0687
+        pha
+        jsr     Multiply16x8
+        pla
+        clc
+        adc     sim_tmp
+        sta     $0663
+        pla
+        adc     sim_tmp+1
+        sta     $0664
+        pla
+        adc     sim_tmp+2
+        sta     $0665
+        rts
+
+; Population change and city class ($05FF)
+UpdatePopulationClass:
+        lda     population
+        sec
+        sbc     $06B6
+        sta     $0660
+        lda     population+1
+        sbc     $06B7
+        sta     $0661
+        lda     population+2
+        sbc     $06B8
+        sta     $0662
+        lda     population
+        sta     $06B6
+        lda     population+1
+        sta     $06B7
+        lda     population+2
+        sta     $06B8
+        ldy     #$05
+LAAF0:  lda     population
+        cmp     ClassThresholdLo,y
+        lda     population+1
+        sbc     ClassThresholdMid,y
+        lda     population+2
+        sbc     ClassThresholdHi,y
+        bcs     LAB07
+        dey
+        bpl     LAAF0
+LAB07:  sty     city_class
+        rts
+
+; Populations 0, 2000, 10000, 50000, 100000, 500000 (24-bit)
+ClassThresholdHi:
+        .byte   $00,$00,$00,$00,$01,$07
+ClassThresholdMid:
+        .byte   $00,$07,$27,$C3,$86,$A1
+ClassThresholdLo:
+        .byte   $00,$D0,$10,$50,$A0,$20
+; Ranks seven problems by a random survey; top four go to $066A/$066E
+SurveyProblems:
+        lda     $05FA
+        sta     $06CE
+        lda     $05FB
+        and     #$7F
+        sta     $06CF
+        lda     $05FC
+        sta     $06D0
+        lda     $05FD
+        and     #$7F
+        sta     $06D1
+        lda     $05F9
+        pha
+        lda     $05F8
+        pha
+        lda     #$A0
+        pha
+        jsr     Multiply16x8
+        pla
+        pla
+        sta     $06D2
+        pla
+        sta     $06D3
+        lda     tax_rate
+        pha
+        lda     #$0A
+        pha
+        jsr     Multiply8x8
+        pla
+        sta     $06D4
+        pla
+        sta     $06D5
+        farcall_xy $BF88, $00, $FB
+        lda     $0656
+        sta     $06D6
+        lda     $0657
+        sta     $06D7
+        jsr     ZoneBalanceProblem
+        sta     $06D8
+        jsr     Problem6Value
+        sta     $06DA
+        lda     #$00
+        sta     $06D9
+        sta     $06DB
+        jsr     CastProblemVotes
+        ldy     #$00
+        tya
+LAB8F:  sta     $06DC,y
+        iny
+        cpy     #$07
+        bne     LAB8F
+        ldx     #$00
+LAB99:  ldy     #$00
+        sty     sim_tmp
+LAB9D:  lda     $06DC,y
+        bne     LABB7
+        lda     $06E3,y
+        cmp     sim_tmp
+        bcc     LABB7
+        sta     sim_tmp
+        sta     $066E,x
+        tya
+        sta     $066A,x
+        lda     #$01
+        sta     $06DC,y
+LABB7:  iny
+        cpy     #$07
+        bne     LAB9D
+        lda     sim_tmp
+        bne     LABC8
+        lda     #$FF
+        sta     $066E,x
+        sta     $066A,x
+LABC8:  inx
+        cpx     #$04
+        bne     LAB99
+        rts
+
+CastProblemVotes:
+        ldy     #$00
+        tya
+LABD1:  sta     $06E3,y
+        iny
+        cpy     #$07
+        bne     LABD1
+        sta     sim_tmp+2
+        sta     sim_tmp+3
+        sta     sim_tmp+4
+        sta     sim_tmp+5
+LABE1:  lda     #$01
+        pha
+        lda     #$90
+        pha
+        jsr     NextRandom
+        pha
+        jsr     Multiply16x8
+        pla
+        pla
+        sta     sim_tmp
+        pla
+        sta     sim_tmp+1
+        lda     sim_tmp+2
+        asl     a
+        tax
+        lda     sim_tmp
+        cmp     $06CE,x
+        lda     sim_tmp+1
+        sbc     $06CF,x
+        bcs     LAC0C
+        ldx     sim_tmp+2
+        inc     $06E3,x
+        inc     sim_tmp+3
+LAC0C:  inc     sim_tmp+2
+        lda     sim_tmp+2
+        cmp     #$07
+        bcc     LAC18
+        lda     #$00
+        sta     sim_tmp+2
+LAC18:  inc     sim_tmp+4
+        bne     LAC1E
+        inc     sim_tmp+5
+LAC1E:  lda     sim_tmp+5
+        cmp     #$02
+        bcs     LAC2A
+        lda     sim_tmp+3
+        cmp     #$64
+        bcc     LABE1
+LAC2A:  rts
+
+; Residential count compared with commercial + industrial
+ZoneBalanceProblem:
+        lda     $05EF
+        clc
+        adc     $05F1
+        sta     sim_tmp
+        lda     $05F0
+        adc     $05F2
+        asl     sim_tmp
+        rol     a
+        asl     sim_tmp
+        rol     a
+        asl     sim_tmp
+        rol     a
+        sta     sim_tmp+1
+        ora     sim_tmp
+        bne     LAC4C
+        lda     #$00
+        rts
+
+LAC4C:  lda     #$00
+        sta     sim_tmp
+        sta     sim_tmp+3
+        lda     $05ED
+        sta     sim_tmp+1
+        lda     $05EE
+        sta     sim_tmp+2
+        jsr     Divide16
+        lda     sim_tmp
+        ldy     sim_tmp+1
+        beq     LAC67
+        lda     #$FF
+LAC67:  rts
+
+; 5 x $067D
+Problem6Value:
+        lda     $067D
+        asl     a
+        asl     a
+        clc
+        adc     $067D
+        bcc     LAC75
+        lda     #$FF
+LAC75:  rts
+
+; City score 0-1000 in $0600, averaged with last year's
+UpdateCityScore:
+        lda     city_score
+        sta     $0668
+        lda     city_score+1
+        sta     $0669
+        ldy     #$00
+        sty     sim_tmp
+        sty     sim_tmp+1
+        sty     sim_tmp+2
+        sty     sim_tmp+3
+        sty     sim_tmp+4
+LAC8E:  lda     $06CE,y
+        clc
+        adc     sim_tmp
+        sta     sim_tmp
+        lda     $06CF,y
+        adc     sim_tmp+1
+        sta     sim_tmp+1
+        iny
+        cpy     #$07
+        bne     LAC8E
+        lda     #$03
+        sta     sim_tmp+5
+        jsr     Divide16
+        lda     sim_tmp+1
+        beq     LACB1
+        lda     #$FF
+        sta     sim_tmp
+LACB1:  lda     #$00
+        sta     sim_tmp+1
+        lda     sim_tmp
+        eor     #$FF
+        clc
+        adc     #$01
+        asl     a
+        rol     sim_tmp+1
+        asl     a
+        rol     sim_tmp+1
+        lda     sim_tmp
+        cmp     #$E8
+        lda     sim_tmp+1
+        sbc     #$03
+        bcc     LACD4
+        lda     #$E8
+        sta     sim_tmp
+        lda     #$03
+        sta     sim_tmp+1
+LACD4:  lda     $06AE
+        beq     LACDC
+        jsr     ScaleScore85
+LACDC:  lda     $06AF
+        beq     LACE4
+        jsr     ScaleScore85
+LACE4:  lda     $06B0
+        beq     LACEC
+        jsr     ScaleScore85
+LACEC:  lda     $0658
+        cmp     #$20
+        beq     LAD0A
+        lda     sim_tmp
+        clc
+        adc     #$20
+        sta     sim_tmp
+        bcc     LACFE
+        inc     sim_tmp+1
+LACFE:  lda     sim_tmp
+        sec
+        sbc     $0658
+        sta     sim_tmp
+        bcs     LAD0A
+        dec     sim_tmp+1
+LAD0A:  lda     $0659
+        cmp     #$0F
+        bcs     LAD14
+        jsr     ScaleScoreByFunding
+LAD14:  lda     $065A
+        cmp     #$0F
+        bcs     LAD1E
+        jsr     ScaleScoreByFunding
+LAD1E:  lda     $05F3
+        cmp     #$40
+        bvc     LAD28
+        jsr     ScaleScore85
+LAD28:  lda     $05F4
+        cmp     #$40
+        bvc     LAD32
+        jsr     ScaleScore85
+LAD32:  lda     $05F5
+        cmp     #$40
+        bvc     LAD3C
+        jsr     ScaleScore85
+LAD3C:  lda     population
+        ora     population+1
+        ora     population+2
+        beq     LAD6A
+        lda     $0660
+        ora     $0661
+        ora     $0662
+        beq     LAD6A
+        lda     population
+        cmp     $0660
+        bne     LAD6D
+        lda     population+1
+        cmp     $0661
+        bne     LAD6D
+        lda     population+2
+        cmp     $0662
+        bne     LAD6D
+LAD6A:  jmp     LADF9
+
+LAD6D:  lda     $0662
+        bmi     LADAE
+        lda     sim_tmp+1
+        pha
+        lda     sim_tmp
+        pha
+        lda     #$00
+        sta     sim_tmp+3
+        lda     $0660
+        sta     sim_tmp
+        lda     $0661
+        sta     sim_tmp+1
+        lda     $0662
+        sta     sim_tmp+2
+        lda     population+1
+        sta     sim_tmp+4
+        lda     population+2
+        sta     sim_tmp+5
+        jsr     Divide16
+        inc     sim_tmp+1
+        lda     sim_tmp+1
+        pha
+        lda     sim_tmp
+        pha
+        jsr     Multiply16x16
+        pla
+        pla
+        sta     sim_tmp+2
+        pla
+        sta     sim_tmp+3
+        pla
+        jmp     LADF9
+
+LADAE:  lda     sim_tmp+1
+        pha
+        lda     sim_tmp
+        pha
+        lda     #$00
+        sta     sim_tmp+3
+        lda     #$00
+        sec
+        sbc     $0660
+        sta     sim_tmp
+        lda     #$00
+        sbc     $0661
+        sta     sim_tmp+1
+        lda     #$00
+        sbc     $0662
+        sta     sim_tmp+2
+        lda     population+1
+        sta     sim_tmp+4
+        lda     population+2
+        sta     sim_tmp+5
+        jsr     Divide16
+        lda     #$01
+        sec
+        sbc     sim_tmp+1
+        sta     sim_tmp+1
+        lda     #$00
+        sbc     sim_tmp
+        sta     sim_tmp
+        lda     sim_tmp+1
+        pha
+        lda     sim_tmp
+        pha
+        jsr     Multiply16x16
+        pla
+        pla
+        sta     sim_tmp+2
+        pla
+        sta     sim_tmp+3
+        pla
+LADF9:  lda     sim_tmp+1
+        bpl     LAE05
+        lda     #$00
+        sta     sim_tmp
+        sta     sim_tmp+1
+        beq     LAE17
+LAE05:  lda     sim_tmp
+        cmp     #$E8
+        lda     sim_tmp+1
+        sbc     #$03
+        bcc     LAE17
+        lda     #$E8
+        sta     sim_tmp
+        lda     #$03
+        sta     sim_tmp+1
+LAE17:  lda     city_score
+        clc
+        adc     sim_tmp
+        sta     city_score
+        lda     city_score+1
+        adc     sim_tmp+1
+        lsr     a
+        sta     city_score+1
+        ror     city_score
+        lda     city_score
+        sec
+        sbc     $0668
+        sta     $0666
+        lda     city_score+1
+        sbc     $0669
+        sta     $0667
+        rts
+
+; tmp = tmp x $D9 / 256 (about 85%)
+ScaleScore85:
+        lda     sim_tmp+1
+        pha
+        lda     sim_tmp
+        pha
+        lda     #$D9
+        pha
+        jsr     Multiply16x8
+        pla
+        pla
+        sta     sim_tmp
+        pla
+        sta     sim_tmp+1
+        rts
+
+ScaleScoreByFunding:
+        clc
+        adc     #$F1
+        tax
+        lda     sim_tmp+1
+        pha
+        lda     sim_tmp
+        pha
+        txa
+        pha
+        jsr     Multiply16x8
+        pla
+        pla
+        sta     sim_tmp
+        pla
+        sta     sim_tmp+1
+        rts
+
+; 100 random votes against the score: yes in $065B, no in $065C
+PollApproval:
+        lda     #$00
+        sta     $065B
+        sta     $065C
+        ldy     #$64
+LAE75:  lda     #$03
+        pha
+        lda     #$E8
+        pha
+        jsr     NextRandom
+        pha
+        jsr     Multiply16x8
+        pla
+        pla
+        sta     sim_tmp
+        pla
+        sta     sim_tmp+1
+        lda     sim_tmp
+        cmp     city_score
+        lda     sim_tmp+1
+        sbc     city_score+1
+        bcs     LAE9A
+        inc     $065B
+        bne     LAE9D
+LAE9A:  inc     $065C
+LAE9D:  dey
+        bne     LAE75
+        rts
+
+; Scenario end, practice-game messages, advisor demands and milestones
+CheckMessages:
+        jsr     CheckScenarioEnd
+        jsr     CheckPracticeMessages
+        jsr     CheckAdvisors
+        lda     $0515
+        bne     LAED8
+        lda     $D8
+        sta     $D9
+        ldx     #$00
+        ldy     #$00
+LAEB7:  lda     $060C,x
+        sta     sim_tmp
+LAEBC:  lsr     sim_tmp
+        bcs     LAECB
+        txa
+        pha
+        tya
+        pha
+        jsr     RunMilestoneCheck
+        pla
+        tay
+        pla
+        tax
+LAECB:  iny
+        cpy     #$1B
+        beq     LAED8
+        tya
+        and     #$07
+        bne     LAEBC
+        inx
+        bne     LAEB7
+LAED8:  rts
+
+; Y = check number 0-26, jumps through MilestoneCheckLo/Hi
+RunMilestoneCheck:
+        lda     MilestoneCheckLo,y
+        sta     sim_tmp+1
+        lda     MilestoneCheckHi,y
+        sta     sim_tmp+2
+        jmp     (sim_tmp+1)
+
+        rts
+
+        tya
+        tax
+        dex
+        jsr     ComparePopulation
+        bcc     LAF46
+        tya
+        pha
+        sty     city_class
+        jsr     LogEvent
+        pla
+        tay
+        jmp     MilestoneReached
+
+        lda     $0657
+        bmi     LAF46
+        cmp     #$07
+        bcc     LAF46
+        ora     #$80
+        sta     $0657
+        jmp     QueueMessage
+
+        lda     $0657
+        bmi     LAF46
+        cmp     #$02
+        bcc     LAF46
+        ora     #$80
+        sta     $0657
+        jmp     QueueMessage
+
+        lda     $05FB
+        bmi     LAF46
+        cmp     #$07
+        bcc     LAF46
+        ora     #$80
+        sta     $05FB
+        jmp     QueueMessage
+
+        rts
+
+        jsr     CountActiveDisasters
+        bne     LAF46
+        lda     sim_year
+        cmp     $0610
+        lda     sim_year+1
+        sbc     $0611
+        bcc     LAF46
+        jmp     MilestoneReached
+
+LAF46:  rts
+
+        ldx     #$05
+        jsr     ComparePopulation
+        bcc     LAF46
+        jmp     MilestoneReached
+
+        jsr     CountActiveDisasters
+        bne     LAF46
+        ldx     #$06
+        jsr     ComparePopulation
+        bcc     LAF46
+        jmp     MilestoneReached
+
+        jsr     CountActiveDisasters
+        bne     LAF46
+        ldx     #$07
+        jsr     ComparePopulation
+        bcc     LAF46
+        jmp     MilestoneReached
+
+        jsr     CountActiveDisasters
+        bne     LAF46
+        ldx     #$08
+        jsr     ComparePopulation
+        bcc     LAF46
+        jmp     MilestoneReached
+
+        jsr     CountActiveDisasters
+        bne     LAF46
+        lda     $0688
+        cmp     #$02
+        bcc     LAF46
+        jmp     MilestoneReached
+
+        jsr     CountActiveDisasters
+        bne     LAF46
+        lda     $0683
+        cmp     #$0A
+        bcc     LAF46
+        jmp     MilestoneReached
+
+        jsr     CountActiveDisasters
+        bne     LAF46
+        lda     $0684
+        cmp     #$0A
+        bcc     LAF46
+        jmp     MilestoneReached
+
+        jsr     CountActiveDisasters
+        bne     LAF46
+        lda     sim_year
+        cmp     #$76
+        lda     sim_year+1
+        sbc     #$07
+        bcc     LAF46
+        jmp     MilestoneReached
+
+        jsr     CountActiveDisasters
+        bne     LB037
+        lda     sim_year
+        cmp     #$D0
+        lda     sim_year+1
+        sbc     #$07
+        bcc     LB037
+        jmp     MilestoneReached
+
+        lda     sim_year
+        cmp     #$9E
+        bne     LB037
+        lda     sim_year+1
+        cmp     #$07
+        bne     LB037
+        beq     MilestoneReached
+        jsr     CountActiveDisasters
+        bne     LB037
+        lda     sim_year
+        cmp     $0612
+        lda     sim_year+1
+        sbc     $0613
+        bcc     LB037
+        bcs     MilestoneReached
+        jsr     CountActiveDisasters
+        bne     LB037
+        lda     sim_year
+        cmp     $0614
+        lda     sim_year+1
+        sbc     $0615
+        bcc     LB037
+        bcs     MilestoneReached
+        jsr     CountActiveDisasters
+        bne     LB037
+        ldx     #$09
+        jsr     ComparePopulation
+        bcc     LB037
+        bcs     MilestoneReached
+        jsr     CountActiveDisasters
+        bne     LB037
+        lda     $0698
+        cmp     #$C8
+        bcc     LB037
+        bcs     MilestoneReached
+        jsr     CountActiveDisasters
+        bne     LB037
+        lda     $068C
+        cmp     #$96
+        bcc     LB037
+        bcs     MilestoneReached
+LB037:  rts
+
+; Marks check Y done in $060C and queues its message
+MilestoneReached:
+        sty     $D8
+        tya
+        lsr     a
+        lsr     a
+        lsr     a
+        tax
+        tya
+        and     #$07
+        tay
+        lda     $060C,x
+        ora     BitTable,y
+        sta     $060C,x
+        bne     LB050
+QueueMessage:
+        sty     $D8
+LB050:  cpy     $D9
+        beq     LB059
+        lda     #$01
+        sta     $0515
+LB059:  pla
+        pla
+        pla
+        pla
+        rts
+
+CountActiveDisasters:
+        ldx     #$02
+        lda     $060C
+        and     #$04
+        beq     LB069
+        ldx     #$03
+LB069:  lda     $0616,x
+        beq     LB071
+        dey
+        bpl     LB069
+LB071:  rts
+
+; Adds event Y with the current year to the 7-entry log at $061A
+LogEvent:
+        tya
+        pha
+        ldy     #$00
+LB076:  lda     $061A,y
+        beq     LB08F
+        iny
+        iny
+        iny
+        cpy     #$15
+        bne     LB076
+        ldy     #$00
+LB084:  lda     $061D,y
+        sta     $061A,y
+        iny
+        cpy     #$12
+        bne     LB084
+LB08F:  pla
+        sta     $061A,y
+        lda     sim_year
+        sta     $061B,y
+        lda     sim_year+1
+        sta     $061C,y
+        rts
+
+; Carry set if population >= threshold X
+ComparePopulation:
+        lda     population
+        cmp     MilestonePopLo,x
+        lda     population+1
+        sbc     MilestonePopMid,x
+        lda     population+2
+        sbc     MilestonePopHi,x
+        rts
+
+BitTable:
+        .byte   $01,$02,$04,$08,$10,$20,$40,$80
+MilestoneCheckLo:
+        .byte   $E6,$E7,$E7,$E7,$E7,$E7,$FC,$0D
+        .byte   $1E,$2F,$2F,$30,$47,$51,$60,$6F
+        .byte   $7E,$8D,$9C,$AB,$BF,$D3,$E3,$F8
+        .byte   $0D,$1B,$29
+MilestoneCheckHi:
+        .byte   $AE,$AE,$AE,$AE,$AE,$AE,$AE,$AF
+        .byte   $AF,$AF,$AF,$AF,$AF,$AF,$AF,$AF
+        .byte   $AF,$AF,$AF,$AF,$AF,$AF,$AF,$AF
+        .byte   $B0,$B0,$B0
+MilestonePopLo:
+        .byte   $D0,$10,$50,$A0,$20,$F0,$C0,$90
+        .byte   $40,$70
+MilestonePopMid:
+        .byte   $07,$27,$C3,$86,$A1,$49,$D4,$D0
+        .byte   $0D,$11
+MilestonePopHi:
+        .byte   $00,$00,$00,$01,$07,$02,$01,$03
+        .byte   $03,$01
+; Drops the caller's return address and asks for message $EA
+AdvisorRequest:
+        pla
+        pla
+        lda     sim_tmp+4
+        cmp     $053B
+        beq     LB124
+LB118:  sta     $053B
+        ldy     #$00
+        sty     $053C
+        dey
+        sty     $0539
+LB124:  rts
+
+; In the scenario's last year, sets $059E to 1 (won) or 2 (lost)
+CheckScenarioEnd:
+        lda     start_type
+        cmp     #$02
+        bne     LB197
+        lda     $05A0
+        cmp     sim_year
+        bne     LB197
+        ldx     scenario
+        bne     LB142
+        lda     city_class
+        cmp     #$04
+        bcc     LB19C
+        bcs     LB198
+LB142:  dex
+        bne     LB153
+        lda     $0657
+        bne     LB19C
+        lda     $0656
+        cmp     #$50
+        bcs     LB19C
+        bcc     LB198
+LB153:  dex
+        bne     LB164
+        lda     $05FB
+        bne     LB19C
+        lda     $05FA
+        cmp     #$3C
+        bcs     LB19C
+        bcc     LB198
+LB164:  dex
+        bne     LB175
+        lda     city_score
+        cmp     #$F4
+        lda     city_score+1
+        sbc     #$01
+        bcc     LB19C
+        bcs     LB198
+LB175:  dex
+        bne     LB186
+        lda     city_score
+        cmp     #$F4
+        lda     city_score+1
+        sbc     #$01
+        bcc     LB19C
+        bcs     LB198
+LB186:  dex
+        bne     LB197
+        lda     city_score
+        cmp     #$F4
+        lda     city_score+1
+        sbc     #$01
+        bcc     LB19C
+        bcs     LB198
+LB197:  rts
+
+LB198:  lda     #$01
+        bne     LB19E
+LB19C:  lda     #$02
+LB19E:  sta     $059E
+        lda     #$0B
+        sta     $059C
+        dec     $0583
+        rts
+
+; Start type 3: messages in January 1900 and 1901
+CheckPracticeMessages:
+        lda     start_type
+        cmp     #$03
+        bne     LB1FB
+        lda     sim_pass
+        and     #$03
+        bne     LB1FB
+        lda     sim_year+1
+        cmp     #$07
+        bne     LB1FB
+        lda     sim_month
+        cmp     #$01
+        bne     LB1FB
+        lda     sim_year
+        cmp     #$6C
+        bne     LB1D1
+        ldx     #$1B
+        bne     LB1F4
+LB1D1:  cmp     #$6D
+        bne     LB1FB
+        ldx     #$1C
+        bne     LB1F4
+; Unreachable: would judge the practice city in January 1905
+PracticeGoalCheck:
+        lda     sim_year
+        cmp     #$71
+        bne     LB1FB
+        ldx     #$1D
+        lda     population+2
+        bne     LB1F4
+        lda     population
+        cmp     #$30
+        lda     population+1
+        sbc     #$75
+        bcs     LB1F4
+        inx
+LB1F4:  stx     $D8
+        lda     #$01
+        sta     $0515
+LB1FB:  rts
+
+; Runs the 16 advisor checks, starting from a random one
+CheckAdvisors:
+        lda     #$10
+        jsr     RandomBelow
+        sta     sim_tmp+5
+        tay
+LB204:  sty     sim_tmp+4
+        jsr     RunAdvisorCheck
+        ldy     sim_tmp+4
+        iny
+        cpy     #$10
+        bne     LB212
+        ldy     #$00
+LB212:  cpy     sim_tmp+5
+        bne     LB204
+        rts
+
+; $EA = check number 0-15
+RunAdvisorCheck:
+        lda     sim_tmp+4
+        asl     a
+        tay
+        lda     AdvisorCheckTable,y
+        sta     sim_tmp+2
+        lda     AdvisorCheckTable+1,y
+        sta     sim_tmp+3
+        lda     $0675
+        sta     sim_tmp
+        lda     $0676
+        sta     sim_tmp+1
+        jmp     (sim_tmp+2)
+
+AdvisorCheckTable:
+        .byte   $52,$B2,$6B,$B2,$87,$B2,$A3,$B2
+        .byte   $C1,$B2,$DE,$B2,$F2,$B2,$10,$B3
+        .byte   $2E,$B3,$4C,$B3,$60,$B3,$74,$B3
+        .byte   $75,$B3,$7F,$B3,$95,$B3,$AB,$B3
+        lda     sim_tmp+1
+        lsr     a
+        ror     sim_tmp
+        lsr     a
+        ror     sim_tmp
+        sta     sim_tmp+1
+        lda     sim_tmp
+        cmp     $0677
+        lda     sim_tmp+1
+        sbc     $0678
+        bcc     LB2C0
+        jmp     AdvisorRequest
+
+        lda     sim_tmp+1
+        lsr     a
+        ror     sim_tmp
+        lsr     a
+        ror     sim_tmp
+        lsr     a
+        ror     sim_tmp
+        sta     sim_tmp+1
+        lda     sim_tmp
+        cmp     $0679
+        lda     sim_tmp+1
+        sbc     $067A
+        bcc     LB2C0
+        jmp     AdvisorRequest
+
+        lda     sim_tmp+1
+        lsr     a
+        ror     sim_tmp
+        lsr     a
+        ror     sim_tmp
+        lsr     a
+        ror     sim_tmp
+        sta     sim_tmp+1
+        lda     sim_tmp
+        cmp     $067B
+        lda     sim_tmp+1
+        sbc     $067C
+        bcc     LB2C0
+        jmp     AdvisorRequest
+
+        lda     $0675
+        cmp     #$0A
+        lda     $0676
+        sbc     #$00
+        bcc     LB2C0
+        lda     $068A
+        cmp     $0675
+        lda     $068B
+        sbc     $0676
+        bcs     LB2C0
+        jmp     AdvisorRequest
+
+LB2C0:  rts
+
+        lda     $0675
+        cmp     #$32
+        lda     $0676
+        sbc     #$00
+        bcc     LB2C0
+        lda     $068C
+        cmp     $0675
+        lda     $068D
+        sbc     $0676
+        bcs     LB2C0
+        jmp     AdvisorRequest
+
+        lda     $0676
+        bne     LB2EA
+        lda     $0675
+        cmp     #$0A
+        bcc     LB2C0
+LB2EA:  lda     $06CC
+        bne     LB2C0
+        jmp     AdvisorRequest
+
+        lda     #$00
+        sta     $06AE
+        lda     $05ED
+        cmp     #$F4
+        lda     $05EE
+        sbc     #$01
+        bcc     LB2C0
+        lda     $0685
+        bne     LB2C0
+        inc     $06AE
+        lda     sim_tmp+4
+        jmp     LB118
+
+        lda     #$00
+        sta     $06B0
+        lda     $05F1
+        cmp     #$64
+        lda     $05F2
+        sbc     #$00
+        bcc     LB2C0
+        lda     $0688
+        bne     LB2C0
+        inc     $06B0
+        lda     sim_tmp+4
+        jmp     LB118
+
+        lda     #$00
+        sta     $06AF
+        lda     $05EF
+        cmp     #$96
+        lda     $05F0
+        sbc     #$00
+        bcc     LB2C0
+        lda     $0689
+        bne     LB3C1
+        inc     $06AF
+        lda     sim_tmp+4
+        jmp     LB118
+
+        lda     $0672
+        cmp     #$3C
+        lda     $0673
+        sbc     #$00
+        bcc     LB3C1
+        lda     $0684
+        bne     LB3C1
+        jmp     AdvisorRequest
+
+        lda     $0672
+        cmp     #$3C
+        lda     $0673
+        sbc     #$00
+        bcc     LB3C1
+        lda     $0683
+        bne     LB3C1
+        jmp     AdvisorRequest
+
+        rts
+
+        lda     tax_rate
+        cmp     #$0C
+        bcc     LB3C1
+        jmp     AdvisorRequest
+
+        lda     $0658
+        cmp     #$16
+        bcs     LB3C1
+        lda     $068A
+        cmp     #$1E
+        lda     $068B
+        sbc     #$00
+        bcc     LB3C1
+        jmp     AdvisorRequest
+
+        lda     $065A
+        cmp     #$0B
+        bcs     LB3C1
+        lda     $0672
+        cmp     #$14
+        lda     $0673
+        sbc     #$00
+        bcc     LB3C1
+        jmp     AdvisorRequest
+
+        lda     $0659
+        cmp     #$0B
+        bcs     LB3C1
+        lda     $0672
+        cmp     #$14
+        lda     $0673
+        sbc     #$00
+        bcc     LB3C1
+        jmp     AdvisorRequest
+
+LB3C1:  rts
+
+; Packed nametable for UnpackToVram (far-called from bank $01)
+PackedScreenA:
+        .byte   $00,$20,$01,$C7,$B3,$E4,$61,$DD
+        .byte   $00,$A5,$3A,$A6,$00,$A7,$22,$DD
+        .byte   $1C,$B5,$DF,$DF,$AA,$AF,$C9,$AF
+        .byte   $C1,$AB,$DF,$AA,$8C,$AF,$C1,$C2
+        .byte   $AC,$C9,$DF,$AA,$C1,$AF,$8C,$AC
+        .byte   $AD,$C2,$8D,$DF,$DF,$B7,$85,$00
+        .byte   $7F,$16,$BA,$BF,$D9,$BF,$D1,$BB
+        .byte   $DF,$BA,$89,$BF,$D1,$D2,$BC,$D9
+        .byte   $DF,$BA,$D1,$BF,$9C,$BC,$BD,$D2
+        .byte   $9D,$86,$00,$9C,$29,$F9,$00,$99
+        .byte   $2F,$F9,$84,$00,$9E,$01,$DC,$A0
+        .byte   $23,$A1,$00,$A2,$85,$00,$E4,$85
+        .byte   $00,$E4,$86,$00,$E3,$00,$DC,$85
+        .byte   $00,$DE,$00,$B0,$63,$84,$01,$B2
+        .byte   $B0,$63,$8C,$01,$B2,$B0,$63,$C4
+        .byte   $02,$B2,$DC,$B0,$63,$80,$00,$B2
+        .byte   $87,$00,$FD,$63,$94,$01,$B2,$B0
+        .byte   $63,$9C,$01,$B2,$B0,$63,$D4,$02
+        .byte   $B2,$DC,$B0,$63,$90,$88,$01,$1C
+        .byte   $63,$A4,$01,$B2,$B0,$63,$AC,$01
+        .byte   $B2,$B0,$63,$E4,$02,$B2,$DC,$B0
+        .byte   $63,$A0,$88,$01,$1C,$63,$B4,$01
+        .byte   $B2,$B0,$63,$BC,$01,$B2,$B0,$63
+        .byte   $F4,$02,$B2,$DC,$B0,$63,$B0,$87
+        .byte   $01,$1C,$00,$C0,$23,$C1,$00,$C2
+        .byte   $85,$01,$84,$85,$01,$84,$86,$01
+        .byte   $83,$86,$00,$FD,$62,$CD,$62,$D3
+        .byte   $03,$DC,$DC,$28,$F3,$22,$DC,$63
+        .byte   $FC,$01,$DC,$DC,$63,$9C,$01,$A9
+        .byte   $AA,$86,$00,$FD,$03,$DC,$DC,$C7
+        .byte   $D6,$23,$DC,$01,$C7,$9B,$84,$01
+        .byte   $C8,$00,$85,$24,$DC,$03,$0F,$AC
+        .byte   $DC,$DC,$86,$00,$FD,$64,$D7,$01
+        .byte   $D1,$DC,$63,$F4,$01,$DC,$DC,$63
+        .byte   $F8,$23,$DC,$04,$AD,$AE,$DC,$DC
+        .byte   $DC,$F0,$26,$00,$DE,$63,$C0,$01
+        .byte   $B2,$B0,$63,$C8,$01,$B2,$B0,$63
+        .byte   $CC,$02,$B2,$DC,$B0,$23,$88,$88
+        .byte   $01,$1C,$63,$D0,$01,$B2,$B0,$63
+        .byte   $D8,$01,$B2,$B0,$63,$DC,$8F,$02
+        .byte   $35,$63,$E0,$01,$B2,$B0,$63,$E8
+        .byte   $01,$B2,$B0,$63,$EC,$8F,$02,$35
+        .byte   $63,$F0,$01,$B2,$B0,$63,$F8,$01
+        .byte   $B2,$B0,$63,$FC,$06,$B2,$DC,$B0
+        .byte   $88,$88,$88,$88,$F0,$27,$01,$7C
+        .byte   $00,$DC,$63,$8C,$83,$01,$F7,$02
+        .byte   $AF,$D6,$DC,$63,$2B,$03,$60,$61
+        .byte   $DC,$DC,$63,$C3,$00,$DC,$89,$01
+        .byte   $BD,$00,$AB,$84,$01,$D5,$00,$7C
+        .byte   $84,$01,$D5,$00,$6E,$29,$DC,$86
+        .byte   $01,$BE,$63,$D6,$07,$DC,$DC,$85
+        .byte   $86,$88,$89,$DC,$DC,$63,$F0,$8F
+        .byte   $02,$F5,$06,$DA,$DB,$CE,$CF,$DC
+        .byte   $DC,$8A,$62,$9D,$06,$DC,$DC,$DC
+        .byte   $F4,$F5,$F6,$F7,$8B,$02,$F6,$00
+        .byte   $C5,$3A,$C6,$00,$C7,$E4,$60,$DD
+        .byte   $32,$FF,$00,$42,$22,$00,$87,$03
+        .byte   $CF,$0F,$FF,$81,$24,$18,$42,$00
+        .byte   $00,$00,$00,$FF,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$8F,$03,$DF,$00,$FF,$E4
+        .byte   $61,$81,$3C,$CA,$83,$04,$5F,$01
+        .byte   $01,$01,$25,$00,$02,$01,$00,$01
+        .byte   $86,$04,$86,$00,$00,$84,$04,$8C
+        .byte   $22,$01,$9F,$04,$7E,$84,$04,$7E
+        .byte   $29,$80,$00,$01,$2F,$80,$04,$CA
+        .byte   $81,$81,$81,$CA,$3A,$01,$86,$04
+        .byte   $7E,$23,$53,$85,$05,$03,$87,$05
+        .byte   $03,$04,$01,$53,$53,$53,$53,$9F
+        .byte   $04,$FC,$F0,$3F,$04,$FC,$01,$01
+        .byte   $01,$F0,$25,$04,$DE,$25,$06,$01
+        .byte   $01,$01,$83,$05,$A8,$00,$01,$23
+        .byte   $03,$07,$01,$01,$06,$06,$06,$06
+        .byte   $06,$06,$88,$05,$7D,$08,$06,$06
+        .byte   $01,$01,$01,$01,$06,$06,$01,$88
+        .byte   $05,$C3,$02,$01,$06,$06,$8F,$05
+        .byte   $9B,$10,$06,$06,$06,$06,$01,$01
+        .byte   $03,$03,$03,$03,$01,$01,$01,$01
+        .byte   $06,$06,$01,$F0,$27,$05,$7C,$F0
+        .byte   $9F,$05,$04,$00,$01,$23,$02,$86
+        .byte   $05,$AF,$25,$05,$06,$01,$01,$06
+        .byte   $06,$06,$06,$01,$9B,$05,$BD,$91
+        .byte   $06,$B9,$09,$02,$02,$02,$02,$01
+        .byte   $01,$03,$03,$03,$03,$9B,$06,$F5
+        .byte   $8C,$07,$10,$00,$CA,$F0,$22,$04
+        .byte   $5F,$E4,$5D,$81,$32,$00,$87,$07
+        .byte   $BF,$84,$07,$BF,$0B,$42,$18,$24
+        .byte   $81,$00,$00,$00,$00,$00,$00,$00
+        .byte   $00,$8F,$07,$DC,$23,$00,$FF
+; Packed nametable for UnpackToVram (far-called from bank $01)
+PackedScreenB:
+        .byte   $00,$20,$01,$86,$B6,$E5,$E1,$DD
+        .byte   $00,$60,$39,$61,$00,$62,$23,$DD
+        .byte   $01,$66,$C0,$4A,$C1,$0C,$03,$C1
+        .byte   $C1,$C2,$67,$84,$01,$FE,$19,$D0
+        .byte   $31,$1C,$32,$1C,$33,$1C,$34,$1C
+        .byte   $35,$1C,$36,$1C,$37,$1C,$38,$1C
+        .byte   $39,$1C,$30,$1C,$7D,$1C,$43,$4C
+        .byte   $D2,$85,$02,$1D,$00,$3A,$49,$2A
+        .byte   $3C,$04,$2A,$4E,$2A,$2A,$3D,$86
+        .byte   $02,$1D,$13,$51,$1C,$57,$1C,$45
+        .byte   $1C,$52,$1C,$54,$1C,$59,$1C,$55
+        .byte   $1C,$49,$1C,$4F,$1C,$50,$1C,$23
+        .byte   $DD,$9A,$02,$3C,$00,$29,$23,$E1
+        .byte   $00,$E2,$86,$02,$1D,$18,$41,$1C
+        .byte   $53,$1C,$44,$1C,$46,$1C,$47,$1C
+        .byte   $48,$1C,$4A,$1C,$4B,$1C,$4C,$1C
+        .byte   $3A,$1A,$C1,$C1,$C1,$C1,$C2,$99
+        .byte   $02,$3D,$00,$1D,$63,$A1,$86,$02
+        .byte   $3C,$14,$D0,$5A,$1C,$58,$1C,$43
+        .byte   $1C,$56,$1C,$42,$1C,$4E,$1C,$4D
+        .byte   $1C,$2C,$1C,$2E,$1C,$2D,$1C,$63
+        .byte   $B1,$86,$02,$3C,$00,$E0,$49,$E1
+        .byte   $2C,$89,$02,$98,$00,$63,$39,$64
+        .byte   $00,$65,$E4,$81,$DD,$2B,$FF,$23
+        .byte   $00,$8F,$03,$C0,$9B,$03,$C4,$23
+        .byte   $FF,$E5,$E1,$86,$3B,$06,$05,$86
+        .byte   $86,$86,$86,$06,$06,$4A,$06,$07
+        .byte   $89,$05,$FA,$49,$0B,$07,$03,$8B
+        .byte   $07,$8B,$8B,$86,$05,$FC,$39,$07
+        .byte   $86,$05,$FD,$49,$8B,$07,$23,$89
+        .byte   $9B,$06,$3C,$04,$06,$06,$06,$06
+        .byte   $06,$9A,$06,$5D,$03,$06,$06,$06
+        .byte   $06,$9B,$06,$3C,$23,$CA,$9B,$06
+        .byte   $9C,$03,$CA,$CA,$CA,$CA,$9C,$05
+        .byte   $FC,$04,$06,$06,$06,$06,$06,$F0
+        .byte   $23,$05,$DE,$E4,$7D,$86,$27,$00
+        .byte   $07,$FF,$FF,$FF,$FF,$00,$00,$00
+        .byte   $00,$8F,$07,$C0,$93,$07,$CC,$8B
+        .byte   $07,$C0,$FF
+; Not used; looks like leftover data
+Bank0A_Filler:
+        .byte   $00,$04,$00,$00,$00,$00,$00,$00
+        .byte   $00,$00,$00,$00,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FE
+        .byte   $FF,$EF,$FF,$FE,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$7F,$FF,$00,$01,$00,$00
+        .byte   $00,$88,$02,$01,$40,$00,$80,$00
+        .byte   $00,$00,$20,$00,$00,$00,$00,$00
+        .byte   $00,$00,$00,$00,$00,$00,$00,$00
+        .byte   $00,$00,$00,$00
+
+; Addresses in other banks
+LA43B = $A43B
+LA43F = $A43F
+
+.segment "BANK0A_SOUND"
+
+Sfx9800:
+        sty     $F4
+        lda     #$0A
+        sta     $F8
+        jsr     SilenceForSfx
+        lda     #$01
+        sta     TRI_LINEAR
+        lda     #$88
+        sta     SQ2_VOL
+        lda     #$D7
+        sta     SQ2_SWEEP
+Sfx9818:
+        ldy     $F8
+        lda     L9833,y
+        jsr     LA43F
+        ldy     $F8
+        lda     L9834,y
+        jsr     LA43B
+        dec     $F8
+        bne     L9833
+        lda     #$00
+        sta     $F4
+        jsr     SfxDone
+L9833:  rts
+
+L9834:  .byte   $02,$3E,$3A,$36,$46,$3C,$02,$46
+        .byte   $46,$3C,$34,$34
+Sfx9840:
+        jsr     SfxDone
+        sty     $F4
+        lda     $FD
+        bne     L984D
+        lda     #$14
+        sta     $FD
+L984D:  lda     #$C6
+        sta     SQ2_VOL
+        lda     #$7F
+        sta     SQ2_SWEEP
+Sfx9857:
+        lda     $FD
+        asl     a
+        asl     a
+        asl     a
+        asl     a
+        bcs     L9861
+        eor     #$F0
+L9861:  sta     SQ2_LO
+        lda     #$08
+        sta     SQ2_HI
+        dec     $FD
+        dec     $FD
+        bne     L9876
+        lda     #$00
+        sta     $F4
+        jsr     SfxDone
+L9876:  rts
+
+Sfx9877:
+        jsr     SilenceForSfx
+        sty     $F4
+        lda     #$14
+        sta     $F8
+Sfx9880:
+        lda     #$07
+        sta     TRI_LINEAR
+        ldy     $F8
+        lda     L9898,y
+        jsr     LA43F
+        dec     $F8
+        bne     L9898
+        lda     #$00
+        sta     $F4
+        jsr     SfxDone
+L9898:  rts
+
+        .byte   $02,$68,$68,$68,$02,$18,$18,$18
+        .byte   $02,$0E,$0E,$0E,$02,$08,$08,$08
+        .byte   $02,$04,$04,$04
+Sfx98AD:
+        jsr     SilenceForSfx
+        sty     $F4
+        lda     #$14
+        sta     $F8
+        lda     #$07
+        sta     TRI_LINEAR
+Sfx98BB:
+        ldy     $F8
+        lda     L98CE,y
+        jsr     LA43F
+        dec     $F8
+        bne     L98CE
+        lda     #$00
+        sta     $F4
+        jsr     SfxDone
+L98CE:  rts
+
+        .byte   $02,$16,$16,$16,$02,$1A,$1A,$1A
+        .byte   $02,$6C,$6C,$6C,$02,$74,$74,$74
+        .byte   $02,$76,$76,$76
+; Starts or continues the effect whose bit is set in $F2
+SfxDispatch:
+        ldy     $F2
+        tya
+        cmp     #$30
+        beq     L9953
+        lda     $F5
+        cmp     #$30
+        beq     L9956
+        lsr     $F2
+        bcs     L9929
+        lsr     a
+        bcs     L992C
+        lsr     $F2
+        bcs     L9959
+        lsr     a
+        bcs     L997B
+        lsr     $F2
+        bcs     L992F
+        lsr     a
+        bcs     L9932
+        lsr     $F2
+        bcs     L9935
+        lsr     a
+        bcs     L9938
+        lsr     $F2
+        bcs     L993B
+        lsr     a
+        bcs     L993E
+        lsr     $F2
+        bcs     L9941
+        lsr     a
+        bcs     L9944
+        lsr     $F2
+        bcs     L9947
+        lsr     a
+        bcs     L994A
+        lsr     $F2
+        bcs     L994D
+        lsr     a
+        bcs     L9950
+        rts
+
+L9929:  jmp     L998F
+
+L992C:  jmp     L99B1
+
+L992F:  jmp     L99C5
+
+L9932:  jmp     L99CE
+
+L9935:  jmp     L9A4B
+
+L9938:  jmp     L9A54
+
+L993B:  jmp     L9A87
+
+L993E:  jmp     L9A95
+
+L9941:  jmp     L9B3D
+
+L9944:  jmp     L9B65
+
+L9947:  jmp     L9B71
+
+L994A:  jmp     L9B99
+
+L994D:  jmp     L9BA5
+
+L9950:  jmp     L9BC7
+
+L9953:  jmp     L9A23
+
+L9956:  jmp     L9A29
+
+L9959:  sty     $F5
+        jsr     SilenceForSample
+        lda     #$00
+        sta     DMC_START
+        lda     #$FF
+        sta     DMC_LEN
+        lda     #$0C
+        sta     DMC_FREQ
+        lda     APUSTATUS
+        and     #$09
+        ldx     $FC
+        bmi     L9978
+        ora     #$10
+L9978:  sta     APUSTATUS
+L997B:  lda     APUSTATUS
+        and     #$10
+        bne     L998E
+        ora     #$0F
+        sta     APUSTATUS
+        jsr     SilenceForSample
+        lda     #$00
+        sta     $F5
+L998E:  rts
+
+L998F:  sty     $F5
+        jsr     SilenceForSample
+        lda     #$40
+        sta     DMC_START
+        lda     #$DF
+        sta     DMC_LEN
+        lda     #$0D
+        sta     DMC_FREQ
+        lda     APUSTATUS
+        and     #$09
+        ldx     $FC
+        bmi     L99AE
+        ora     #$19
+L99AE:  sta     APUSTATUS
+L99B1:  lda     APUSTATUS
+        and     #$10
+        bne     L99C4
+        ora     #$0F
+        sta     APUSTATUS
+        jsr     SilenceForSample
+        lda     #$00
+        sta     $F5
+L99C4:  rts
+
+L99C5:  sty     $F5
+        lda     #$7A
+        sta     $F9
+        jsr     SilenceForSfx
+L99CE:  ldy     $F9
+        lda     L99F9,y
+        ora     #$0C
+        sta     NOISE_LO
+        lda     $F9
+        lsr     a
+        lsr     a
+        lsr     a
+        and     #$1F
+        ora     #$18
+        sta     NOISE_VOL
+        lda     #$18
+        sta     NOISE_HI
+        dec     $F9
+        bne     L99F9
+        jsr     SilenceForSfx
+        lda     #$00
+        sta     $F5
+        lda     #$10
+        sta     NOISE_VOL
+L99F9:  rts
+
+L99FA:  .byte   $10,$63,$63,$93,$74,$B5,$A6,$97
+        .byte   $87,$78,$68,$59,$59,$4A,$4A,$3B
+        .byte   $3C,$3D,$2D,$2E,$2F,$1F,$2E,$2D
+        .byte   $2C,$2B,$3B,$3A,$49,$48,$58,$67
+        .byte   $77,$86,$95,$A5,$B4,$54,$54,$63
+        .byte   $63
+L9A23:  sty     $F5
+        lda     #$A0
+        sta     $F9
+L9A29:  lda     $F9
+        lsr     a
+        lsr     a
+        tay
+        lda     L99FA,y
+        ora     #$10
+        sta     NOISE_VOL
+        lsr     a
+        lsr     a
+        lsr     a
+        lsr     a
+        sta     NOISE_LO
+        lda     #$18
+        sta     NOISE_HI
+        dec     $F9
+        bne     L9A4A
+        lda     #$00
+        sta     $F5
+L9A4A:  rts
+
+L9A4B:  sty     $F5
+        lda     #$0A
+        sta     $F9
+        jsr     SilenceForSfx
+L9A54:  ldy     $F9
+        lda     L9A72,y
+        ldx     L9A7C,y
+        sta     NOISE_VOL
+        stx     NOISE_LO
+        lda     #$08
+        sta     NOISE_HI
+        dec     $F9
+        bne     L9A72
+        jsr     SfxDone
+        lda     #$00
+        sta     $F5
+L9A72:  rts
+
+        .byte   $01,$02,$00,$03,$01,$00,$03,$01
+        .byte   $00
+L9A7C:  .byte   $03,$0F,$0F,$0E,$0E,$0F,$0F,$0F
+        .byte   $0F,$0F,$8F
+L9A87:  jsr     SilenceForSfx
+        sty     $F5
+        lda     #$40
+        sta     $F9
+        lda     #$7F
+        sta     SQ2_SWEEP
+L9A95:  lda     $F8
+        bne     L9AB1
+        ldy     $F9
+        lda     L9ABC,y
+        sta     TRI_LINEAR
+        lda     L9AFC,y
+        sta     SQ2_VOL
+        lda     #$28
+        jsr     LA43F
+        lda     #$38
+        jsr     LA43B
+L9AB1:  dec     $F9
+        bne     L9ABC
+        lda     #$00
+        sta     $F5
+        jsr     SfxDone
+L9ABC:  rts
+
+        .byte   $01,$41,$41,$41,$42,$42,$43,$44
+        .byte   $43,$44,$45,$44,$45,$46,$46,$46
+        .byte   $45,$45,$44,$44,$43,$42,$41,$41
+        .byte   $01,$41,$41,$41,$41,$00,$00,$00
+        .byte   $00,$00,$00,$00,$41,$41,$41,$41
+        .byte   $41,$42,$41,$42,$43,$42,$43,$44
+        .byte   $43,$44,$45,$44,$45,$46,$46,$46
+        .byte   $45,$45,$44,$44,$43,$42,$00
+L9AFC:  .byte   $41,$D8,$D8,$D8,$D8,$D7,$D7,$D7
+        .byte   $D7,$D6,$D6,$D6,$D6,$D6,$D5,$D5
+        .byte   $D5,$D5,$D4,$D4,$D4,$D4,$D3,$D2
+        .byte   $D1,$D0,$D0,$D0,$D0,$D0,$D0,$D0
+        .byte   $D0,$D0,$D0,$D0,$D0,$D0,$D0,$D0
+        .byte   $D0,$D8,$D8,$D8,$D8,$D7,$D7,$D7
+        .byte   $D7,$D6,$D6,$D6,$D6,$D6,$D5,$D5
+        .byte   $D5,$D5,$D4,$D4,$D4,$D4,$D3,$D2
+        .byte   $D1
+L9B3D:  sty     $F5
+        lda     #$14
+        sta     $F9
+        jsr     SilenceForSfx
+        lda     #$83
+        sta     SQ2_VOL
+        lda     #$9D
+        sta     SQ2_SWEEP
+        lda     #$01
+        sta     TRI_LINEAR
+        lda     #$FE
+        sta     SQ2_LO
+        sta     TRI_LO
+        lda     #$08
+        sta     SQ2_HI
+        sta     TRI_HI
+L9B65:  dec     $F9
+        bne     L9B70
+        lda     #$00
+        sta     $F5
+        jsr     SfxDone
+L9B70:  rts
+
+L9B71:  sty     $F5
+        lda     #$0A
+        sta     $F9
+        jsr     SilenceForSfx
+        lda     #$83
+        sta     SQ2_VOL
+        lda     #$9D
+        sta     SQ2_SWEEP
+        lda     #$01
+        sta     TRI_LINEAR
+        lda     #$FE
+        sta     SQ2_LO
+        sta     TRI_LO
+        lda     #$09
+        sta     SQ2_HI
+        sta     TRI_HI
+L9B99:  dec     $F9
+        bne     L9BA4
+        lda     #$00
+        sta     $F5
+        jsr     SfxDone
+L9BA4:  rts
+
+L9BA5:  sty     $F5
+        lda     #$15
+        sta     $F9
+        jsr     SilenceForSfx
+        lda     #$01
+        sta     TRI_LINEAR
+        lda     #$83
+        sta     SQ2_VOL
+        lda     #$A1
+        sta     SQ2_SWEEP
+        lda     #$64
+        jsr     LA43F
+        lda     #$64
+        jsr     LA43B
+L9BC7:  dec     $F9
+        bne     L9BD2
+        jsr     SfxDone
+        lda     #$00
+        sta     $F5
+L9BD2:  rts
+
+SoundFiller:
+        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$FF,$FF,$FF
+; Read by the sound driver in bank $00
+SoundTables:
+        .byte   $D0,$D0,$D0,$D1,$D1,$D1,$D1,$D2
+        .byte   $D2,$D2,$D2,$D3,$D3,$D3,$D4,$D5
+        .byte   $D6,$D7,$D6,$D6,$D6,$D5,$D5,$D4
+        .byte   $90,$90,$90,$91,$91,$91,$92,$92
+        .byte   $92,$92,$92,$93,$93,$93,$94,$95
+        .byte   $96,$97,$96,$96,$96,$95,$95,$94
+        .byte   $50,$50,$50,$50,$50,$51,$52,$52
+        .byte   $52,$52,$52,$52,$53,$53,$53,$53
+        .byte   $54,$95,$56,$56,$57,$97,$D7,$17
+        .byte   $D0,$D0,$D1,$D1,$D2,$D2,$D2,$D2
+        .byte   $D2,$D3,$D3,$D3,$D3,$D4,$D3,$D2
+        .byte   $D1,$D1,$D1,$D1,$D1,$D1,$D1,$D1
+        .byte   $91,$91,$91,$91,$91,$91,$91,$91
+        .byte   $91,$92,$92,$92,$92,$93,$93,$94
+        .byte   $95,$96,$97,$97,$96,$94,$93,$91
+        .byte   $50,$50,$50,$51,$51,$51,$51,$51
+        .byte   $51,$51,$51,$51,$51,$51,$51,$51
+        .byte   $51,$51,$52,$53,$54,$55,$56,$57
+        .byte   $90,$90,$90,$91,$91,$91,$92,$92
+        .byte   $92,$93,$93,$93,$93,$94,$93,$92
+        .byte   $91,$91,$91,$91,$91,$91,$91,$91
+        .byte   $D0,$D0,$D0,$D0,$D0,$D0,$D0,$D0
+        .byte   $D0,$D0,$D0,$D0,$D0,$D0,$D0,$D0
+        .byte   $D1,$D1,$D1,$D1,$D1,$D1,$D1,$D1
+        .byte   $D1,$D1,$D1,$D1,$D1,$D1,$D2,$D2
+        .byte   $D2,$D2,$D2,$D2,$D2,$D2,$D2,$D2
+        .byte   $D2,$D2,$D2,$D2,$D2,$D2,$D2,$D2
+        .byte   $D2,$D3,$D3,$D4,$D5,$D5,$D6,$D6
+        .byte   $D7,$D7,$D7,$D7,$D7,$D7,$D7,$D7
+        .byte   $90,$90,$90,$90,$90,$90,$90,$90
+        .byte   $90,$90,$90,$90,$90,$90,$90,$90
+        .byte   $90,$90,$90,$90,$90,$90,$90,$90
+        .byte   $90,$90,$90,$90,$90,$90,$90,$90
+        .byte   $91,$91,$91,$91,$91,$91,$91,$91
+        .byte   $91,$92,$92,$92,$92,$93,$93,$93
+        .byte   $94,$94,$94,$94,$95,$95,$95,$95
+        .byte   $95,$96,$96,$97,$97,$97,$96,$94
+        .byte   $50,$50,$50,$51,$51,$51,$51,$51
+        .byte   $51,$51,$51,$51,$51,$51,$51,$51
+        .byte   $51,$51,$51,$51,$51,$51,$51,$51
+        .byte   $51,$51,$51,$51,$51,$51,$51,$51
+        .byte   $51,$51,$51,$51,$51,$51,$52,$52
+        .byte   $52,$52,$52,$53,$53,$53,$53,$53
+        .byte   $53,$54,$54,$54,$54,$94,$D4,$15
+        .byte   $15,$56,$16,$57,$57,$97,$D6,$14
+        .byte   $F0,$D0,$D0,$D0,$D0,$D0,$D0,$D0
+        .byte   $D0,$D0,$D0,$D0,$D0,$D0,$D0,$D0
+        .byte   $D1,$D1,$D1,$D1,$D1,$D1,$D1,$D1
+        .byte   $D2,$D2,$D3,$D3,$D3,$D3,$D4,$D4
+        .byte   $D3,$D3,$D3,$D2,$D2,$D2,$D2,$D2
+        .byte   $D1,$D1,$D1,$D1,$D1,$D1,$D1,$D1
+        .byte   $D1,$D1,$D1,$D1,$D1,$D1,$D1,$D1
+        .byte   $D1,$D1,$D1,$D1,$D1,$D1,$D1,$D1
+        .byte   $B2,$92,$92,$92,$92,$92,$92,$92
+        .byte   $92,$92,$92,$92,$92,$92,$92,$92
+        .byte   $92,$92,$92,$92,$92,$92,$92,$92
+        .byte   $93,$93,$93,$93,$93,$93,$93,$93
+        .byte   $93,$93,$94,$94,$94,$94,$94,$95
+        .byte   $95,$95,$95,$96,$96,$96,$96,$96
+        .byte   $96,$97,$97,$97,$97,$97,$97,$97
+        .byte   $97,$97,$97,$96,$95,$94,$92,$91
+        .byte   $50,$50,$50,$51,$51,$51,$51,$51
+        .byte   $51,$51,$51,$51,$52,$52,$52,$53
+        .byte   $50,$50,$51,$51,$51,$51,$52,$52
+        .byte   $52,$52,$53,$53,$53,$54,$54,$55
+        .byte   $50,$51,$51,$52,$52,$52,$53,$53
+        .byte   $53,$54,$54,$55,$55,$56,$56,$57
+        .byte   $51,$52,$52,$52,$53,$53,$54,$55
+        .byte   $55,$55,$56,$56,$57,$58,$59,$5A
+        .byte   $B0,$90,$90,$90,$90,$90,$90,$90
+        .byte   $90,$90,$90,$90,$90,$90,$90,$90
+        .byte   $91,$91,$91,$91,$91,$91,$91,$91
+        .byte   $92,$92,$93,$93,$93,$93,$94,$94
+        .byte   $93,$93,$93,$92,$92,$92,$92,$92
+        .byte   $91,$91,$91,$91,$91,$91,$91,$91
+        .byte   $91,$91,$91,$91,$91,$91,$91,$91
+        .byte   $91,$91,$91,$91,$91,$91,$90,$90
+        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        .byte   $07,$F0,$00,$00,$00,$D4,$00,$C8
+        .byte   $00,$BD,$00,$B2,$00,$A8,$00,$9F
+        .byte   $00,$96,$00,$8D,$00,$85,$00,$7E
+        .byte   $00,$76,$00,$70,$01,$AB,$01,$93
+        .byte   $01,$7C,$01,$67,$01,$52,$01,$3F
+        .byte   $01,$2D,$01,$1C,$01,$0C,$00,$FD
+        .byte   $00,$EE,$00,$E1,$03,$57,$03,$27
+        .byte   $02,$F9,$02,$CF,$02,$A6,$02,$80
+        .byte   $02,$5C,$02,$3A,$02,$1A,$01,$FC
+        .byte   $01,$DF,$01,$C4,$06,$AE,$06,$4E
+        .byte   $05,$F3,$05,$9E,$05,$4D,$05,$01
+        .byte   $04,$B9,$04,$75,$04,$35,$03,$F8
+        .byte   $03,$BF,$03,$89,$00,$69,$00,$63
+        .byte   $00,$5E,$00,$58,$00,$53,$00,$4F
+        .byte   $00,$4A,$00,$46,$00,$42,$00,$3E
+        .byte   $03,$06,$0C,$18,$30,$12,$24,$09
+        .byte   $01,$04,$08,$10,$20,$40,$18,$30
+        .byte   $0C,$00,$05,$0A,$14,$28,$50,$1E
+        .byte   $3C,$0F,$08,$06,$0C,$18,$30,$60
+        .byte   $24,$48,$12,$08,$07,$0E,$1C,$38
+        .byte   $70,$2A,$54,$15,$0C,$09,$12,$24
+        .byte   $48,$90,$36,$6C,$1B,$03,$0A,$14
+        .byte   $28,$50,$A0,$3C,$78,$1E,$11
+; Stops the triangle and DMC channels before an effect
+SilenceForSfx:
+        lda     APUSTATUS
+        and     #$19
+        sta     APUSTATUS
+        ora     #$0F
+        sta     APUSTATUS
+        lda     #$01
+        sta     TRI_LINEAR
+        lda     #$FF
+        sta     TRI_LO
+        lda     #$0F
+        sta     TRI_HI
+        rts
+
+SilenceForSample:
+        lda     APUSTATUS
+        and     #$0F
+        ora     #$0F
+        sta     APUSTATUS
+        lda     #$01
+        sta     TRI_LINEAR
+        lda     #$FF
+        sta     TRI_LO
+        lda     #$0F
+        sta     TRI_HI
+        rts
+
+; Re-enables the channels after an effect
+SfxDone:
+        lda     APUSTATUS
+        and     #$1D
+        sta     APUSTATUS
+        ora     #$0F
+        sta     APUSTATUS
+        rts
+
+SoundEndFiller:
+        .byte   $FF,$FF,$FF,$FF

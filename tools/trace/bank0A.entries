@@ -1,0 +1,12 @@
+# Far-call targets from other banks (bank $0A at $A000)
+A000
+A034
+A1FD
+A32F
+A3BE
+A550
+A65C
+A6CC
+A961
+AEA1
+B072

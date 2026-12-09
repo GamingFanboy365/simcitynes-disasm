@@ -18,6 +18,8 @@ structure. Articles about the game itself are in [../wiki/](../wiki/README.md).
 
 ## Banks
 
+- [bank0A.md](bank0A.md): city evaluation, budget, power, new-game
+  setup, messages, and sound effects in its last 2 KiB
 - [bank0B.md](bank0B.md): the simulation thread: main loop, city map,
   map cursor, low-resolution maps
 - [bank0F.md](bank0F.md): the fixed bank: boot, NMI/IRQ, the two threads,

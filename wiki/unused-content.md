@@ -35,7 +35,7 @@ sound effect below is the only specific example we have so far.
 | Item | Description | Status | Source |
 |------|-------------|--------|--------|
 | Boats | Part of the code for boat movement exists, but nothing ever starts it, so boats never sail. CaH4e3's modified BFS build partly restores boats. | Reported | VGHF |
-| Practice win/lose | The code that shows Practice mode's win and lose messages exists but is never called, so Practice runs forever. The Guide says the disabled check would have looked for 50,000 people after 5 years. | Reported | VGHF; Guide §XIII |
+| Practice win/lose | The check that would end the practice game is in the ROM but can't be reached, so Practice runs forever. In January 1905 it would queue message `$1D` if the population is 30,000 or more, and `$1E` if not. It sits right after an always-taken branch in `CheckPracticeMessages` (`$B1D9`, bank `$0A`). *Conflict:* the Guide gives the goal as 50,000, and says the Super NES version lowered it to 30,000; this ROM's dead code already says 30,000. | Verified (code); Guide's 50,000 not found | VGHF; Guide §XIII; [bank0A.md](../docs/bank0A.md) |
 | Park tree animation | Trees on park tiles go through an animation cycle, but all of its frames are the same tile, so nothing visibly changes. | Reported | BFS notes |
 | Unreferenced sound effect | One sound effect is never triggered by the game. The Guide gives a Game Genie code plus a RAM write (`$08` to `$00F1`) to hear it. | Reported | Guide §XVI |
 | Spare name buffers | Of five text-name buffers, two are never used. A third, the bank's name, is never filled in and always prints blank. | Reported | Guide §XVI |
@@ -47,12 +47,12 @@ sound effect below is the only specific example we have so far.
 
 | Item | Description | Status | Source |
 |------|-------------|--------|--------|
-| Bonus scenarios | Two extra scenarios unlock after the six regular ones: "Las Vegas UFO" and a second one the Guide calls "Freeland" and the BFS notes call "Freedom". Both open with blank briefing windows and have no win or lose condition. VGHF calls the Las Vegas one a placeholder in which no UFO ever shows up. | Reported | VGHF; Guide §XVI; BFS notes |
+| Bonus scenarios | Two extra scenarios unlock after the six regular ones: "Las Vegas UFO" and a second one the Guide calls "Freeland" and the BFS notes call "Freedom". Both open with blank briefing windows and have no win or lose condition. VGHF calls the Las Vegas one a placeholder in which no UFO ever shows up. We've checked part of this: the scenario tables in bank `$0A` have a seventh entry (start year 2100, 10 years), and `CheckScenarioEnd` (`$B125`) has no test for it, so it can never be won or lost. The tables have no eighth entry. | Partly verified | VGHF; Guide §XVI; BFS notes; [bank0A.md](../docs/bank0A.md) |
 | Bonus scenario setup | The second bonus scenario has map data but no scenario settings (money, flags and so on), so its starting state isn't set properly. | Reported | BFS notes |
 | UFO disaster | No UFO disaster exists in code, even though a scenario is named after it. *Conflict:* the Guide's scenario walkthrough describes UFO attacks, but that text probably carries over from its Super NES source. VGHF and the BFS notes both say no code calls the UFO graphics. | Reported | VGHF; BFS notes; Guide §X, §XVI |
 | Presents and land value | Presents don't seem to raise nearby land value as they do on the Super NES, and land value overall doesn't behave properly. | Reported | VGHF |
 | Money rollover | If the end-of-year bill is bigger than the money in the bank, the total wraps around to a huge positive amount. VGHF suggests this may have been left in on purpose for the demo. | Reported | VGHF |
-| Difficulty select | The difficulty choice seems to have no effect, and every game starts with $20,000. The BFS notes say some code does still read the difficulty setting. | Reported | Guide §XIII; BFS notes |
+| Difficulty select | The difficulty choice seems to have no effect, and every game starts with $20,000. The BFS notes say some code does still read the difficulty setting. *Our findings so far:* `InitNewGame` (bank `$0A`) gives a new city 20,000, 10,000 or 5,000 by the value at `$05FE`, and the demand and budget code also read it. Scenarios and the practice game always get 20,000. Whether the menu ever stores the player's choice at `$05FE` isn't traced yet. | Reported; partly checked | Guide §XIII; BFS notes; [bank0A.md](../docs/bank0A.md) |
 | Traffic scenario | The Bern traffic scenario can't really be lost, because traffic settles below its failure level. | Reported | BFS notes |
 
 ## Hidden codes
@@ -69,5 +69,6 @@ sound effect below is the only specific example we have so far.
 | Item | Description | Status |
 |------|-------------|--------|
 | Values before the vectors | `$FFE0`–`$FFF9` holds six 16-bit values (`$0849`, `$0600`, `$218D`, `$88D0`, `$A40B`, `$AEDD`), each after two zero bytes. They aren't simple checksums. Their purpose is unknown. | Verified (contents only) |
+| Leftover bytes in bank `$0A` | `$B7B4`–`$B7FF` (76 bytes, after the second packed nametable) aren't read by any code we've traced. They look like leftover data rather than `$FF` filler. | Verified (contents only) |
 | Odd filler byte | `$FFC0`–`$FFDF` is `$FF` filler except for one `$FE` at `$FFC4`. | Verified (contents only) |
 | `"ISHI"` RAM signature | An ASCII string at `$E15D` (bank `$0F`) that the reset code compares with RAM at `$0740`. If they differ, it calls `$EA00`. The Guide and BFS notes say this is a soft- vs hard-reset check. See [../docs/rom-layout.md](../docs/rom-layout.md). | Verified |

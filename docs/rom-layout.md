@@ -96,7 +96,7 @@ We used three kinds of evidence:
 | `$07` | `$0E000` | `$8000` | Verified (far calls) | 27 at `$8000` | 106 / 6 / 4 / 40 |
 | `$08` | `$10000` | `$8000` | Verified (`DrawMetaspriteClip` maps it there; data only so far) | none | 1 / 0 / 0 / 32 |
 | `$09` | `$12000` | `$A000` | Verified (far calls) | 6 at `$A000` | 2 / 185 / 5 / 75 |
-| `$0A` | `$14000` | `$A000` | Verified (far calls) | 21 at `$A000` | 45 / 98 / 2 / 70 |
+| `$0A` | `$14000` | `$A000`, and `$8000` for its last 2 KiB | Verified (far calls; NMI handler) | 21 at `$A000` | 45 / 98 / 2 / 70 |
 | `$0B` | `$16000` | `$A000` | Verified (far calls) | 4 at `$A000` | 0 / 363 / 19 / 102 |
 | `$0C` | `$18000` | `$8000` | Verified (boot, far calls) | 9 at `$8000` | 248 / 64 / 2 / 59 |
 | `$0D` | `$1A000` | `$A000` | Verified (boot, NMI handler) | none | 24 / 77 / 2 / 35 |
@@ -116,13 +116,14 @@ places:
 | Where | `$8000` | `$A000` | Then |
 |-------|---------|---------|------|
 | `Nmi` (`$E258`) | `$05` | `$0D` | calls `$8CC8` and `$8000` |
-| `Nmi` (`$E35B`) | `$0A` | `$00` | calls `$A003` (bank `$00`); bank `$0A` is mapped at `$8000`, probably as data |
+| `Nmi` (`$E35B`) | `$0A` | `$00` | calls `$A003` (bank `$00`, the sound driver), which jumps into the sound-effect code in the last 2 KiB of bank `$0A` |
 | `Nmi` (`$E38F`) | `$07` | `$03` | calls `$ACD6` (bank `$03`) |
 | `DrawMetaspriteFlip` (`$E5E9`) | unchanged | `$02` | reads metasprite data from bank `$02` |
 | `DrawMetaspriteClip` (`$E64C`) | `$08` | unchanged | reads metasprite data from bank `$08` |
 
-This means bank `$0A` is used in both windows: code at `$A000` and, it
-seems, data at `$8000`.
+So bank `$0A` is used in both windows. Its first 6 KiB run at `$A000` and
+its last 2 KiB at `$8000` (`$9800`–`$9FFF`). The linker config gives the
+two parts separate memory areas; see [bank0A.md](bank0A.md).
 
 ## Far calls — Verified
 

@@ -55,6 +55,10 @@ def main():
     ap.add_argument("--listing", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--title", default="")
+    ap.add_argument("--segment", help="segment name (default BANKnn)")
+    ap.add_argument("--append", action="store_true",
+                    help="add this listing to the end of --out as another part of the bank")
+    ap.add_argument("--size", default="2000", help="size of this part in hex (default 2000)")
     args = ap.parse_args()
 
     known = included_names()
@@ -108,7 +112,7 @@ def main():
                 tgt = hi << 8 | lo
                 # Only name targets inside this bank: the same address in
                 # another window can belong to different banks.
-                in_bank = bank_base <= tgt < bank_base + 0x2000
+                in_bank = bank_base <= tgt < bank_base + int(args.size, 16)
                 if in_bank:
                     tname = labels.get(tgt, f"${tgt:04X}")
                 elif tgt >= 0xC000:
@@ -147,11 +151,17 @@ def main():
         for name, value in sorted(equates, key=lambda e: e[1]):
             head.append(f"{name.ljust(width)} = ${value:04X}")
         head.append("")
-    head.append(f'.segment "BANK{args.bank}"')
+    head.append(f'.segment "{args.segment or "BANK" + args.bank}"')
     head.append("")
     sys.path.insert(0, str(ROOT / "tools"))
     from fix_labels import fix
-    pathlib.Path(args.out).write_text(fix("\n".join(head) + "\n" + text.rstrip()))
+    if args.append:
+        # Keep only the equates and the segment line of the header.
+        start = head.index("; Addresses in other banks") if equates else len(head) - 2
+        prev = pathlib.Path(args.out).read_text().rstrip()
+        pathlib.Path(args.out).write_text(prev + "\n\n" + fix("\n".join(head[start:]) + "\n" + text.rstrip()))
+    else:
+        pathlib.Path(args.out).write_text(fix("\n".join(head) + "\n" + text.rstrip()))
     print("wrote", args.out)
 
 

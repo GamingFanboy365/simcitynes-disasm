@@ -1,0 +1,13 @@
+# Sound part of bank $0A, run at $8000 (called from bank $00)
+9800
+9818
+9840
+9857
+9877
+9880
+98AD
+98BB
+98E3
+9FB7
+9FD4
+9FEE

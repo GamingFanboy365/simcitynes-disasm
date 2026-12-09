@@ -37,6 +37,7 @@ pad1_repeat_timer  = $45
 pad1_previous      = $47        ; pad1_held from the previous read
 pad2_held          = $48
 farcall_ptr        = $DC        ; 2 bytes, used by FarCallXY
+sim_tmp            = $E6        ; 6 bytes, scratch for the simulation thread
 
 ; ---- Other RAM ---------------------------------------------------------------
 oam_buffer         = $0200      ; 256 bytes, sprite buffer sent with OAMDMA
@@ -47,14 +48,22 @@ palette_buffer     = $07C0      ; 32 bytes, sent to the PPU by UploadPalettes
 
 ; ---- Simulation --------------------------------------------------------------
 sim_handshake      = $0101      ; second thread sets $FF and waits for the main thread to clear it
+scenario           = $059D      ; 0-6, when start_type is 2
+start_type         = $05A1      ; 0 load, 1 new city, 2 scenario, 3 practice
+city_class         = $05FF      ; 0-5
+city_score         = $0600      ; 2 bytes, 0-1000
+funds              = $0602      ; 3 bytes
 sim_year           = $0605      ; 2 bytes, stops at 9999
 sim_month          = $0607      ; 0-11
 sim_pass           = $0608      ; counts passes of SimLoop
+tax_rate           = $0609      ; percent
 game_speed         = $060B      ; 3 = stopped
+population         = $065D      ; 3 bytes
 map_x              = $06A1      ; map cursor used by GetMapTile/SetMapTile (0-75)
 map_y              = $06A2
 
 ; ---- PRG RAM (bank 4 at $6000) --------------------------------------------------
 city_map           = $6000      ; 5776 bytes: 76 rows of 76 tiles
+power_bitmap       = $7690      ; 722 bytes: one bit per tile, set if powered
 
 .endif

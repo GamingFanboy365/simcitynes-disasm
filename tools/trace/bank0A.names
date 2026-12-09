@@ -1,0 +1,70 @@
+# Names used when importing the $A000 part of bank $0A with da65 (tools/trace6502.py --names).
+# Format: ADDR NAME [SIZE] [; comment]
+# All names and comments here are this project's own.
+
+A000 YearLastDigit ; Returns sim_year mod 10 in $E6 (subtracts 1000s, 100s, then 10s)
+A02E PowersOfTenLo 3 ; 10, 100, 1000
+A031 PowersOfTenHi 3
+A034 UpdateDemand ; Recomputes the residential, commercial and industrial demand values ($05F3-$05F5)
+A161 AdjustDemand ; X = 0-2 picks which of the three demand values to change
+A1E8 TaxDemandEffect 21 ; Signed demand change, indexed by tax rate + difficulty (0-20)
+A1FD SpreadPower ; Clears the power bitmap, then floods power outwards from every power plant
+A2FA StepCursorDir ; X = direction 0-3 (up, right, down, left); stops at the map edge
+A32F PushPowerTile ; Adds the cursor position to the list of tiles still to visit
+A36B MarkPowered ; Sets the cursor tile's bit in the power bitmap
+A3B6 BitMaskTable 8
+A3BE InitNewGame ; Sets up a city for the start type in $05A1 (called from bank $0F)
+A505 ClassSoundTable 6 ; Value for $F0 (sound driver), by city class
+A50B StartFundsLo 3 ; New city funds by difficulty: 20000, 10000, 5000
+A50E StartFundsHi 3
+A511 ScenarioYearLo 7 ; Scenario start years: 1906, 1965, 1972, 1961, 2010, 2047, 2100
+A518 ScenarioYearHi 7
+A51F ScenarioValue 7
+A526 ScenarioLength 7 ; Years until the scenario is judged
+A52D ScenarioNoticeMask 28 ; Four bytes per scenario, copied to $060C
+A549 ScenarioCityClass 7
+A550 ShiftHistory10 ; Yearly: scrolls the six 10-year graph series and adds this year's values
+A65C ShiftHistory100 ; Once a decade: scrolls the long graph series
+A6CC YearlyBudget ; Collects taxes and pays for roads, rails, police and fire
+A955 DifficultyTaxLo 3
+A958 DifficultyTaxHi 3
+A95B DifficultyCostLo 3
+A95E DifficultyCostHi 3
+A961 EvaluateCity ; Yearly evaluation: assessed value, population, problems, score and poll
+A981 ClearEvaluation
+A9B8 AssessCityValue ; Weighted sum of roads, rails and buildings into $0663-$0665
+AAC0 UpdatePopulationClass ; Population change and city class ($05FF)
+AB0B ClassThresholdHi 6 ; Populations 0, 2000, 10000, 50000, 100000, 500000 (24-bit)
+AB11 ClassThresholdMid 6
+AB17 ClassThresholdLo 6
+AB1D SurveyProblems ; Ranks seven problems by a random survey; top four go to $066A/$066E
+ABCE CastProblemVotes
+AC2B ZoneBalanceProblem ; Residential count compared with commercial + industrial
+AC68 Problem6Value ; 5 x $067D
+AC76 UpdateCityScore ; City score 0-1000 in $0600, averaged with last year's
+AE40 ScaleScore85 ; tmp = tmp x $D9 / 256 (about 85%)
+AE54 ScaleScoreByFunding
+AE6B PollApproval ; 100 random votes against the score: yes in $065B, no in $065C
+AEA1 CheckMessages ; Scenario end, practice-game messages, advisor demands and milestones
+AED9 RunMilestoneCheck ; Y = check number 0-26, jumps through MilestoneCheckLo/Hi
+B038 MilestoneReached ; Marks check Y done in $060C and queues its message
+B04E QueueMessage
+B05E CountActiveDisasters
+B072 LogEvent ; Adds event Y with the current year to the 7-entry log at $061A
+B0A0 ComparePopulation ; Carry set if population >= threshold X
+B0B3 BitTable 8
+B0BB MilestoneCheckLo 27
+B0D6 MilestoneCheckHi 27
+B0F1 MilestonePopLo 10
+B0FB MilestonePopMid 10
+B105 MilestonePopHi 10
+B10F AdvisorRequest ; Drops the caller's return address and asks for message $EA
+B125 CheckScenarioEnd ; In the scenario's last year, sets $059E to 1 (won) or 2 (lost)
+B1AA CheckPracticeMessages ; Start type 3: messages in January 1900 and 1901
+B1D9 PracticeGoalCheck ; Unreachable: would judge the practice city in January 1905
+B1FC CheckAdvisors ; Runs the 16 advisor checks, starting from a random one
+B217 RunAdvisorCheck ; $EA = check number 0-15
+B232 AdvisorCheckTable 32
+B3C2 PackedScreenA ; Packed nametable for UnpackToVram (far-called from bank $01)
+B681 PackedScreenB ; Packed nametable for UnpackToVram (far-called from bank $01)
+B7B4 Bank0A_Filler 76 ; Not used; looks like leftover data
