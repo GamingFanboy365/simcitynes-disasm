@@ -7,9 +7,6 @@ confirmed it moves to the bank page or to
 
 ## Possible bugs
 
-- **Bank `$01`, `MarkWonScenarios`:** on the bonus screen it marks slots 6 and
-  7, but its address tables have 6 entries, so it would read the next
-  table's bytes.
 - **Bank `$09`, `$AAA7`:** branches to itself when a tile is `$FF` or more,
   which would hang.
 - **Bank `$09`, `$B389`:** may loop forever when `TrimBudget` can't cover an
