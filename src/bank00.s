@@ -51,7 +51,7 @@ SoundInit:
         sta     DMC_FREQ
         sta     DMC_RAW
         sta     $4083
-        sta     $07FB
+        sta     music_fade_timer
         lda     #$0F
         sta     APUSTATUS
         rts
@@ -59,8 +59,8 @@ SoundInit:
 MusicStop:
         lda     #$00
         sta     song_position
-        sta     $07F6
-        sta     $07FB
+        sta     current_song
+        sta     music_fade_timer
         sta     TRI_LINEAR
 ; Writes 0, then $0F, to APUSTATUS
 ApuRestart:
@@ -83,7 +83,7 @@ UpdateMusic:
         jmp     MusicStep
 
 @new_request:
-        sta     $07F6
+        sta     current_song
         cmp     #$01
         beq     StartSong
         cmp     #$04
@@ -96,10 +96,10 @@ UpdateMusic:
         beq     StartSong
         bmi     StartSong
         lda     #$C0
-        sta     $07FB
+        sta     music_fade_timer
         bne     @continue_song
 StartSong:
-        lda     $07F6
+        lda     current_song
         jsr     ApuRestart
 ; Turns the request bits into an index into SongStarts
 FindSongStart:
@@ -131,13 +131,13 @@ NextPattern:
         beq     MusicStop
         cmp     #$FF
         bne     @not_repeat
-        lda     $07F6
+        lda     current_song
         ldy     #$FF
         bne     FindSongStart
 @not_repeat:
         cmp     #$FE
         bne     @load_header
-        lda     $07F6
+        lda     current_song
         asl     a
         bpl     @not_bit6
         ora     #$40
@@ -154,32 +154,32 @@ NextPattern:
         txa
 @store_bits:
         and     #$7F
-        sta     $07F6
+        sta     current_song
         ldy     #$FF
         bne     FindSongStart
 @load_header:
         tay
         lda     PatternHeaders,y
-        sta     $07EA
+        sta     pattern_tempo
         lda     PatternHeaders+1,y
         sta     a:pattern_ptr
         lda     PatternHeaders+2,y
         sta     a:pattern_ptr+1
         lda     PatternHeaders+3,y
-        sta     $07E7
+        sta     sq2_stream_pos
         lda     PatternHeaders+4,y
-        sta     $07E8
+        sta     tri_stream_pos
         lda     PatternHeaders+5,y
-        sta     $07F5
+        sta     pattern_envelopes
         lda     PatternHeaders+6,y
-        sta     $07ED
+        sta     drum_stream_pos
         lda     #$01
-        sta     $07E3
-        sta     $07E4
-        sta     $07E5
-        sta     $07EE
+        sta     sq1_note_timer
+        sta     sq2_note_timer
+        sta     tri_note_timer
+        sta     drum_note_timer
         lda     #$00
-        sta     $07E6
+        sta     sq1_stream_pos
         lda     APUSTATUS
         and     #$1B
         sta     APUSTATUS
@@ -189,18 +189,18 @@ NextPattern:
         sta     APUSTATUS
 ; One frame of the current pattern, all four channels
 MusicStep:
-        lda     $07FB
+        lda     music_fade_timer
         beq     @no_restart
-        dec     $07FB
+        dec     music_fade_timer
         bne     @no_restart
-        lda     $07F6
+        lda     current_song
         jmp     StartSong
 
 @no_restart:
-        dec     $07E3
+        dec     sq1_note_timer
         bne     @sq1_update
-        ldy     $07E6
-        inc     $07E6
+        ldy     sq1_stream_pos
+        inc     sq1_stream_pos
         lda     (pattern_ptr),y
         bne     @not_end
         inc     song_position
@@ -213,57 +213,57 @@ MusicStep:
         asl     a
         bmi     @slide_note
         lda     #$00
-        sta     $07F9
+        sta     sq1_slide_flag
         txa
         bne     @set_length
 @slide_note:
         lda     #$80
-        sta     $07F9
-        ldy     $07E6
-        inc     $07E6
+        sta     sq1_slide_flag
+        ldy     sq1_stream_pos
+        inc     sq1_stream_pos
         lda     (pattern_ptr),y
 @set_length:
         and     #$0F
         clc
-        adc     $07EA
+        adc     pattern_tempo
         tay
         lda     NoteLengths,y
-        sta     $07E0
-        ldy     $07E6
-        inc     $07E6
+        sta     sq1_length
+        ldy     sq1_stream_pos
+        inc     sq1_stream_pos
         lda     (pattern_ptr),y
 @play_sq1:
         jsr     PlayNoteSq1
-        lda     $07E0
-        sta     $07E3
+        lda     sq1_length
+        sta     sq1_note_timer
         jsr     NoteDecay
-        sta     $07EF
+        sta     sq1_env_step
         lda     #$00
-        sta     $07F2
+        sta     sq1_note_age
 @sq1_update:
-        inc     $07F2
-        ldy     $07EF
+        inc     sq1_note_age
+        ldy     sq1_env_step
         beq     @sq1_set_volume
-        dec     $07EF
+        dec     sq1_env_step
 @sq1_set_volume:
-        lda     $07F5
+        lda     pattern_envelopes
         and     #$70
         lsr     a
         lsr     a
         lsr     a
         lsr     a
         tax
-        lda     $07E0
+        lda     sq1_length
         jsr     GetEnvelope
         jsr     ApplyFade
         sta     SQ1_VOL
         lda     #$7F
         sta     SQ1_SWEEP
-        lda     $07F0
+        lda     sq1_period_lo
         beq     @sq2_channel
-        lda     $07F2
-        ldx     $07F0
-        ldy     $07F9
+        lda     sq1_note_age
+        ldx     sq1_period_lo
+        ldy     sq1_slide_flag
         bne     @sq1_slide
         jsr     PitchWobble
         jmp     @sq1_write_lo
@@ -274,40 +274,40 @@ MusicStep:
 @sq1_write_lo:
         stx     SQ1_LO
 @sq2_channel:
-        dec     $07E4
+        dec     sq2_note_timer
         bne     @sq2_update
-        ldy     $07E7
+        ldy     sq2_stream_pos
         bne     @sq2_active
         lda     #$50
         sta     SQ2_VOL
         jmp     MusicStepTri
 
 @sq2_active:
-        inc     $07E7
+        inc     sq2_stream_pos
         lda     (pattern_ptr),y
         bpl     @sq2_play
         tax
         asl     a
         bmi     @sq2_slide_note
         lda     #$00
-        sta     $07FA
+        sta     sq2_slide_flag
         txa
         bne     @sq2_set_length
 @sq2_slide_note:
         lda     #$80
-        sta     $07FA
-        ldy     $07E7
-        inc     $07E7
+        sta     sq2_slide_flag
+        ldy     sq2_stream_pos
+        inc     sq2_stream_pos
         lda     (pattern_ptr),y
 @sq2_set_length:
         and     #$0F
         clc
-        adc     $07EA
+        adc     pattern_tempo
         tay
         lda     NoteLengths,y
-        sta     $07E1
-        ldy     $07E7
-        inc     $07E7
+        sta     sq2_length
+        ldy     sq2_stream_pos
+        inc     sq2_stream_pos
         lda     (pattern_ptr),y
 @sq2_play:
         ldx     sfx2_timer
@@ -320,30 +320,30 @@ MusicStep:
         stx     SQ2_SWEEP
         jsr     PlayNoteSq2
 @sq2_start_timer:
-        lda     $07E1
-        sta     $07E4
+        lda     sq2_length
+        sta     sq2_note_timer
         jsr     NoteDecay
-        sta     $07F1
+        sta     sq2_env_step
         lda     #$00
-        sta     $07F3
+        sta     sq2_note_age
 @sq2_update:
-        inc     $07F3
-        ldy     $07F1
+        inc     sq2_note_age
+        ldy     sq2_env_step
         beq     @sq2_set_volume
-        dec     $07F1
+        dec     sq2_env_step
 @sq2_set_volume:
         lda     sfx2_timer
         bne     MusicStepTri
         lda     sfx_current
         bne     MusicStepTri
-        lda     $07F5
+        lda     pattern_envelopes
         and     #$07
         tax
-        lda     $07E1
+        lda     sq2_length
         jsr     GetEnvelope
         jsr     ApplyFade
         tax
-        lda     $07F5
+        lda     pattern_envelopes
         and     #$07
         cmp     #$03
         beq     @full_vol
@@ -369,11 +369,11 @@ MusicStep:
         sta     SQ2_VOL
         lda     #$7F
         sta     SQ2_SWEEP
-        lda     $07F4
+        lda     sq2_period_lo
         beq     MusicStepTri
-        lda     $07F3
-        ldx     $07F4
-        ldy     $07FA
+        lda     sq2_note_age
+        ldx     sq2_period_lo
+        ldy     sq2_slide_flag
         bne     @sq2_slide
         jsr     PitchWobble
         jmp     @sq2_write_lo
@@ -385,7 +385,7 @@ MusicStep:
         stx     SQ2_LO
 ; Part of MusicStep after the pulse 2 channel: fade check, then the triangle channel
 MusicStepTri:
-        lda     $07FB
+        lda     music_fade_timer
         beq     @tri_channel
         and     #$C0
         bne     @tri_channel
@@ -397,20 +397,20 @@ MusicStepTri:
         rts
 
 @tri_channel:
-        dec     $07E5
+        dec     tri_note_timer
         bne     @drums
-        ldy     $07E8
-        inc     $07E8
+        ldy     tri_stream_pos
+        inc     tri_stream_pos
         lda     (pattern_ptr),y
         bpl     @tri_note
         and     #$0F
         clc
-        adc     $07EA
+        adc     pattern_tempo
         tay
         lda     NoteLengths,y
-        sta     $07E2
-        ldy     $07E8
-        inc     $07E8
+        sta     tri_length
+        ldy     tri_stream_pos
+        inc     tri_stream_pos
         lda     (pattern_ptr),y
 @tri_note:
         ldx     sfx_current
@@ -419,7 +419,7 @@ MusicStepTri:
         bne     @tri_start_timer
         sta     sound_tmp
         ldx     #$2F
-        ldy     $07F5
+        ldy     pattern_envelopes
         bpl     @set_linear
         tya
         and     #$08
@@ -433,21 +433,21 @@ MusicStepTri:
         lda     sound_tmp
         jsr     PlayNoteTri
 @tri_start_timer:
-        lda     $07E2
-        sta     $07E5
-@drums: dec     $07EE
+        lda     tri_length
+        sta     tri_note_timer
+@drums: dec     drum_note_timer
         bne     @done
-        ldy     $07ED
+        ldy     drum_stream_pos
         beq     @done
-        inc     $07ED
+        inc     drum_stream_pos
         lda     (pattern_ptr),y
         sta     sound_tmp
         and     #$0F
         clc
-        adc     $07EA
+        adc     pattern_tempo
         tay
         lda     NoteLengths,y
-        sta     $07F7
+        sta     drum_length
         ldx     sfx2_current
         bne     @drum_timer
         ldx     sfx_current
@@ -481,8 +481,8 @@ MusicStepTri:
         ora     #$10
         sta     APUSTATUS
 @drum_timer:
-        lda     $07F7
-        sta     $07EE
+        lda     drum_length
+        sta     drum_note_timer
 @done:  rts
 
 ; Short notes ($13 frames or less) fade faster
@@ -567,12 +567,12 @@ PitchSlide:
         sbc     #$02
         bcs     @store
         lda     #$00
-@store: sta     $07F0,y
+@store: sta     sq1_period_lo,y
         rts
 
 ; Lowers the volume while $07FB counts down between songs
 ApplyFade:
-        ldy     $07FB
+        ldy     music_fade_timer
         beq     @done
         tax
         tya
@@ -607,7 +607,7 @@ PlayNoteSq1:
 PlayNote:
         tay
         lda     NotePeriods+1,y
-        sta     $07F0,x
+        sta     sq1_period_lo,x
         beq     PlayRest
         sta     SQ1_LO,x
         lda     NotePeriods,y

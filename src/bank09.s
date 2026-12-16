@@ -81,7 +81,7 @@ RunMenuScreen:
         jsr     RenderingOn
         inc     bankswitch_lock
         lda     #$01
-        sta     $0115
+        sta     menu_screen_on
         jsr     FadeIn
 @frame_loop:
         jsr     WaitForNmi
@@ -127,7 +127,7 @@ MapSelectInit:
         sta     map_select_item
         sta     map_select_digit
         sta     menu_item
-        sta     $012E
+        sta     layer_options
         sta     menu_cursor_shown
         inc     menu_screen
         lda     #$10
@@ -165,9 +165,9 @@ MapSelectFrame:
         bmi     @act_on_item
         jsr     MapSelectReadDpad
         bcs     @show_number
-        lda     $015B
+        lda     map_preview_pending
         beq     @show_number
-        dec     $015C
+        dec     map_preview_delay
         bne     @show_number
         jmp     MapSelectNewPreview
 
@@ -265,7 +265,7 @@ MapSelectCursorY:
 MapSelectAccept:
         lda     #$40
         sta     sfx2_request
-        lda     $015B
+        lda     map_preview_pending
         bne     @done
         lda     #$D8
         sta     tmp0
@@ -302,8 +302,8 @@ MapSelectStepDigit:
         ora     digit_roll_flags
         sta     digit_roll_flags
         lda     #$80
-        sta     $015C
-        sta     $015B
+        sta     map_preview_delay
+        sta     map_preview_pending
         farcall SetDigitArrowTile, $F7, $F9
         lda     map_number
         sta     tmp0
@@ -376,7 +376,7 @@ MapSelectNewPreview:
         lda     #$80
         sta     menu_flags
         lda     #$00
-        sta     $015B
+        sta     map_preview_pending
         jmp     ShowMapNumber
 
 ; Interleaved pairs (read as +0 and +1). Words 0, 100 ... 900, used to rebuild the map number from its digits
@@ -395,7 +395,7 @@ MapSelectDigitMask:
 MapSelectNext:
         lda     #$40
         sta     sfx2_request
-        lda     $015B
+        lda     map_preview_pending
         bne     @preview_pending
         lda     #$92
         sta     tmp0
@@ -459,12 +459,12 @@ MapSelectNext:
 
 ; Copies bytes from (tmp0) to ppu_queue and from (tmp2) to ram_queue, each up to the terminator byte in A
 QueueStringPair:
-        sta     $0160
+        sta     queue_string_end
         ldx     ppu_queue_write
         ldy     #$00
 @ppu_loop:
         lda     (tmp0),y
-        cmp     $0160
+        cmp     queue_string_end
         beq     @ppu_done
         sta     ppu_queue,x
         inx
@@ -476,7 +476,7 @@ QueueStringPair:
         ldy     #$00
 @ram_loop:
         lda     (tmp2),y
-        cmp     $0160
+        cmp     queue_string_end
         beq     @ram_done
         sta     ram_queue,x
         inx
@@ -534,16 +534,16 @@ CopyMapSelectSprites:
 ; Animates the digits flagged in $015E rolling up or down (bit 7 picks which) until they settle
 RollMapNumberDigits:
         lda     #$BE
-        sta     $015D
+        sta     digit_roll_y
         ldy     #$02
         ldx     #$50
 @digit_loop:
         lda     digit_roll_flags
         and     RollDigitMask,y
         bne     @rolling_digit
-        lda     $015D
+        lda     digit_roll_y
         jsr     PutDigitSprite
-        lda     $015D
+        lda     digit_roll_y
         bne     @put_sprite
 @rolling_digit:
         lda     tmp0,y
@@ -553,12 +553,12 @@ RollMapNumberDigits:
         sta     tmp0,y
         bit     digit_roll_flags
         bpl     @start_above
-        lda     $015D
+        lda     digit_roll_y
         sec
         sbc     #$0C
         bne     @put_sprite
 @start_above:
-        lda     $015D
+        lda     digit_roll_y
         clc
         adc     #$0C
 @put_sprite:
@@ -570,15 +570,15 @@ RollMapNumberDigits:
         bpl     @frame_up
 @frame_down:
         jsr     WaitForNmi
-        inc     $015D
-        lda     $015D
+        inc     digit_roll_y
+        lda     digit_roll_y
         cmp     #$CB
         beq     @done
         bne     @move_sprites
 @frame_up:
         jsr     WaitForNmi
-        dec     $015D
-        lda     $015D
+        dec     digit_roll_y
+        lda     digit_roll_y
         cmp     #$B1
         beq     @done
 @move_sprites:
@@ -650,7 +650,7 @@ PutNextDigitSprite:
         bpl     @draw
         lda     #$09
 @draw:  sta     tmp0,y
-        lda     $015D
+        lda     digit_roll_y
         jmp     PutDigitSprite
 
 ; State 0: sets the frame ($0138, $0139) from the view ($52, $51), draws city name, date and population, moves to state 1 and starts drawing the map
@@ -669,7 +669,7 @@ MapScreenInit:
         jsr     DrawMenuDate
         jsr     DrawMenuPopulation
         lda     #$00
-        sta     $013C
+        sta     map_layer_pending
         inc     menu_screen
         lda     #$80
         sta     menu_flags
@@ -688,7 +688,7 @@ MapScreenFrame:
         jmp     MapScreenWhileDrawing
 
 @not_drawing:
-        bit     $013C
+        bit     map_layer_pending
         bpl     @no_pending
         bvc     @switch_layer
         lda     #$40
@@ -696,13 +696,13 @@ MapScreenFrame:
         jmp     StoreViewFromFrame
 
 @switch_layer:
-        lda     $013C
+        lda     map_layer_pending
         and     #$0F
         tax
         lda     MapIconFlags,x
         sta     menu_flags
         lda     #$00
-        sta     $013C
+        sta     map_layer_pending
         lda     menu_item
         sta     menu_item_prev
         stx     menu_item
@@ -714,7 +714,7 @@ MapScreenFrame:
         jmp     SwitchToBudgetScreen
 
 @budget_not_due:
-        lda     $0107
+        lda     layer_updated
         bne     @layer_data_changed
         bit     pad1_held
         bvc     @b_not_held
@@ -780,7 +780,7 @@ StoreViewFromFrame:
 ; $013B = $80, $0117 = 2 (budget screen), $0116 = $10 so RunMenuScreen sets up again; fades out
 SwitchToBudgetScreen:
         lda     #$80
-        sta     $013B
+        sta     budget_from_map
         lda     #$02
         sta     menu_screen
         lda     #$10
@@ -791,7 +791,7 @@ SwitchToBudgetScreen:
 MapScreenWhileDrawing:
         bit     pad1_pressed
         bpl     @draw_cells
-        lda     $013C
+        lda     map_layer_pending
         bne     @draw_cells
         lda     #$20
         sta     sfx2_request
@@ -807,7 +807,7 @@ MapScreenWhileDrawing:
 @set_pending:
         txa
         ora     #$80
-        sta     $013C
+        sta     map_layer_pending
         lda     menu_item
         pha
         lda     menu_item_prev
@@ -883,12 +883,12 @@ NextMapDrawRow:
         bcs     @skip_busy_clear
         sta     main_thread_busy
 @skip_busy_clear:
-        lda     $0105
+        lda     layer_wait_request
         and     #$FF
-        sta     $0105
-        lda     $0107
+        sta     layer_wait_request
+        lda     layer_updated
         bne     @done
-        lda     $013C
+        lda     map_layer_pending
         beq     @done
         lda     #$00
         sta     menu_flags
@@ -896,7 +896,7 @@ NextMapDrawRow:
         sta     main_thread_busy
         bne     @done
         lda     #$00
-        sta     $0107
+        sta     layer_updated
         lda     #$80
         sta     menu_flags
         sta     main_thread_busy
@@ -976,8 +976,8 @@ MapCellPower:
         bcc     @done
         cmp     #$5F
         bcs     @done
-        ldx     $0129
-        cpx     $012A
+        ldx     top_kinds
+        cpx     top_kinds+1
         bne     @mixed_kinds
         lda     #$58
         bne     @store_tile
@@ -1001,7 +1001,7 @@ MapCellPower:
         jsr     AddAToTmp0
         jsr     CountPoweredInBlock
         ldy     #$90
-        lda     $0131
+        lda     block_flagged_count
         cmp     tmp4+1
         beq     @store_attr
         ldy     #$10
@@ -1246,30 +1246,30 @@ PickCellTileFromKinds:
         jsr     TakeLargestKindCount
         iny
         jsr     TakeLargestKindCount
-        lda     $0118
+        lda     menu_tmp
         beq     @kind0_few
         cmp     #$02
         bcc     @kind0_few
         lda     #$00
-        sta     $012A
+        sta     top_kinds+1
         jmp     @swap_kinds
 
 @kind0_few:
-        lda     $0128
+        lda     top_kind_counts+1
         cmp     #$02
         bcc     @single_kind
-        lda     $0127
-        cmp     $0128
+        lda     top_kind_counts
+        cmp     top_kind_counts+1
         beq     @use_table_b5e3
         lsr     a
         sta     tmp0
-        lda     $0127
+        lda     top_kind_counts
         sec
-        sbc     $0128
+        sbc     top_kind_counts+1
         cmp     tmp0
         bcc     @use_table_b5c3
         lsr     tmp0
-        lda     $0128
+        lda     top_kind_counts+1
         cmp     tmp0
         bcc     @swap_kinds
 @use_table_b5e3:
@@ -1278,15 +1278,15 @@ PickCellTileFromKinds:
         lda     #$B5
         bne     @read_table
 @swap_kinds:
-        lda     $0129
-        ldx     $012A
-        stx     $0129
-        sta     $012A
+        lda     top_kinds
+        ldx     top_kinds+1
+        stx     top_kinds
+        sta     top_kinds+1
         jmp     @use_table_b5c3
 
 @single_kind:
-        ldx     $0129
-        stx     $012A
+        ldx     top_kinds
+        stx     top_kinds+1
 @use_table_b5c3:
         lda     #$C3
         sta     tmp0
@@ -1321,7 +1321,7 @@ PickCellTileFromKinds:
 ; Builds a base-3 number in tmp0 from the per-quadrant kind counts at $011F-$0126 (weights in QuadrantIndexWeights); sets $0118 = 2
 QuadrantCountsToIndex:
         lda     #$02
-        sta     $0118
+        sta     menu_tmp
         lda     #$00
         sta     tmp0
         sta     tmp0+1
@@ -1330,36 +1330,36 @@ QuadrantCountsToIndex:
         cpx     #$08
         bcs     @done
         ldy     #$00
-        lda     $0120,x
+        lda     menu_counters+1,x
         and     #$0F
-        cmp     $0118
+        cmp     menu_tmp
         bcs     @add_weight
         ldy     #$02
-        lda     $0120,x
+        lda     menu_counters+1,x
         lsr     a
         lsr     a
         lsr     a
         lsr     a
-        cmp     $0118
+        cmp     menu_tmp
         bcs     @add_weight
 @check_first_low:
         ldy     #$01
-        lda     $011F,x
+        lda     menu_counters,x
         and     #$0F
-        cmp     $0118
+        cmp     menu_tmp
         bcs     @add_weight
-        dec     $0118
+        dec     menu_tmp
         bne     @check_first_low
 @use_first_high:
-        lda     $011F,x
+        lda     menu_counters,x
         lsr     a
         lsr     a
         lsr     a
         lsr     a
         beq     @use_first_high
-        sta     $011F,x
+        sta     menu_counters,x
         lda     #$02
-        sta     $0118
+        sta     menu_tmp
         bne     @check_first_low
 @add_weight:
         cpy     #$00
@@ -1385,10 +1385,10 @@ QuadrantIndexWeights:
 ; A = table high byte, tmp0 = low byte: returns entry $0129 * 4 + $012A (+16 when $0113 is not 0)
 ReadKindPairTable:
         sta     tmp0+1
-        lda     $0129
+        lda     top_kinds
         asl     a
         asl     a
-        adc     $012A
+        adc     top_kinds+1
         ldy     menu_item
         beq     @no_layer_offset
         adc     #$10
@@ -1399,28 +1399,28 @@ ReadKindPairTable:
 
 ; Finds the largest of the counts $0118-$011B, stores it at $0127+Y and its index at $0129+Y, then zeroes that count
 TakeLargestKindCount:
-        lda     $011B
-        sta     $0127,y
+        lda     menu_flag
+        sta     top_kind_counts,y
         ldx     #$03
         txa
-        sta     $0129,y
+        sta     top_kinds,y
         dex
 @scan_loop:
-        lda     $0127,y
+        lda     top_kind_counts,y
         beq     @take_this
-        cmp     $0118,x
+        cmp     menu_tmp,x
         bcs     @next_count
 @take_this:
-        lda     $0118,x
-        sta     $0127,y
+        lda     menu_tmp,x
+        sta     top_kind_counts,y
         txa
-        sta     $0129,y
+        sta     top_kinds,y
 @next_count:
         dex
         bpl     @scan_loop
         lda     #$00
-        ldx     $0129,y
-        sta     $0118,x
+        ldx     top_kinds,y
+        sta     menu_tmp,x
         rts
 
 ; Sorts the 16 city_map tiles of the 4x4 block at tmp0 into kinds (TileKindLimits, TileKindCodes): counts in $0118-$011E, per quadrant in $011F-$0126, flagged kinds in $0131
@@ -1428,10 +1428,10 @@ CountBlockTileKinds:
         lda     #$00
         ldy     #$0E
 @clear_loop:
-        sta     $0118,y
+        sta     menu_tmp,y
         dey
         bpl     @clear_loop
-        sta     $0131
+        sta     block_flagged_count
         tay
 @tile_loop:
         lda     (tmp0),y
@@ -1454,14 +1454,14 @@ CountBlockTileKinds:
 @not_building:
         cmp     #$80
         bcc     @count_kind
-        inc     $0131
+        inc     block_flagged_count
         and     #$0F
 @count_kind:
         tax
-        lda     $0118,x
+        lda     menu_tmp,x
         clc
         adc     #$01
-        sta     $0118,x
+        sta     menu_tmp,x
         txa
         and     #$03
         tax
@@ -1482,8 +1482,8 @@ CountBlockTileKinds:
 @add_quadrant:
         pla
         clc
-        adc     $011F,x
-        sta     $011F,x
+        adc     menu_counters,x
+        sta     menu_counters,x
         iny
         cpy     #$E8
         beq     @block_done
@@ -1503,46 +1503,46 @@ CountBlockTileKinds:
 @block_done:
         lda     menu_item
         bne     @sum_all
-        ldx     $012E
+        ldx     layer_options
         beq     @sum_all
         dex
         beq     @option_1
         dex
         beq     @option_2
         clc
-        lda     $011C
-        adc     $0118
-        adc     $011E
-        adc     $0119
-        sta     $0119
-        lda     $011D
+        lda     screen_item
+        adc     menu_tmp
+        adc     block_kind6_count
+        adc     menu_tmp+1
+        sta     menu_tmp+1
+        lda     block_kind5_count
         bpl     @store_total
 @option_2:
         clc
-        lda     $011D
-        adc     $0118
-        adc     $011C
-        adc     $0119
-        sta     $0119
-        lda     $011E
+        lda     block_kind5_count
+        adc     menu_tmp
+        adc     screen_item
+        adc     menu_tmp+1
+        sta     menu_tmp+1
+        lda     block_kind6_count
         bpl     @store_total
 @option_1:
         clc
-        lda     $011D
-        adc     $0118
-        adc     $011E
-        adc     $0119
-        sta     $0119
-        lda     $011C
+        lda     block_kind5_count
+        adc     menu_tmp
+        adc     block_kind6_count
+        adc     menu_tmp+1
+        sta     menu_tmp+1
+        lda     screen_item
         bpl     @store_total
 @sum_all:
-        lda     $0118
+        lda     menu_tmp
         clc
-        adc     $011C
-        adc     $011D
-        adc     $011E
+        adc     screen_item
+        adc     block_kind5_count
+        adc     block_kind6_count
 @store_total:
-        sta     $0118
+        sta     menu_tmp
         rts
 
 ; Returns the tile at the corner of the building that tile (tmp0),Y is part of, stepping back by BuildingCornerOffset for its low nibble (address in tmp4)
@@ -1621,11 +1621,11 @@ RunLayerOptionWindow:
         ldy     menu_item
         lda     LayerOptionSlot,y
         tay
-        lda     $012E,y
+        lda     layer_options,y
         clc
         adc     DpadOptionStep,x
         and     #$03
-        sta     $012E,y
+        sta     layer_options,y
 @redraw_option:
         farcall SetOptionCursor, $F7, $F9
         farcall DrawMenuCursor, $F6, $F9
@@ -1635,8 +1635,8 @@ RunLayerOptionWindow:
 @cancel:ldy     menu_item
         lda     LayerOptionSlot,y
         tay
-        lda     $013A
-        sta     $012E,y
+        lda     layer_option_saved
+        sta     layer_options,y
         jsr     CloseLayerOptionWindow
         ldy     menu_item_prev
         lda     menu_item
@@ -1651,7 +1651,7 @@ RunLayerOptionWindow:
         beq     @start_redraw
         lda     LayerOptionSlot,y
         tay
-        lda     $012E,y
+        lda     layer_options,y
         and     #$01
         clc
         adc     menu_item
@@ -1698,8 +1698,8 @@ OpenLayerOptionWindow:
         ldy     menu_item
         lda     LayerOptionSlot,y
         tay
-        lda     $012E,y
-        sta     $013A
+        lda     layer_options,y
+        sta     layer_option_saved
         lda     #$00
         sta     window_slot
         ldy     menu_item
@@ -1715,10 +1715,10 @@ OpenLayerOptionWindow:
 
 ; If $0107 is set, clears it; otherwise ClearMapArea
 ClearMapAreaUnlessKept:
-        lda     $0107
+        lda     layer_updated
         beq     ClearMapArea
         lda     #$00
-        sta     $0107
+        sta     layer_updated
         rts
 
 ; Fills the 19x19 map area with tile $DF (ExRAM $01), one row a frame; from state $0D on also far-calls DrawFixedSprites (bank $07) for rows 8 and later
@@ -1875,15 +1875,15 @@ MoveMapFrame:
         and     #$0F
         beq     @check_held
         ldx     #$04
-        stx     $46
+        stx     frame_move_delay
         bne     @step
 @check_held:
         lda     pad1_held
         and     #$0F
         beq     @draw_markers
-        ldx     $46
+        ldx     frame_move_delay
         beq     @step
-        dec     $46
+        dec     frame_move_delay
         bne     @draw_markers
 @step:  jsr     StepMapFrame
 @draw_markers:
@@ -2018,7 +2018,7 @@ SetupBudgetScreen:
         lda     #$00
         sta     budget_cursor
         sta     pad1_pressed
-        sta     $011A
+        sta     menu_substate
         lda     #$A0
         sta     menu_flags
         lda     budget_income
@@ -2039,30 +2039,30 @@ SetupBudgetScreen:
         jsr     ToDecimal8
         lda     #$12
         jsr     DrawNumberField
-        lda     $0652
+        lda     fire_request
         sta     tmp0
-        lda     $0653
+        lda     fire_request+1
         sta     tmp0+1
         jsr     ToDecimal5
         lda     #$02
         jsr     DrawNumberField
-        lda     $0650
+        lda     police_request
         sta     tmp0
-        lda     $0651
+        lda     police_request+1
         sta     tmp0+1
         jsr     ToDecimal5
         lda     #$03
         jsr     DrawNumberField
-        lda     $063D
+        lda     road_request
         sta     tmp0
-        lda     $063E
+        lda     road_request+1
         sta     tmp0+1
         jsr     ToDecimal5
         lda     #$04
         jsr     DrawNumberField
-        lda     $0654
+        lda     budget_row4_request
         sta     tmp0
-        lda     $0655
+        lda     budget_row4_request+1
         sta     tmp0+1
         jsr     ToDecimal5
         lda     #$05
@@ -2175,7 +2175,7 @@ DrawEvaluationScreen:
         sta     MMC5_EXRAM_MODE
         farcall DrawYear, $F7, $F9
         lda     #$00
-        sta     $013D
+        sta     eval_item
         lda     #$80
         sta     menu_flags
         inc     menu_screen
@@ -2189,14 +2189,14 @@ DrawEvaluationScreen:
         lda     #$00
         sta     tmp0+1
         sta     tmp2
-        lda     $013D
+        lda     eval_item
         asl     a
         tax
         lda     EvalValuePtrs,x
         sta     tmp4
         lda     EvalValuePtrs+1,x
         sta     tmp4+1
-        ldy     $013D
+        ldy     eval_item
         ldx     EvalValueSize,y
         ldy     #$00
         cpx     #$01
@@ -2212,7 +2212,7 @@ DrawEvaluationScreen:
         dey
         lda     (tmp4),y
         bpl     @draw_value
-        ldy     $013D
+        ldy     eval_item
         cpy     #$03
         beq     @negate
         cpy     #$06
@@ -2229,30 +2229,30 @@ DrawEvaluationScreen:
         bne     @negate_loop
 @draw_value:
         jsr     ToDecimal7
-        lda     $013D
+        lda     eval_item
         clc
         adc     #$17
         jsr     DrawNumberField
-        inc     $013D
-        lda     $013D
+        inc     eval_item
+        lda     eval_item
         cmp     #$0B
         bcc     @value_loop
 @problems:
         lda     #$0B
-        sta     $013D
+        sta     eval_item
 @problem_loop:
-        lda     $013D
+        lda     eval_item
         sec
         sbc     #$0B
         sta     tmp6+1
         tax
-        lda     $066A,x
+        lda     top_problems,x
         bmi     @done
         tax
         lda     tmp6+1
         jsr     DrawTextItem
-        inc     $013D
-        lda     $013D
+        inc     eval_item
+        lda     eval_item
         cmp     #$0F
         bcc     @problem_loop
 @done:  jsr     FlushQueuesNow
@@ -2279,20 +2279,20 @@ StatsScreenInit:
         sta     menu_item
         inc     main_thread_busy
         lda     #$00
-        sta     $011C
+        sta     screen_item
         inc     menu_screen
         rts
 
 ; State 9: draws one statistic a frame ($011C = 0-$20) with DrawStatLine, then leaves on B
 StatsScreenFrame:
-        lda     $011C
+        lda     screen_item
         cmp     #$21
         bcs     @all_drawn
         jsr     DrawStatLine
-        lda     $011C
+        lda     screen_item
         clc
         adc     #$01
-        sta     $011C
+        sta     screen_item
         cmp     #$21
         bcc     @done
 @all_drawn:
@@ -2321,16 +2321,16 @@ DrawStatLine:
         rts
 
 @word_table_item:
-        lda     $011C
+        lda     screen_item
         sec
         sbc     #$13
         and     #$FE
         tax
-        lda     $0698,x
+        lda     tile_b2_count,x
         sta     tmp0
-        lda     $0699,x
+        lda     tile_b2_count+1,x
         sta     tmp0+1
-        lda     $011C
+        lda     screen_item
         lsr     a
         bcc     @divide_by_8
         lda     #$90
@@ -2347,9 +2347,9 @@ DrawStatLine:
         jmp     DrawStatWord
 
 @ptr_item:
-        lda     $011C
+        lda     screen_item
         jsr     ReadStatWord
-        ldx     $011C
+        ldx     screen_item
         lda     StatIsWord,x
         bne     DrawStatWord
 ; clears tmp0+1, then DrawStatWord: draws the low byte of tmp0 in statistic $011C's field
@@ -2359,7 +2359,7 @@ DrawStatLowByte:
 ; ToDecimal5 of tmp0, drawn in StatField for statistic $011C
 DrawStatWord:
         jsr     ToDecimal5
-        ldx     $011C
+        ldx     screen_item
         lda     StatField,x
         jmp     DrawNumberField
 
@@ -2378,7 +2378,7 @@ DrawPowerPlantCount:
 
 ; statistics $10-$12: draws value / 10 in the item's field and the last digit in field + 3
 DrawStatWithTenths:
-        lda     $011C
+        lda     screen_item
         jsr     ReadStatWord
         jsr     ToDecimal5
         lda     tmp0
@@ -2391,7 +2391,7 @@ DrawStatWithTenths:
         inx
         dey
         bne     @shift_digits
-        ldx     $011C
+        ldx     screen_item
         lda     StatField,x
         jsr     DrawNumberField
         pla
@@ -2400,7 +2400,7 @@ DrawStatWithTenths:
         sta     tmp0+1
         sta     tmp2
         sta     tmp2+1
-        ldx     $011C
+        ldx     screen_item
         lda     StatField,x
         clc
         adc     #$03
@@ -2408,12 +2408,12 @@ DrawStatWithTenths:
 
 ; statistics $1B-$20: StatPtrs entry (item - $1B) as a percentage of the word at $0696 (StatPtrs entry 6)
 DrawStatPercentOfStat6:
-        lda     $011C
+        lda     screen_item
         sec
         sbc     #$1B
         jsr     ReadStatWord
-        lda     $0696
-        ldy     $0697
+        lda     zone_total
+        ldy     zone_total+1
         jmp     DrawStatPercent
 
 ; Draws round(tmp0 * 100 / divisor) in item $011C's field; divisor low byte in A, high in Y (0 gives 0)
@@ -2476,16 +2476,16 @@ SetupEventLogScreen:
 
 ; Far-called by bank $07: draws the word at $061A+$0120 in field $011F and advances $0120 by 2. Tentative: an event's year
 DrawNextLogYear:
-        ldx     $0120
+        ldx     menu_counters+1
         lda     event_log,x
         inx
         sta     tmp0
         lda     event_log,x
         inx
-        stx     $0120
+        stx     menu_counters+1
         sta     tmp0+1
         jsr     ToDecimal5
-        lda     $011F
+        lda     menu_counters
         jmp     DrawNumberField
 
 ; States 10 and 11: same code as ExitOnB
@@ -2690,7 +2690,7 @@ DrawBudgetTotals:
         bne     @subtract_loop
         lda     tmp2
         bpl     @draw_balance
-        inc     $06CB
+        inc     budget_negative_count
 @draw_balance:
         jsr     ToDecimal8
         lda     #$13
@@ -2713,7 +2713,7 @@ WaitQueuesDrainedCheckFirst:
 PostLayerRequest:
         lda     menu_item
         ora     #$80
-        sta     $0105
+        sta     layer_wait_request
         jmp     WaitForNmi
 
 ; Budget rows 1-4: amount = round(requested * percentage / 100), one a frame
@@ -3083,7 +3083,7 @@ DrawTextItem:
         lda     TextSlotAttr+1,y
         sta     tmp0+1
         ldy     tmp6
-        lda     $013D
+        lda     eval_item
         cmp     #$0B
         bne     @plain_attr
         lda     (tmp0),y
@@ -3101,7 +3101,7 @@ DrawTextItem:
 
 ; A = field (0-78): queues the digits in tmp0 (lowest first) at the field's PPU address with leading zeros blanked, and ExRAM bytes for fields below $22; fields 6, $0B and $10 draw nothing
 DrawNumberField:
-        sta     $0118
+        sta     menu_tmp
         cmp     #$06
         beq     @skip_field
         cmp     #$0B
@@ -3114,7 +3114,7 @@ DrawNumberField:
 @draw:  tay
         ldx     FieldBlankTile,y
         jsr     BlankLeadingZeros
-        ldx     $0118
+        ldx     menu_tmp
 @tile_loop:
         lda     tmp0,y
         clc
@@ -3123,7 +3123,7 @@ DrawNumberField:
         dey
         bpl     @tile_loop
         ldx     ppu_queue_write
-        lda     $0118
+        lda     menu_tmp
         asl     a
         tay
         lda     FieldPpuAddr,y
@@ -3132,7 +3132,7 @@ DrawNumberField:
         lda     FieldPpuAddr+1,y
         sta     ppu_queue,x
         inx
-        ldy     $0118
+        ldy     menu_tmp
         lda     FieldDigitCount,y
         sta     ppu_queue,x
         inx
@@ -3147,7 +3147,7 @@ DrawNumberField:
         stx     ppu_queue_write
         jsr     MakeFieldAttrs
         ldx     ram_queue_write
-        lda     $0118
+        lda     menu_tmp
         cmp     #$22
         bcs     @done
         asl     a
@@ -3160,7 +3160,7 @@ DrawNumberField:
         adc     #$38
         sta     ram_queue,x
         inx
-        ldy     $0118
+        ldy     menu_tmp
         lda     FieldDigitCount,y
         sta     ram_queue,x
         inx
@@ -3178,19 +3178,19 @@ DrawNumberField:
 ; Replaces the field's characters in tmp0 with ExRAM bytes from FieldDigitAttr or FieldBlankAttr ($0B for a leading $24 or $2D)
 MakeFieldAttrs:
         lda     #$00
-        sta     $011B
-        ldx     $0118
+        sta     menu_flag
+        ldx     menu_tmp
         lda     FieldDigitCount,x
         tay
         dey
 @char_loop:
         lda     tmp0,y
         bmi     @blank_attr
-        ldx     $011B
+        ldx     menu_flag
         bne     @digit_attr
         cpy     #$00
         beq     @digit_attr
-        inc     $011B
+        inc     menu_flag
         tax
         lda     #$0B
         cpx     #$24
@@ -3198,12 +3198,12 @@ MakeFieldAttrs:
         cpx     #$2D
         beq     @store_attr
 @digit_attr:
-        ldx     $0118
+        ldx     menu_tmp
         lda     FieldDigitAttr,x
         jmp     @store_attr
 
 @blank_attr:
-        ldx     $0118
+        ldx     menu_tmp
         lda     FieldBlankAttr,x
 @store_attr:
         sta     tmp0,y
@@ -3215,7 +3215,7 @@ MakeFieldAttrs:
 BlankLeadingZeros:
         lda     #$00
         sta     tmp6+1
-        ldy     $0118
+        ldy     menu_tmp
         lda     FieldDigitCount,y
         tay
         dey
@@ -3228,7 +3228,7 @@ BlankLeadingZeros:
         iny
         ldx     #$00
         stx     tmp0,y
-@prefix:ldx     $0118
+@prefix:ldx     menu_tmp
         lda     #$24
         cpx     #$1B
         beq     @put_prefix
@@ -3237,11 +3237,11 @@ BlankLeadingZeros:
         beq     @check_0662
         cpx     #$1D
         bne     @done
-        ldx     $0667
+        ldx     score_change+1
         bpl     @done
         bmi     @put_prefix
 @check_0662:
-        ldx     $0662
+        ldx     population_change+2
         bpl     @done
 @put_prefix:
         iny

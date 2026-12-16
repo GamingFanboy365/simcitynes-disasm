@@ -37,7 +37,7 @@ UpdateMovers:
         rts
 
 @not_in_menu:
-        lda     $012D
+        lda     fixed_screen
         beq     @check_crash_request
         lda     #$50
         sta     oam_used
@@ -141,7 +141,7 @@ MoverBit1:
         lda     #$01
         sta     mover_index
         jsr     LoadMoverPos
-        bit     $0146
+        bit     mover1_sequence
         bpl     @not_in_sequence
         jmp     Mover1RunSequence
 
@@ -149,7 +149,7 @@ MoverBit1:
         ldx     frame_mod8
         cpx     mover_index
         bne     @draw
-        lda     $056D
+        lda     mover_turn_step+1
         beq     @head_to_target
         jmp     TurnMoverTowardGoal
 
@@ -160,7 +160,7 @@ MoverBit1:
         jsr     PickRandomTarget
         jmp     @done
 
-@step:  sta     $0565
+@step:  sta     mover_dir+1
         jsr     StepMover
         jsr     CheckMover1AtBase
 @draw:  jmp     DrawCurrentMover
@@ -169,7 +169,7 @@ MoverBit1:
 
 ; Shared tail of all six MoverBitN handlers: picks the frame for mover $0143 and draws it (a dot when $012D is set), then saves its position (mover 4: calls StartBlastAtXY instead)
 DrawCurrentMover:
-        ldx     $012D
+        ldx     fixed_screen
         beq     @draw_sprite
         jsr     DrawMoverMapDot
         jmp     SaveMoverPos
@@ -184,18 +184,18 @@ DrawCurrentMover:
         cpy     #$05
         beq     @mover5
 @frame_by_dir:
-        lda     $0564,y
+        lda     mover_dir,y
 @draw_frame:
         sta     sprite_id
         jsr     DrawMoverIfVisible
         jmp     SaveMoverPos
 
-@mover0:lda     $0564
+@mover0:lda     mover_dir
         ldx     frame_mod16
         jsr     DrawMoverTwoFrames
         jmp     SaveMoverPos
 
-@mover4:lda     $014E
+@mover4:lda     mover4_frame
         sta     sprite_id
         jsr     DrawMoverIfVisible
         ldx     mover_x
@@ -208,7 +208,7 @@ DrawCurrentMover:
         lda     sim_year+1
         sbc     #$07
         bcs     @frame_by_dir
-        lda     $0564,y
+        lda     mover_dir,y
         clc
         adc     #$08
         bne     @draw_frame
@@ -223,34 +223,34 @@ Mover1RunSequence:
         bne     @no_step
         jsr     StepMover
 @no_step:
-        dec     $0147
+        dec     mover1_seq_timer
         bne     @pick_frame
         lda     #$20
-        sta     $0147
-        lda     $0146
+        sta     mover1_seq_timer
+        lda     mover1_sequence
         and     #$7F
         sec
         sbc     #$01
         beq     @sequence_over
         ora     #$80
-        sta     $0146
+        sta     mover1_sequence
         cmp     #$84
         bne     @step
         lda     #$06
-        sta     $0565
+        sta     mover_dir+1
 @step:  jsr     StepMover
 @pick_frame:
-        lda     $0146
+        lda     mover1_sequence
         and     #$7F
         tax
         lda     Mover1SeqFrames,x
         bne     @set_frame
 @sequence_over:
-        sta     $0146
+        sta     mover1_sequence
         lda     #$08
 @set_frame:
         sta     sprite_id
-        ldx     $012D
+        ldx     fixed_screen
         beq     @draw_sprite
         jsr     DrawMoverMapDot
         jmp     SaveMoverPos
@@ -266,7 +266,7 @@ Mover1SeqFrames:
 ; Moves mover $0143 one pixel in its direction ($0564+index), both axes, through StepFineAxis
 StepMover:
         ldy     mover_index
-        lda     $0564,y
+        lda     mover_dir,y
         asl     a
         tax
         lda     mover_index
@@ -282,7 +282,7 @@ StepMover:
 
 ; If mover 1 heads in direction 1-3 and stands on tile64_pos, starts its sequence ($0146=$88, $0147=$20) and turns it east
 CheckMover1AtBase:
-        lda     $0565
+        lda     mover_dir+1
         beq     @done
         cmp     #$04
         bcs     @done
@@ -293,11 +293,11 @@ CheckMover1AtBase:
         cmp     tile64_pos+1
         bne     @done
         lda     #$88
-        sta     $0146
+        sta     mover1_sequence
         lda     #$20
-        sta     $0147
+        sta     mover1_seq_timer
         lda     #$02
-        sta     $0565
+        sta     mover_dir+1
 @done:  rts
 
 MoverBit0:
@@ -307,7 +307,7 @@ MoverBit0:
         ldx     frame_mod8
         cpx     mover_index
         bne     @draw
-        lda     $056C
+        lda     mover_turn_step
         beq     @head_to_target
         jmp     TurnMoverTowardGoal
 
@@ -317,22 +317,22 @@ MoverBit0:
         bne     @step
         jmp     PickRandomTarget
 
-@step:  sta     $0564
+@step:  sta     mover_dir
         jsr     StepMover
 @draw:  jmp     DrawCurrentMover
 
 ; Shared tail: turns mover $0143 one step ($056C+index) toward its goal direction ($0568+index), clears the step when there, then draws it
 TurnMoverTowardGoal:
         ldy     mover_index
-        lda     $056C,y
+        lda     mover_turn_step,y
         clc
-        adc     $0564,y
+        adc     mover_dir,y
         and     #$07
-        sta     $0564,y
-        cmp     $0568,y
+        sta     mover_dir,y
+        cmp     mover_goal_dir,y
         bne     @draw
         lda     #$00
-        sta     $056C,y
+        sta     mover_turn_step,y
 @draw:  jmp     DrawCurrentMover
 
 MoverBit2:
@@ -342,7 +342,7 @@ MoverBit2:
         ldx     frame_mod8
         cpx     mover_index
         bne     @draw
-        lda     $056E
+        lda     mover_turn_step+2
         beq     @wait_at_target
         jmp     TurnMoverTowardGoal
 
@@ -371,41 +371,41 @@ Mover2AtTarget:
         rts
 
 @not_there:
-        lda     $0566
+        lda     mover_dir+2
         rts
 
 ; Picks mover 2's next direction along neighbour tiles of value $FE (FindPathDir), sets its turn, and moves its target one tile that way
 Mover2FollowPath:
         jsr     MapPtrAtMover
         lda     #$00
-        sta     $17
-        lda     $0566
+        sta     nmi_tmp
+        lda     mover_dir+2
         tax
         clc
         adc     #$04
         and     #$07
-        sta     $18
+        sta     nmi_tmp+1
         jsr     FindPathDir
         txa
-        cmp     $0566
+        cmp     mover_dir+2
         beq     @move_target
         ldy     mover_index
         pha
-        ldx     $0564,y
-        stx     $18
-        sta     $0568,y
+        ldx     mover_dir,y
+        stx     nmi_tmp+1
+        sta     mover_goal_dir,y
         asl     a
         asl     a
         asl     a
-        adc     $18
+        adc     nmi_tmp+1
         tax
         lda     TurnStepTable,x
-        sta     $056C,y
-        lda     $18
+        sta     mover_turn_step,y
+        lda     nmi_tmp+1
         clc
-        adc     $056C,y
+        adc     mover_turn_step,y
         and     #$07
-        sta     $0566
+        sta     mover_dir+2
         pla
 @move_target:
         asl     a
@@ -428,18 +428,18 @@ FindPathDir:
         lda     DirMapOffsets,x
         tay
         bpl     @same_page
-        dec     $16
-        lda     ($15),y
-        inc     $16
+        dec     nmi_ptr+1
+        lda     (nmi_ptr),y
+        inc     nmi_ptr+1
         bne     @check_tile
 @same_page:
-        lda     ($15),y
+        lda     (nmi_ptr),y
 @check_tile:
         cmp     #$FE
         bne     @next_dir
         jsr     DirStaysOnMap
         bcc     @next_dir
-        cpx     $18
+        cpx     nmi_tmp+1
         beq     @next_dir
         rts
 
@@ -448,9 +448,9 @@ FindPathDir:
         txa
         and     #$07
         tax
-        cmp     $0566
+        cmp     mover_dir+2
         bne     FindPathDir
-        ldx     $18
+        ldx     nmi_tmp+1
         rts
 
 ; city_map offsets to the neighbour tile for directions 0-7 (N clockwise); values $80 and up are negative (high byte decremented)
@@ -463,7 +463,7 @@ MoverBit3:
         ldx     frame_mod8
         cpx     mover_index
         bne     @draw
-        lda     $056F
+        lda     mover_turn_step+3
         beq     @check_target
         jmp     TurnMoverTowardGoal
 
@@ -480,7 +480,7 @@ MoverBit3:
 ; Returns A=$FF when mover 3 is at the tile centre on its moving axis and on its target tile ($055E/$055F)
 Mover3AtTarget:
         ldx     mover_fine+6
-        lda     $0567
+        lda     mover_dir+3
         and     #$02
         bne     @check_centre
         ldx     mover_fine+7
@@ -500,28 +500,28 @@ Mover3AtTarget:
 Mover3ChooseDir:
         jsr     MapPtrAtMover
         lda     #$00
-        sta     $17
-        lda     $0567
+        sta     nmi_tmp
+        lda     mover_dir+3
         tax
         clc
         adc     #$04
         and     #$07
-        sta     $18
+        sta     nmi_tmp+1
         ldx     #$00
         ldy     #$00
-        lda     ($15),y
+        lda     (nmi_ptr),y
 @find_tile:
         cmp     Mover3TrackTiles,x
         beq     @found_tile
         inx
         cpx     #$11
         bcc     @find_tile
-        lda     $0571
+        lda     mover3_hidden
         bne     @hidden_keep_axis
         jmp     RemoveMover3
 
 @hidden_keep_axis:
-        lda     $0567
+        lda     mover_dir+3
         and     #$02
         beq     @vertical
         bne     @horizontal
@@ -550,14 +550,14 @@ Mover3ChooseDir:
         jmp     Mover3OnCrossingTile
 
 @last_group:
-        inc     $0572
-        lda     $0567
+        inc     mover3_pick_count
+        lda     mover_dir+3
         asl     a
-        sta     $0118
-        lda     $0572
+        sta     menu_tmp
+        lda     mover3_pick_count
         and     #$03
         clc
-        adc     $0118
+        adc     menu_tmp
         tax
         lda     Mover3JunctionPicks,x
         beq     @go_straight
@@ -585,22 +585,22 @@ Mover3StraightTrack:
         iny
         iny
 @at_edge:
-        ldx     $0567
+        ldx     mover_dir+3
         txa
         cmp     EdgeInwardDirs,y
         beq     @check_enter
-        ldx     $18
-        stx     $0567
-        stx     $056B
+        ldx     nmi_tmp+1
+        stx     mover_dir+3
+        stx     mover_goal_dir+3
 @check_enter:
         jsr     Mover3CanEnter
         bcc     RemoveMover3
         bcs     Mover3JmpAdvanceTarget
 @not_at_edge:
-        ldx     $0567
+        ldx     mover_dir+3
         jsr     Mover3CanEnter
         bcs     Mover3JmpAdvanceTarget
-        ldx     $18
+        ldx     nmi_tmp+1
         jsr     Mover3CanEnter
         bcs     Mover3TurnBack
 ; clears bit 3 of movers_active and $0571
@@ -609,14 +609,14 @@ RemoveMover3:
         and     #$F7
         sta     movers_active
         lda     #$00
-        sta     $0571
+        sta     mover3_hidden
         rts
 
 ; sets mover 3's direction ($0567/$056B) to the reverse ($18), then Mover3AdvanceTarget
 Mover3TurnBack:
-        lda     $18
-        sta     $0567
-        sta     $056B
+        lda     nmi_tmp+1
+        sta     mover_dir+3
+        sta     mover_goal_dir+3
 ; jmp Mover3AdvanceTarget (branch trampoline)
 Mover3JmpAdvanceTarget:
         jmp     Mover3AdvanceTarget
@@ -632,7 +632,7 @@ Mover3TakeCurve:
         asl     a
         asl     a
         tax
-        lda     $0567
+        lda     mover_dir+3
         lsr     a
         lsr     a
         bcs     @read_curve
@@ -640,16 +640,16 @@ Mover3TakeCurve:
         inx
 @read_curve:
         lda     Mover3CurveDir,x
-        sta     $056B
+        sta     mover_goal_dir+3
         lda     Mover3CurveDir+1,x
-        sta     $056F
+        sta     mover_turn_step+3
         ldx     mover_fine+6
         lda     mover_fine+7
         sta     mover_fine+6
         stx     mover_fine+7
 ; moves mover 3's target tile ($055E/$055F) one step in direction $056B
 Mover3AdvanceTarget:
-        lda     $056B
+        lda     mover_goal_dir+3
         asl     a
         tax
         lda     mover_target+6
@@ -668,7 +668,7 @@ Mover3CurveDir:
         .byte   $00,$01,$02,$FF,$00,$FF,$06,$01
 ; Mover3TrackTiles group 12-15: Mover3CrossingPicks picks a curve entry (Mover3TakeCurve) or straight on
 Mover3OnCrossingTile:
-        inc     $0572
+        inc     mover3_pick_count
         txa
         sec
         sbc     #$0C
@@ -676,9 +676,9 @@ Mover3OnCrossingTile:
         asl     a
         asl     a
         clc
-        adc     $0567
+        adc     mover_dir+3
         tax
-        lda     $0572
+        lda     mover3_pick_count
         and     #$01
         beq     @read_pick
         inx
@@ -701,12 +701,12 @@ Mover3CrossingPicks:
 Mover3CanEnter:
         ldy     DirMapOffsets,x
         bpl     @same_page
-        dec     $16
-        lda     ($15),y
-        inc     $16
+        dec     nmi_ptr+1
+        lda     (nmi_ptr),y
+        inc     nmi_ptr+1
         bne     @check_tile
 @same_page:
-        lda     ($15),y
+        lda     (nmi_ptr),y
 @check_tile:
         cmp     #$7D
         bne     @not_7d
@@ -737,7 +737,7 @@ Mover3CanEnter:
 @track_tile:
         lda     #$00
 @set_hidden:
-        sta     $0571
+        sta     mover3_hidden
         sec
         rts
 
@@ -746,59 +746,59 @@ Mover3CanEnter:
         rts
 
 @block_tile:
-        lda     $0571
+        lda     mover3_hidden
         bne     @can_enter
-        lda     $18
+        lda     nmi_tmp+1
         pha
         txa
         pha
         cpy     #$80
         bcc     @block_same_page
-        dec     $16
-        lda     ($15),y
+        dec     nmi_ptr+1
+        lda     (nmi_ptr),y
         and     #$0F
         tax
-        lda     $15
+        lda     nmi_ptr
         sec
         sbc     BlockCornerOffsets,x
-        sta     $18
-        lda     $16
+        sta     nmi_tmp+1
+        lda     nmi_ptr+1
         sbc     #$00
-        sta     $19
-        inc     $16
-        lda     ($18),y
+        sta     nmi_tmp+2
+        inc     nmi_ptr+1
+        lda     (nmi_tmp+1),y
         jmp     @check_corner
 
 @block_same_page:
-        lda     ($15),y
+        lda     (nmi_ptr),y
         and     #$0F
         tax
-        lda     $15
+        lda     nmi_ptr
         sec
         sbc     BlockCornerOffsets,x
-        sta     $18
-        lda     $16
+        sta     nmi_tmp+1
+        lda     nmi_ptr+1
         sbc     #$00
-        sta     $19
-        lda     ($18),y
+        sta     nmi_tmp+2
+        lda     (nmi_tmp+1),y
 @check_corner:
-        sta     $19
+        sta     nmi_tmp+2
         pla
         tax
         pla
-        sta     $18
-        lda     $19
+        sta     nmi_tmp+1
+        lda     nmi_tmp+2
         cmp     #$7D
         beq     @hidden_entry
         clc
         rts
 
 @hidden_entry:
-        lda     $0567
+        lda     mover_dir+3
         and     #$02
         lsr     a
         adc     #$01
-        sta     $0571
+        sta     mover3_hidden
 @can_enter:
         sec
         rts
@@ -812,7 +812,7 @@ MoverBit4:
         bne     @spin
         lda     #$04
         sta     mover_index
-        bit     $014C
+        bit     mover4_axis
         bmi     @running
         jsr     StartMover4
         jmp     @done
@@ -822,16 +822,16 @@ MoverBit4:
         lda     frame_mod8
         cmp     mover_index
         bne     @draw
-        dec     $014A
+        dec     mover4_frame_timer
         beq     @next_frame
         cmp     #$07
         bcc     @step
         lda     #$02
-        sta     $014A
+        sta     mover4_frame_timer
         bne     @step
 @next_frame:
         jsr     NextMover4Frame
-@step:  lda     $014B
+@step:  lda     mover4_script_pos
         cmp     #$20
         beq     @draw
         jsr     StepMover4
@@ -843,23 +843,23 @@ MoverBit4:
 
 ; Sets MMC5 CHR bank 1 for mover 4 from its axis and direction (Mover4ChrBanks, or Mover4ChrBanksAlt when $06CA=0 and $014B=$20)
 SetMover4Chr:
-        lda     $014C
+        lda     mover4_axis
         and     #$7F
         beq     @use_low_nibble
-        lda     $014D
+        lda     mover4_dir_bits
         lsr     a
         lsr     a
         lsr     a
         lsr     a
         bne     @pick_bank
 @use_low_nibble:
-        lda     $014D
+        lda     mover4_dir_bits
         and     #$0F
 @pick_bank:
         tax
-        lda     $06CA
+        lda     blast_tile_immune
         bne     @normal_bank
-        lda     $014B
+        lda     mover4_script_pos
         cmp     #$20
         beq     @alt_bank
 @normal_bank:
@@ -875,18 +875,18 @@ SetMover4Chr:
 ; Sets MMC5 CHR bank 1 from Mover4TurnChrBanks by mover 4's direction bits and axis; returns the index in A
 SetMover4TurnChr:
         ldx     #$00
-        lda     $014D
+        lda     mover4_dir_bits
         and     #$01
         beq     @check_y_bit
         inx
 @check_y_bit:
-        lda     $014D
+        lda     mover4_dir_bits
         and     #$10
         beq     @check_axis
         inx
         inx
 @check_axis:
-        lda     $014C
+        lda     mover4_axis
         and     #$7F
         bne     @set_bank
         txa
@@ -901,71 +901,71 @@ SetMover4TurnChr:
 
 ; Advances mover 4's animation script ($014B): next duration to $014A and frame to $014E; switches axis at the end of a script; frames $10-$13 play sfx2 bit 0
 NextMover4Frame:
-        inc     $014B
+        inc     mover4_script_pos
 @reload:jsr     SetMover4Chr
-        lda     $014C
+        lda     mover4_axis
         and     #$7F
         beq     @use_low_nibble
-        lda     $014D
+        lda     mover4_dir_bits
         lsr     a
         lsr     a
         lsr     a
         bne     @set_table
 @use_low_nibble:
-        lda     $014D
+        lda     mover4_dir_bits
         and     #$0F
         asl     a
 @set_table:
-        sta     $17
-        ldy     $06CA
+        sta     nmi_tmp
+        ldy     blast_tile_immune
         beq     @read_ptr
         clc
         adc     #$08
-        sta     $17
+        sta     nmi_tmp
 @read_ptr:
         tax
         lda     Mover4DurationPtrs,x
-        sta     $16
+        sta     nmi_ptr+1
         lda     Mover4DurationPtrs+1,x
-        sta     $15
-        ldy     $014B
+        sta     nmi_ptr
+        ldy     mover4_script_pos
 @check_duration:
-        lda     ($15),y
+        lda     (nmi_ptr),y
         bne     @set_frame
         ldy     #$00
-        sty     $014B
-        lda     $014C
+        sty     mover4_script_pos
+        lda     mover4_axis
         and     #$7F
         eor     #$01
         tay
         lda     mover_pos+8,y
         cmp     mover_target+8,y
         beq     @check_duration
-        lda     $014C
+        lda     mover4_axis
         and     #$7F
-        sta     $17
-        lda     $014C
+        sta     nmi_tmp
+        lda     mover4_axis
         eor     #$01
-        sta     $014C
-        lda     $06CA
+        sta     mover4_axis
+        lda     blast_tile_immune
         bne     @reload
         jsr     SetMover4TurnChr
         clc
         adc     #$14
-        sta     $014E
+        sta     mover4_frame
         lda     #$02
-        sta     $014A
+        sta     mover4_frame_timer
         bne     @done
 @set_frame:
-        sta     $014A
-        ldx     $17
+        sta     mover4_frame_timer
+        ldx     nmi_tmp
         lda     Mover4FramePtrs,x
-        sta     $16
+        sta     nmi_ptr+1
         lda     Mover4FramePtrs+1,x
-        sta     $15
-        ldy     $014B
-        lda     ($15),y
-        sta     $014E
+        sta     nmi_ptr
+        ldy     mover4_script_pos
+        lda     (nmi_ptr),y
+        sta     mover4_frame
         cmp     #$10
         bcc     @done
         cmp     #$14
@@ -976,10 +976,10 @@ NextMover4Frame:
 
 ; Moves mover 4 one pixel along its axis ($014C bit 0); at the target switches axis, and when both match clears bit 4 of $013E and returns carry set
 StepMover4:
-        lda     $014C
+        lda     mover4_axis
         and     #$01
         tay
-        lda     $014D
+        lda     mover4_dir_bits
         and     Mover4AxisMasks,y
         bne     @move_back
         lda     mover_fine+8,y
@@ -1017,12 +1017,12 @@ StepMover4:
         cmp     mover_target+8,y
         beq     @arrived
         lda     #$00
-        sta     $014A
+        sta     mover4_frame_timer
         lda     #$1F
-        sta     $014B
-        lda     $014C
+        sta     mover4_script_pos
+        lda     mover4_axis
         eor     #$01
-        sta     $014C
+        sta     mover4_axis
         jsr     NextMover4Frame
 @not_done:
         clc
@@ -1033,7 +1033,7 @@ StepMover4:
         and     #$EF
         sta     movers_active
         lda     #$00
-        sta     $014C
+        sta     mover4_axis
         sec
         rts
 
@@ -1043,9 +1043,9 @@ Mover4AxisMasks:
 ; First frame of mover 4: random axis, sets direction bits in $014D from target ($0560/$0561) against position ($0554/$0555)
 StartMover4:
         lda     #$20
-        sta     $014D
+        sta     mover4_dir_bits
         lda     #$01
-        sta     $014A
+        sta     mover4_frame_timer
         ldx     #$00
         lda     frame_counter
         lsr     a
@@ -1054,20 +1054,20 @@ StartMover4:
 @set_axis:
         txa
         ora     #$80
-        sta     $014C
+        sta     mover4_axis
         lda     mover_target+8
         cmp     mover_pos+8
         bcs     @check_y
-        lda     $014D
+        lda     mover4_dir_bits
         ora     #$01
-        sta     $014D
+        sta     mover4_dir_bits
 @check_y:
         lda     mover_target+9
         cmp     mover_pos+9
         bcs     @done
-        lda     $014D
+        lda     mover4_dir_bits
         ora     #$30
-        sta     $014D
+        sta     mover4_dir_bits
 @done:  rts
 
         .byte   $02,$04,$02,$00,$06,$04,$06,$00
@@ -1101,7 +1101,7 @@ MoverBit5:
 ; Moves mover 5 one pixel along the axis with the larger distance to its target; at the target clears bit 5 of $013E and returns A=$FF
 StepMover5:
         ldx     #$00
-        stx     $15
+        stx     nmi_ptr
         lda     mover_x
         cmp     mover_target_x
         beq     @store_dx
@@ -1115,14 +1115,14 @@ StepMover5:
         sec
         sbc     mover_x
 @store_dx:
-        sta     $15
+        sta     nmi_ptr
         ldy     #$00
         lda     mover_y
         cmp     mover_target_y
         beq     @arrived
         bcc     @target_below
         sbc     mover_target_y
-        cmp     $15
+        cmp     nmi_ptr
         bcc     @move_x
         ldy     #$FF
         bmi     @move_y
@@ -1130,35 +1130,35 @@ StepMover5:
         lda     mover_target_y
         sec
         sbc     mover_y
-        cmp     $15
+        cmp     nmi_ptr
         bcc     @move_x
         ldy     #$01
-@move_y:sty     $15
+@move_y:sty     nmi_ptr
         ldx     #$0B
         ldy     #$01
         bne     @step_fine
-@move_x:stx     $15
+@move_x:stx     nmi_ptr
         ldx     #$0A
         ldy     #$00
 @step_fine:
         lda     mover_fine+10,y
         clc
-        adc     $15
+        adc     nmi_ptr
         and     #$07
         sta     mover_fine+10,y
         bne     @check_wrap_back
-        lda     $15
+        lda     nmi_ptr
         bmi     @done
         bpl     @move_tile
 @check_wrap_back:
         cmp     #$07
         bne     @done
-        lda     $15
+        lda     nmi_ptr
         bpl     @done
 @move_tile:
         lda     mover_pos,x
         clc
-        adc     $15
+        adc     nmi_ptr
         sta     mover_pos,x
         sta     mover_x,y
 @done:  rts
@@ -1246,14 +1246,14 @@ PickRandomTarget:
         cmp     #$FF
         beq     PickRandomTarget
         ldy     mover_index
-        sta     $0568,y
+        sta     mover_goal_dir,y
         asl     a
         asl     a
         asl     a
-        adc     $0564,y
+        adc     mover_dir,y
         tax
         lda     TurnStepTable,x
-        sta     $056C,y
+        sta     mover_turn_step,y
         rts
 
 ; Sets $15/$16 to the city_map address of tile $0506,$0507
@@ -1262,10 +1262,10 @@ MapPtrAtMover:
         lda     MapRowLo,y
         clc
         adc     mover_x
-        sta     $15
+        sta     nmi_ptr
         lda     MapRowHi,y
         adc     #$00
-        sta     $16
+        sta     nmi_ptr+1
         rts
 
 ; Low bytes of $6000 + row*76 for rows 0-75
@@ -1403,7 +1403,7 @@ DrawMoverIfVisible:
         lda     mover_index
         cmp     #$03
         bne     @draw
-        lda     $0571
+        lda     mover3_hidden
         bne     @done
 @draw:  jsr     DrawMoverMetasprite
 @done:  rts
@@ -1412,24 +1412,24 @@ DrawMoverIfVisible:
 UnusedMoverCode:
         tax
         lda     #$00
-        sta     $4D
+        sta     sprite_edge_flags
         lda     sprite_x
         clc
         adc     Mover5Frames,x
         cmp     #$38
         bcs     @check_top
-        lda     $4D
+        lda     sprite_edge_flags
         ora     #$01
-        sta     $4D
+        sta     sprite_edge_flags
 @check_top:
         lda     sprite_y
         clc
         adc     Mover5Frames,x
         cmp     #$38
         bcs     @check_bottom
-        lda     $4D
+        lda     sprite_edge_flags
         ora     #$02
-        sta     $4D
+        sta     sprite_edge_flags
         bne     @done
 @check_bottom:
         lda     sprite_y
@@ -1437,15 +1437,15 @@ UnusedMoverCode:
         adc     Mover5Frames,x
         cmp     #$D9
         bcc     @done
-        lda     $4D
+        lda     sprite_edge_flags
         ora     #$04
-        sta     $4D
+        sta     sprite_edge_flags
 @done:  rts
 
 ; Draws frame $4A of mover $0143 at $4B/$4C into oam_buffer, adding edge mask sprites; hangs if $0143 is 8 or more
 DrawMoverMetasprite:
         lda     #$00
-        sta     $4D
+        sta     sprite_edge_flags
         lda     mover_index
         cmp     #$08
         bcc     @index_ok
@@ -1455,24 +1455,24 @@ DrawMoverMetasprite:
         asl     a
         tax
         lda     MoverFrameTablePtrs,x
-        sta     $15
+        sta     nmi_ptr
         lda     MoverFrameTablePtrs+1,x
-        sta     $16
+        sta     nmi_ptr+1
         lda     sprite_id
         asl     a
         tay
-        lda     ($15),y
+        lda     (nmi_ptr),y
         tax
         iny
-        lda     ($15),y
-        sta     $16
-        stx     $15
+        lda     (nmi_ptr),y
+        sta     nmi_ptr+1
+        stx     nmi_ptr
         dec     sprite_y
         ldx     oam_used
         ldy     #$00
 @piece_loop:
-        stx     $17
-        lda     ($15),y
+        stx     nmi_tmp
+        lda     (nmi_ptr),y
         cmp     #$80
         beq     @done
         iny
@@ -1485,7 +1485,7 @@ DrawMoverMetasprite:
         iny
         iny
 @drop_piece:
-        ldx     $17
+        ldx     nmi_tmp
         jmp     @piece_loop
 
 @below_top:
@@ -1506,15 +1506,15 @@ DrawMoverMetasprite:
 @store_y:
         sta     oam_buffer,x
         inx
-        lda     ($15),y
+        lda     (nmi_ptr),y
         iny
         sta     oam_buffer,x
         inx
-        lda     ($15),y
+        lda     (nmi_ptr),y
         iny
         sta     oam_buffer,x
         inx
-        lda     ($15),y
+        lda     (nmi_ptr),y
         iny
         clc
         adc     sprite_x
@@ -1556,7 +1556,7 @@ PutMaskSpriteAtY:
         lda     #$20
         sta     oam_buffer,x
         inx
-        lda     ($15),y
+        lda     (nmi_ptr),y
         clc
         adc     sprite_x
         sta     oam_buffer,x
@@ -1588,21 +1588,21 @@ PutLeftMaskSprite:
         pla
         sta     oam_buffer,x
         inx
-        lda     ($15),y
+        lda     (nmi_ptr),y
         clc
         adc     sprite_y
         sta     oam_buffer,x
         inx
         iny
-        lda     ($15),y
+        lda     (nmi_ptr),y
         sta     oam_buffer,x
         inx
         iny
-        lda     ($15),y
+        lda     (nmi_ptr),y
         sta     oam_buffer,x
         inx
         iny
-        lda     ($15),y
+        lda     (nmi_ptr),y
         clc
         adc     sprite_x
         sta     oam_buffer,x
@@ -1658,7 +1658,7 @@ DirToTarget:
 @same_tile:
         cpy     #$03
         bne     @arrived
-        lda     $0567
+        lda     mover_dir+3
         and     #$02
         beq     @check_y_centre
         lda     mover_fine+6
@@ -1670,7 +1670,7 @@ DirToTarget:
         cmp     #$04
         beq     @arrived
 @keep_dir:
-        lda     $0567
+        lda     mover_dir+3
         rts
 
 @arrived:
@@ -1688,7 +1688,7 @@ RandomBelow72:
         bne     @set_step
         lda     #$24
 @set_step:
-        sta     $15
+        sta     nmi_ptr
 @mix_loop:
         adc     frame_counter
         adc     frame_mod8
@@ -1698,7 +1698,7 @@ RandomBelow72:
 @reduce:cmp     #$48
         bcc     @done
         sec
-        sbc     $15
+        sbc     nmi_ptr
         jmp     @reduce
 
 @done:  rts
@@ -1783,35 +1783,35 @@ StartBlastAtXY:
 
 ; Draws bank $0F metasprite $4E at X=$4F, Y=$50 into oam_buffer (tail of UpdateCursorSprite)
 DrawCursorMetasprite:
-        ldx     $4E
+        ldx     cursor_sprite_id
         lda     MetaspritePtrLo,x
-        sta     $15
+        sta     nmi_ptr
         lda     MetaspritePtrHi,x
-        sta     $16
-        dec     $50
+        sta     nmi_ptr+1
+        dec     cursor_sprite_y
         ldx     oam_used
         ldy     #$00
 @piece_loop:
-        lda     ($15),y
+        lda     (nmi_ptr),y
         cmp     #$80
         beq     @done
         iny
         clc
-        adc     $50
+        adc     cursor_sprite_y
         sta     oam_buffer,x
         inx
-        lda     ($15),y
+        lda     (nmi_ptr),y
         iny
         sta     oam_buffer,x
         inx
-        lda     ($15),y
+        lda     (nmi_ptr),y
         iny
         sta     oam_buffer,x
         inx
-        lda     ($15),y
+        lda     (nmi_ptr),y
         iny
         clc
-        adc     $4F
+        adc     cursor_sprite_x
         sta     oam_buffer,x
         inx
         jmp     @piece_loop
@@ -1827,11 +1827,11 @@ UpdateCursorSprite:
         bne     @tool_cursor
 @plain_cursor:
         lda     #$00
-        sta     $4E
+        sta     cursor_sprite_id
         lda     cursor_x
-        sta     $4F
+        sta     cursor_sprite_x
         lda     cursor_y
-        sta     $50
+        sta     cursor_sprite_y
         jmp     DrawCursorMetasprite
 
 @tool_cursor:
@@ -1842,13 +1842,13 @@ UpdateCursorSprite:
         clc
         adc     tool0C_variant
 @set_metasprite:
-        sta     $4E
+        sta     cursor_sprite_id
         lda     cursor_x
         and     #$F8
-        sta     $4F
+        sta     cursor_sprite_x
         lda     cursor_y
         and     #$F8
-        sta     $50
+        sta     cursor_sprite_y
         jmp     DrawCursorMetasprite
 
 ; A lone rts between two routines
@@ -1861,22 +1861,22 @@ SetEraChrBanks:
         lda     sim_year
         sec
         sbc     #$9E
-        sta     $15
+        sta     nmi_ptr
         lda     sim_year+1
         sbc     #$07
-        sta     $16
+        sta     nmi_ptr+1
         bcc     @set_banks
 @next_era:
         inx
         cpx     #$03
         bcs     @set_banks
-        lda     $15
+        lda     nmi_ptr
         sec
         sbc     #$32
-        sta     $15
-        lda     $16
+        sta     nmi_ptr
+        lda     nmi_ptr+1
         sbc     #$00
-        sta     $16
+        sta     nmi_ptr+1
         bcs     @next_era
 @set_banks:
         lda     EraChrBanks,x

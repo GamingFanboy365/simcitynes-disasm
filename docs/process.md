@@ -42,6 +42,20 @@ A second round named the branch targets inside routines as local labels
 their routine. `tools/localize_labels.py` checks that every local name is
 defined once per routine and only branched to from inside it.
 
+A third round named CPU RAM. Each agent got every raw address used mostly
+by its banks, with each instruction that touches it. Where two groups named
+overlapping ranges (scratch bytes that different screens reuse), the range
+was split so each name covers only the bytes used for that role. Code that
+reads its operands off the stack (`tsx`, then `$0103,x`...) is written as
+`STACK+3,x` rather than with the names of the variables that happen to live
+at those addresses. Rejected proposals are not recorded; one reported bug
+was dropped after a second reading showed the code was correct.
+
+The emulator is used to settle questions the code alone leaves open. FCEUX
+runs headless with a Lua script that presses buttons, reads RAM and logs
+writes to an address with the program counter. The scripts are not part of
+the repository; each finding they settled says in the wiki what was run.
+
 "Every label has a name" is not the same as "every name is proven". Names
 come from one reading of the code; comments mark guesses **Tentative**, and
 a name can still be corrected when a later reading or a test in the emulator

@@ -39,7 +39,7 @@ FrontEndLoop:
         lda     #$04
         sta     music_request
         lda     #$00
-        sta     $06D5
+        sta     practice_page
         sta     menu_col
         sta     menu_row
         lda     scenario_result
@@ -54,7 +54,7 @@ FrontEndLoop:
 @state_loop:
         jsr     WaitForNmi
         jsr     RunFrontEndState
-        lda     $0583
+        lda     game_phase
         cmp     #$01
         beq     @state_loop
         rts
@@ -87,7 +87,7 @@ StateScenarioSelectInit:
         jsr     FadeOut
         jsr     RenderingOff
         ldy     #$80
-        sty     $012D
+        sty     fixed_screen
         sty     ppuctrl_shadow
         ldy     #$01
         sty     display_mode
@@ -96,7 +96,7 @@ StateScenarioSelectInit:
         dec     bankswitch_lock
         lda     #$08
         sta     MMC5_NT_MAPPING
-        sta     $0100
+        sta     nt_mapping_copy
         lda     bonus_unlocked
         bne     @bonus_screen
         ldx     #$2A
@@ -110,7 +110,7 @@ StateScenarioSelectInit:
         farcall UnpackToVram, $00, $FA
         ldy     #$04
 @set_columns:
-        sty     $06D4
+        sty     scenario_columns
         jsr     ResetUpdateQueues
         lda     #$02
         sta     MMC5_EXRAM_MODE
@@ -274,7 +274,7 @@ StateScenarioSelect:
         bvc     @not_b
         lda     #$02
         sta     menu_state
-        dec     $0583
+        dec     game_phase
         jmp     FadeOut
 
 @not_b: jmp     DrawBlinkingCursor
@@ -292,7 +292,7 @@ MoveScenarioCursor:
         lsr     a
         bcc     @check_left
         inx
-        cpx     $06D4
+        cpx     scenario_columns
         bne     @check_left
         ldx     #$00
 @check_left:
@@ -300,7 +300,7 @@ MoveScenarioCursor:
         bcc     @check_up_down
         dex
         bpl     @check_up_down
-        ldx     $06D4
+        ldx     scenario_columns
         dex
 @check_up_down:
         and     #$03
@@ -386,7 +386,7 @@ StateScenarioInfo:
         lda     #$01
         sta     sfx_request
         jsr     LoadScenarioCity
-        inc     $0583
+        inc     game_phase
         lda     #$80
         sta     music_request
         rts
@@ -678,9 +678,9 @@ StateNameEntryInit:
         jsr     RenderingOff
         lda     #$08
         sta     MMC5_NT_MAPPING
-        sta     $0100
+        sta     nt_mapping_copy
         ldy     #$80
-        sty     $012D
+        sty     fixed_screen
         sty     ppuctrl_shadow
         ldy     #$01
         sty     display_mode
@@ -693,7 +693,7 @@ StateNameEntryInit:
         ldy     #$B6
         farcall UnpackToVram, $00, $FA
         lda     #$00
-        sta     $06DE
+        sta     name_entry_index
         lda     #$02
         sta     MMC5_EXRAM_MODE
         ldx     #$53
@@ -748,9 +748,9 @@ StateNameEntry:
 
 ; END key: moves from the first name ($05B4) to the second ($05BF), or from the second to state $0D
 NameEntryDone:
-        lda     $06DE
+        lda     name_entry_index
         bne     @leave_name_entry
-        inc     $06DE
+        inc     name_entry_index
         jsr     ResetUpdateQueues
         jsr     ClearNameBox
         ldx     #$2B
@@ -768,9 +768,9 @@ NameEntryDone:
 
 ; B: moves from the second name back to the first, or from the first to state 0
 NameEntryBack:
-        lda     $06DE
+        lda     name_entry_index
         beq     @back_to_menu
-        dec     $06DE
+        dec     name_entry_index
         jsr     ResetUpdateQueues
         jsr     ClearNameBox
         ldx     #$53
@@ -839,10 +839,10 @@ DrawBlinkingCursor:
 
 ; While $06DF counts down, draws the pressed-key sprite (metasprite $A0) at $06E0/$06E1 and swaps the images of the wide keys
 DrawKeyPress:
-        lda     $06DF
+        lda     key_press_timer
         beq     FrontEndWaitQueuesRts
-        dec     $06DF
-        ldy     $06E2
+        dec     key_press_timer
+        ldy     key_press_char
         cpy     #$21
         bcs     @char_key
         cpy     #$08
@@ -890,20 +890,20 @@ DrawKeyPress:
 @draw_press_sprite:
         lda     #$A0
         sta     sprite_id
-        lda     $06E0
+        lda     key_press_x
         sta     sprite_x
-        lda     $06E1
+        lda     key_press_y
         sta     sprite_y
         jsr     DrawMetaspriteFlip
         ldx     #$FD
-        lda     $06E2
+        lda     key_press_char
         cmp     #$08
         beq     @store_tile
         ora     #$80
         tax
 @store_tile:
         stx     oam_buffer+25
-        lda     $06E2
+        lda     key_press_char
         sec
         sbc     #$30
         cmp     #$0A
@@ -1016,16 +1016,16 @@ PressKeyboardKey:
         adc     menu_col
         tay
         lda     KeyboardText,y
-        sta     $06DD
-        sta     $06E2
+        sta     key_entered
+        sta     key_press_char
         bpl     @normal_key
         ldy     #$00
-        sty     $06DD
+        sty     key_entered
         iny
-        sty     $06E2
+        sty     key_press_char
         sty     sfx_request
         lda     #$08
-        sta     $06DF
+        sta     key_press_timer
         ldx     #$77
         ldy     #$AC
         jsr     UnpackToPpuQueue
@@ -1039,20 +1039,20 @@ PressKeyboardKey:
         lda     shared_tmp_a
         sec
         sbc     #$04
-        sta     $06E0
+        sta     key_press_x
         lda     shared_tmp_b
         sec
         sbc     #$04
-        sta     $06E1
+        sta     key_press_y
         lda     #$10
-        sta     $06DF
+        sta     key_press_timer
         lda     #$01
         sta     sfx_request
         rts
 
 @not_pressed:
         lda     #$00
-        sta     $06DD
+        sta     key_entered
         rts
 
 ; Characters for the on-screen keyboard: digits, then QWERTY rows
@@ -1065,9 +1065,9 @@ KeyboardText:
         .byte   $42,$4E,$4D,$2C,$2E,$2D,$00,$FF
 ; Applies key $06DD to the current name: $08 deletes, $0C clears, other keys append up to 10 characters
 ApplyKeyToName:
-        lda     $06DD
+        lda     key_entered
         beq     @done
-        ldx     $06DE
+        ldx     name_entry_index
         lda     NameBufferLo,x
         sta     tmp0
         lda     #$05
@@ -1075,7 +1075,7 @@ ApplyKeyToName:
         ldy     #$00
         lda     (tmp0),y
         sta     tmp2
-        lda     $06DD
+        lda     key_entered
         cmp     #$08
         bne     @not_delete
         ldy     tmp2
@@ -1111,13 +1111,13 @@ ApplyKeyToName:
 
 ; Queues the current name's 10 characters to the nametable
 QueueNameText:
-        ldx     $06DE
+        ldx     name_entry_index
         lda     NameBufferLo,x
         sta     tmp0
         lda     #$05
         sta     tmp0+1
         ldx     ppu_queue_write
-        ldy     $06DE
+        ldy     name_entry_index
         lda     NameTextAddrLo,y
         sta     ppu_queue,x
         inx
@@ -1140,13 +1140,13 @@ QueueNameText:
 
 ; Queues ExRAM colours for the current name ($8B for blank $7C, $0B otherwise)
 QueueNameColours:
-        ldx     $06DE
+        ldx     name_entry_index
         lda     NameBufferLo,x
         sta     tmp0
         lda     #$05
         sta     tmp0+1
         ldx     ram_queue_write
-        ldy     $06DE
+        ldy     name_entry_index
         lda     NameTextAddrLo,y
         sta     ram_queue,x
         inx
@@ -1244,7 +1244,7 @@ StateDifficulty:
 @name2_done:
         sty     name_strings+11
 @start_game:
-        inc     $0583
+        inc     game_phase
         lda     #$80
         sta     music_request
         jmp     FadeOut
@@ -1333,7 +1333,7 @@ StateLoadCity:
 
 ; State 4: leaves the front end ($0583+1) and fades out
 StateStartGame:
-        inc     $0583
+        inc     game_phase
         lda     #$80
         sta     music_request
         jmp     FadeOut
@@ -1344,7 +1344,7 @@ StateNewCity:
         jsr     FadeOut
         lda     #$24
         sta     MMC5_NT_MAPPING
-        sta     $0100
+        sta     nt_mapping_copy
         lda     #$07
         sta     menu_screen
         lda     #$00
@@ -1352,7 +1352,7 @@ StateNewCity:
         farcall RunMenuScreen, $00, $F9
         lda     menu_state
         beq     @next_state
-        dec     $0583
+        dec     game_phase
         jsr     FadeOut
 @next_state:
         inc     front_end_state
@@ -1443,7 +1443,7 @@ StatePracticeInit:
         jsr     FadeOut
         jsr     RenderingOff
         ldy     #$80
-        sty     $012D
+        sty     fixed_screen
         sty     ppuctrl_shadow
         ldy     #$01
         sty     display_mode
@@ -1463,7 +1463,7 @@ StatePracticeInit:
         jsr     WritePpuStrings
         ldy     #$96
         ldx     #$B9
-        lda     $06D5
+        lda     practice_page
         beq     @set_text
         ldy     #$DB
         ldx     #$BA
@@ -1489,15 +1489,15 @@ StatePractice:
         bvc     @not_b
         lda     #$02
         sta     menu_state
-        dec     $0583
+        dec     game_phase
         jmp     FadeOut
 
 @not_b: bpl     @done
         lda     #$01
         sta     sfx_request
-        lda     $06D5
+        lda     practice_page
         bne     @start_practice
-        inc     $06D5
+        inc     practice_page
         dec     front_end_state
         rts
 
@@ -1507,7 +1507,7 @@ StatePractice:
         jsr     LoadScenarioCity
         lda     #$00
         sta     scenario
-        inc     $0583
+        inc     game_phase
         lda     #$80
         sta     music_request
         jsr     FadeOut
@@ -1519,7 +1519,7 @@ StateResultInit:
         jsr     FadeOut
         jsr     RenderingOff
         ldy     #$80
-        sty     $012D
+        sty     fixed_screen
         sty     ppuctrl_shadow
         ldy     #$01
         sty     display_mode
@@ -1599,7 +1599,7 @@ StateBonusInit:
         jsr     FadeOut
         jsr     RenderingOff
         ldy     #$80
-        sty     $012D
+        sty     fixed_screen
         sty     ppuctrl_shadow
         ldy     #$01
         sty     display_mode

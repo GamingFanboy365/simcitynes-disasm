@@ -229,25 +229,25 @@ ShowBannerScreen:
         ldx     #$03
         lda     #$00
 @clear_loop:
-        sta     $70,x
-        sta     $76,x
-        sta     $78,x
-        sta     $7A,x
-        sta     $7C,x
-        sta     $7E,x
-        sta     $80,x
+        sta     scroll_step_dir,x
+        sta     stripe_start,x
+        sta     stripe_vram_addr+1,x
+        sta     panel_addr,x
+        sta     panel_rows,x
+        sta     panel_cols,x
+        sta     left_ppu_write,x
         dex
         bpl     @clear_loop
         sta     banner_side_mode
         sta     picture_anim_state
-        sta     $0529
-        sta     $052A
-        sta     $052B
-        sta     $052C
-        sta     $052D
-        sta     $052E
-        sta     $052F
-        sta     $0530
+        sta     picture_sprite_x
+        sta     picture_sprite_y
+        sta     picture_frame_timer
+        sta     picture_frame_index
+        sta     picture_move_timer
+        sta     picture_move_index
+        sta     picture2_timer
+        sta     picture2_index
         lda     #$05
         sta     display_mode
         jsr     HideAllSprites
@@ -300,7 +300,7 @@ ShowBannerScreen:
 
 @leave_banner:
         lda     #$20
-        sta     $0531
+        sta     input_lock_timer
         jsr     HideAllSprites
         jsr     WaitForNmi
         lda     #$00
@@ -812,19 +812,19 @@ AnimatePictureSprites:
 
 @start_anim:
         lda     #$98
-        sta     $0529
+        sta     picture_sprite_x
         lda     #$A8
-        sta     $052A
+        sta     picture_sprite_y
         inc     picture_anim_state
         lda     PictureAnimFrameTimes
-        sta     $052B
+        sta     picture_frame_timer
         lda     PictureAnimMoveTimes
-        sta     $052D
+        sta     picture_move_timer
         lda     PictureAnim2Times
-        sta     $052F
+        sta     picture2_timer
 @step_mover:
-        ldy     $052C
-        ldx     $052B
+        ldy     picture_frame_index
+        ldx     picture_frame_timer
         cpx     #$00
         bne     @get_frame
         iny
@@ -847,17 +847,17 @@ AnimatePictureSprites:
         cmp     #$FD
         bne     @draw_mover
         dex
-        stx     $052B
-        sty     $052C
+        stx     picture_frame_timer
+        sty     picture_frame_index
         jmp     @step_second
 
 @draw_mover:
         sta     sprite_id
         dex
-        stx     $052B
-        sty     $052C
-        ldy     $052E
-        ldx     $052D
+        stx     picture_frame_timer
+        sty     picture_frame_index
+        ldy     picture_move_index
+        ldx     picture_move_timer
         cpx     #$00
         bne     @move_mover
         iny
@@ -865,21 +865,21 @@ AnimatePictureSprites:
 @move_mover:
         lda     PictureAnimDx,y
         clc
-        adc     $0529
-        sta     $0529
+        adc     picture_sprite_x
+        sta     picture_sprite_x
         sta     sprite_x
         lda     PictureAnimDy,y
         clc
-        adc     $052A
-        sta     $052A
+        adc     picture_sprite_y
+        sta     picture_sprite_y
         sta     sprite_y
         dex
-        stx     $052D
-        sty     $052E
+        stx     picture_move_timer
+        sty     picture_move_index
         jsr     DrawMetaspriteFlip
 @step_second:
-        ldy     $0530
-        ldx     $052F
+        ldy     picture2_index
+        ldx     picture2_timer
         cpx     #$00
         bne     @get_frame2
         iny
@@ -892,8 +892,8 @@ AnimatePictureSprites:
         beq     @blank_frame2
         sta     sprite_id
         dex
-        stx     $052F
-        sty     $0530
+        stx     picture2_timer
+        sty     picture2_index
         lda     #$28
         sta     sprite_x
         lda     #$A8
@@ -903,8 +903,8 @@ AnimatePictureSprites:
 
 @blank_frame2:
         dex
-        stx     $052F
-        sty     $0530
+        stx     picture2_timer
+        sty     picture2_index
         rts
 
 ; Metasprite numbers for the moving sprite; $FD = draw nothing this step
@@ -957,23 +957,23 @@ RunBannerSpriteScripts:
         dey
         lda     (tmp0),y
         tax
-        lda     $70,y
+        lda     scroll_step_dir,y
         beq     @init_sprite
         bpl     @running
         jmp     @next_sprite
 
 @init_sprite:
         lda     $847E,x
-        sta     $72,y
+        sta     stripe_view_offset,y
         lda     $8491,x
-        sta     $74,y
+        sta     stripe_nt_col,y
 @running:
-        lda     $72,y
+        lda     stripe_view_offset,y
         sta     sprite_x
-        lda     $74,y
+        lda     stripe_nt_col,y
         sta     sprite_y
         lda     #$01
-        sta     $70,y
+        sta     scroll_step_dir,y
         lda     $84A4,x
         sta     tmp0
         lda     $84B7,x
@@ -990,8 +990,8 @@ RunBannerSpriteScripts:
         sta     tmp6
         lda     $8529,x
         sta     tmp6+1
-        ldx     $76,y
-        lda     $78,y
+        ldx     stripe_start,y
+        lda     stripe_vram_addr+1,y
         tay
         cpx     #$00
         bne     @set_frame
@@ -1014,7 +1014,7 @@ RunBannerSpriteScripts:
         ldy     banner_sprite_count
         dey
         lda     #$FF
-        sta     $70,y
+        sta     scroll_step_dir,y
         jmp     @next_sprite
 
 @frame_control:
@@ -1023,10 +1023,10 @@ RunBannerSpriteScripts:
         iny
         lda     (tmp2),y
         iny
-        sta     $82
+        sta     left_col_run
         tya
         sec
-        sbc     $82
+        sbc     left_col_run
         tay
         jmp     @read_frame_time
 
@@ -1036,36 +1036,36 @@ RunBannerSpriteScripts:
         iny
         lda     (tmp2),y
         iny
-        sta     $82
-        sty     $83
+        sta     left_col_run
+        sty     left_col_rest
         ldy     banner_sprite_count
         dey
-        lda     $7E,y
+        lda     panel_cols,y
         beq     @frame_repeat_start
         sec
         sbc     #$01
-        sta     $7E,y
+        sta     panel_cols,y
         beq     @frame_repeat_done
-        lda     $83
+        lda     left_col_rest
         sec
-        sbc     $82
+        sbc     left_col_run
         tay
         jmp     @read_frame_time
 
 @frame_repeat_done:
-        ldy     $83
+        ldy     left_col_rest
         iny
         jmp     @read_frame_time
 
 @frame_repeat_start:
-        ldy     $83
+        ldy     left_col_rest
         lda     (tmp2),y
         ldy     banner_sprite_count
         dey
-        sta     $7E,y
-        lda     $83
+        sta     panel_cols,y
+        lda     left_col_rest
         sec
-        sbc     $82
+        sbc     left_col_run
         tay
         jmp     @read_frame_time
 
@@ -1078,11 +1078,11 @@ RunBannerSpriteScripts:
         tya
         ldy     banner_sprite_count
         dey
-        sta     $78,y
+        sta     stripe_vram_addr+1,y
         txa
-        sta     $76,y
-        ldx     $7A,y
-        lda     $7C,y
+        sta     stripe_start,y
+        ldx     panel_addr,y
+        lda     panel_rows,y
         tay
         cpx     #$00
         bne     @move_timer
@@ -1099,10 +1099,10 @@ RunBannerSpriteScripts:
         iny
         lda     (tmp6),y
         iny
-        sta     $82
+        sta     left_col_run
         tya
         sec
-        sbc     $82
+        sbc     left_col_run
         tay
         jmp     @read_move_time
 
@@ -1112,36 +1112,36 @@ RunBannerSpriteScripts:
         iny
         lda     (tmp6),y
         iny
-        sta     $82
-        sty     $83
+        sta     left_col_run
+        sty     left_col_rest
         ldy     banner_sprite_count
         dey
-        lda     $80,y
+        lda     left_ppu_write,y
         beq     @move_repeat_start
         sec
         sbc     #$01
-        sta     $80,y
+        sta     left_ppu_write,y
         beq     @move_repeat_done
-        lda     $83
+        lda     left_col_rest
         sec
-        sbc     $82
+        sbc     left_col_run
         tay
         jmp     @read_move_time
 
 @move_repeat_done:
-        ldy     $83
+        ldy     left_col_rest
         iny
         jmp     @read_move_time
 
 @move_repeat_start:
-        ldy     $83
+        ldy     left_col_rest
         lda     (tmp6),y
         ldy     banner_sprite_count
         dey
-        sta     $80,y
-        lda     $83
+        sta     left_ppu_write,y
+        lda     left_col_rest
         sec
-        sbc     $82
+        sbc     left_col_run
         tay
         jmp     @read_move_time
 
@@ -1153,9 +1153,9 @@ RunBannerSpriteScripts:
         tya
         ldy     banner_sprite_count
         dey
-        sta     $7C,y
+        sta     panel_rows,y
         txa
-        sta     $7A,y
+        sta     panel_addr,y
         pla
         tax
         and     #$0F
@@ -1163,8 +1163,8 @@ RunBannerSpriteScripts:
         bcc     @add_dx
         ora     #$F0
 @add_dx:clc
-        adc     $72,y
-        sta     $72,y
+        adc     stripe_view_offset,y
+        sta     stripe_view_offset,y
         txa
         and     #$F0
         lsr     a
@@ -1175,8 +1175,8 @@ RunBannerSpriteScripts:
         bcc     @add_dy
         ora     #$F0
 @add_dy:clc
-        adc     $74,y
-        sta     $74,y
+        adc     stripe_nt_col,y
+        sta     stripe_nt_col,y
         jsr     DrawMetaspriteClip
 @next_sprite:
         dec     banner_sprite_count
@@ -1205,7 +1205,7 @@ InsertNameString:
         sec
         sbc     #$30
         jsr     SelectNameString
-        lda     $051A
+        lda     name_chars_left
         bne     @has_text
         clc
         rts
@@ -1215,7 +1215,7 @@ InsertNameString:
         pha
         ldy     #$00
 @char_loop:
-        lda     ($DA),y
+        lda     (name_text_ptr),y
         iny
         sta     ppu_queue,x
         inx
@@ -1238,7 +1238,7 @@ InsertNameString:
         sta     ppu_queue,x
         inx
 @next_char:
-        dec     $051A
+        dec     name_chars_left
         bne     @char_loop
         pla
         tay
@@ -1265,51 +1265,51 @@ SelectNameString:
 @name0: lda     name_strings
         sec
         sbc     #$01
-        sta     $051A
+        sta     name_chars_left
         lda     #$B5
-        sta     $DA
+        sta     name_text_ptr
         lda     #$05
-        sta     $DB
+        sta     name_text_ptr+1
         rts
 
 @name1: lda     name_strings+11
         sec
         sbc     #$01
-        sta     $051A
+        sta     name_chars_left
         lda     #$C0
-        sta     $DA
+        sta     name_text_ptr
         lda     #$05
-        sta     $DB
+        sta     name_text_ptr+1
         rts
 
 @name2: lda     name_strings+22
         sec
         sbc     #$01
-        sta     $051A
+        sta     name_chars_left
         lda     #$CB
-        sta     $DA
+        sta     name_text_ptr
         lda     #$05
-        sta     $DB
+        sta     name_text_ptr+1
         rts
 
 @name3: lda     name_strings+33
         sec
         sbc     #$01
-        sta     $051A
+        sta     name_chars_left
         lda     #$D6
-        sta     $DA
+        sta     name_text_ptr
         lda     #$05
-        sta     $DB
+        sta     name_text_ptr+1
         rts
 
 @name4: lda     name_strings+44
         sec
         sbc     #$01
-        sta     $051A
+        sta     name_chars_left
         lda     #$E1
-        sta     $DA
+        sta     name_text_ptr
         lda     #$05
-        sta     $DB
+        sta     name_text_ptr+1
         rts
 
 ; '#' + digit in banner text: formats the number with FormatBannerNumber and queues it without leading zeros; carry set if the line ran out of room
@@ -1320,16 +1320,16 @@ InsertNumber:
         sbc     #$30
         jsr     FormatBannerNumber
         lda     #$01
-        sta     $051B
+        sta     banner_num_leading
         tya
         pha
         ldy     #$05
 @digit_loop:
-        lda     $051C,y
+        lda     banner_num_digits,y
         dey
         cmp     #$30
         bne     @queue_digit
-        lda     $051B
+        lda     banner_num_leading
         beq     @print_zero
         cpy     #$FF
         bne     @digit_loop
@@ -1339,7 +1339,7 @@ InsertNumber:
         sta     ppu_queue,x
         inx
         lda     #$00
-        sta     $051B
+        sta     banner_num_leading
         dec     tmp4
         bne     @next_digit
         lda     tmp4+1
@@ -1380,59 +1380,59 @@ FormatBannerNumber:
         beq     @ten_thousand
 @population:
         lda     population
-        sta     $0517
+        sta     banner_num_value
         lda     population+1
-        sta     $0518
+        sta     banner_num_value+1
         lda     population+2
-        sta     $0519
+        sta     banner_num_value+2
         jmp     @convert
 
 @ten_thousand:
         lda     #$10
-        sta     $0517
+        sta     banner_num_value
         lda     #$27
-        sta     $0518
+        sta     banner_num_value+1
         lda     #$00
-        sta     $0519
+        sta     banner_num_value+2
 @convert:
         tya
         pha
         ldy     #$05
 @digit_loop:
         lda     #$00
-        sta     $051C,y
+        sta     banner_num_digits,y
 @subtract_loop:
         sec
-        lda     $0517
+        lda     banner_num_value
         sbc     BannerNumPowLo,y
-        sta     $0517
-        lda     $0518
+        sta     banner_num_value
+        lda     banner_num_value+1
         sbc     BannerNumPowMid,y
-        sta     $0518
-        lda     $0519
+        sta     banner_num_value+1
+        lda     banner_num_value+2
         sbc     BannerNumPowHi,y
-        sta     $0519
+        sta     banner_num_value+2
         bcc     @undo_subtract
-        lda     $051C,y
+        lda     banner_num_digits,y
         clc
         adc     #$01
-        sta     $051C,y
+        sta     banner_num_digits,y
         bne     @subtract_loop
 @undo_subtract:
         clc
-        lda     $0517
+        lda     banner_num_value
         adc     BannerNumPowLo,y
-        sta     $0517
-        lda     $0518
+        sta     banner_num_value
+        lda     banner_num_value+1
         adc     BannerNumPowMid,y
-        sta     $0518
-        lda     $0519
+        sta     banner_num_value+1
+        lda     banner_num_value+2
         adc     BannerNumPowHi,y
-        sta     $0519
-        lda     $051C,y
+        sta     banner_num_value+2
+        lda     banner_num_digits,y
         clc
         adc     #$30
-        sta     $051C,y
+        sta     banner_num_digits,y
         dey
         bpl     @digit_loop
         pla
@@ -1497,15 +1497,15 @@ SetBannerFollowUpYear:
 @banner_0c:
         lda     #$0A
         jsr     SimYearPlusA
-        sta     $0614
-        stx     $0615
+        sta     followup0c_year
+        stx     followup0c_year+1
         rts
 
 @banner_15:
         lda     #$01
         jsr     SimYearPlusA
-        sta     $0612
-        stx     $0613
+        sta     followup15_year
+        stx     followup15_year+1
         rts
 
 ; A/X = sim_year + A (low/high)
@@ -2310,7 +2310,7 @@ QuitToTitle:
         jsr     SetDefaultChrBanks
 @to_title:
         lda     #$00
-        sta     $0583
+        sta     game_phase
         jsr     FadeOut
         tsx
         txa
@@ -2329,9 +2329,9 @@ PowerOffScreen:
         sta     PPUCTRL
         sta     ppumask_shadow
         sta     PPUMASK
-        sta     $0582
+        sta     power_off_anim
         lda     #$80
-        sta     $012D
+        sta     fixed_screen
         lda     #$53
         sta     MMC5_CHR_BANK3
         jsr     ClearScreenAndExram
@@ -2437,7 +2437,7 @@ DrawPowerOffSprites:
         lda     #$A2
         sta     sprite_id
         jsr     DrawMetaspriteFlip
-        lda     $0582
+        lda     power_off_anim
         ldx     #$00
 @find_step:
         cmp     PowerOffAnimSteps,x
@@ -2456,13 +2456,13 @@ DrawPowerOffSprites:
         sta     sprite_y
         jsr     DrawMetaspriteFlip
 @advance_counter:
-        ldx     $0582
+        ldx     power_off_anim
         inx
         cpx     #$52
         bcc     @store_counter
         ldx     #$00
 @store_counter:
-        stx     $0582
+        stx     power_off_anim
         rts
 
 ; Interleaved pairs (read as +0 and +1). Pairs (limit, metasprite): the first pair whose limit is above $0582 is drawn; $FF = nothing
@@ -2744,7 +2744,7 @@ GenScatterPatches:
         jsr     RandomBelowX
         clc
         adc     #$17
-        sta     $057C
+        sta     gen_patches_left
 @patch_loop:
         ldx     #$4C
         jsr     RandomBelowX
@@ -2753,7 +2753,7 @@ GenScatterPatches:
         jsr     RandomBelowX
         sta     gen_walk_y
         jsr     ScatterWalk
-        dec     $057C
+        dec     gen_patches_left
         bne     @patch_loop
         jsr     ShapeScatterEdges
         jsr     ShapeScatterEdges
@@ -2765,7 +2765,7 @@ ScatterWalk:
         jsr     RandomBelowX
         clc
         adc     #$17
-        sta     $057D
+        sta     gen_steps_left
         lda     gen_walk_x
         sta     gen_plot_x
         lda     gen_walk_y
@@ -2795,7 +2795,7 @@ ScatterWalk:
         lda     #$05
         sta     (tmp0),y
 @next_step:
-        dec     $057D
+        dec     gen_steps_left
         bne     @step_loop
 @done:  rts
 
@@ -2805,7 +2805,7 @@ GenBlobs:
         jsr     RandomBelowX
         tax
         inx
-        stx     $0580
+        stx     gen_blobs_left
 @centre_loop:
         ldx     #$3E
         jsr     RandomBelowX
@@ -2820,7 +2820,7 @@ GenBlobs:
         ldx     #$06
         jsr     RandomBelowX
         adc     #$01
-        sta     $0581
+        sta     gen_stamps_left
 @stamp_loop:
         ldx     #$07
         jsr     RandomBelowX
@@ -2845,9 +2845,9 @@ GenBlobs:
 @wide_stamp:
         jsr     StampWideBrush
 @next_stamp:
-        dec     $0581
+        dec     gen_stamps_left
         bne     @stamp_loop
-        dec     $0580
+        dec     gen_blobs_left
         bne     @centre_loop
         rts
 
@@ -2892,9 +2892,9 @@ DirectionDy:
 ; Writes the 7x7 pattern WideBrushValues with its top-left at ($0575, $0576) through PlotGenTile (0 entries skipped)
 StampWideBrush:
         lda     #$00
-        sta     $0579
+        sta     wide_brush_cell
 @cell_loop:
-        ldx     $0579
+        ldx     wide_brush_cell
         lda     gen_walk_x
         clc
         adc     WideBrushDx,x
@@ -2907,9 +2907,9 @@ StampWideBrush:
         beq     @next_cell
         jsr     PlotGenTile
 @next_cell:
-        ldx     $0579
+        ldx     wide_brush_cell
         inx
-        stx     $0579
+        stx     wide_brush_cell
         cpx     #$31
         bcc     @cell_loop
         rts
@@ -2944,9 +2944,9 @@ WideBrushDy:
 ; Writes the 4x4 pattern SmallBrushValues with its top-left at ($0575, $0576) through PlotGenTile
 StampSmallBrush:
         lda     #$00
-        sta     $057A
+        sta     small_brush_cell
 @cell_loop:
-        ldx     $057A
+        ldx     small_brush_cell
         lda     gen_walk_x
         clc
         adc     SmallBrushDx,x
@@ -2959,9 +2959,9 @@ StampSmallBrush:
         beq     @next_cell
         jsr     PlotGenTile
 @next_cell:
-        ldx     $057A
+        ldx     small_brush_cell
         inx
-        stx     $057A
+        stx     small_brush_cell
         cpx     #$10
         bcc     @cell_loop
         rts
@@ -3082,7 +3082,7 @@ ShapeScatterEdges:
         bmi     @next_cell
         beq     @next_cell
         lda     #$00
-        sta     $057B
+        sta     gen_edge_mask
         sty     tmp4
 @neighbour_loop:
         ldy     tmp4
@@ -3119,11 +3119,11 @@ ShapeScatterEdges:
 @bit_clear:
         clc
 @shift_bit:
-        rol     $057B
+        rol     gen_edge_mask
         inc     tmp4
         bne     @neighbour_loop
 @replace_cell:
-        ldx     $057B
+        ldx     gen_edge_mask
         lda     ScatterEdgeShapes,x
         ldy     #$00
         sta     (tmp0),y
@@ -3175,7 +3175,7 @@ ShapeValue3Edges:
 
 @is_value_3:
         lda     #$00
-        sta     $057B
+        sta     gen_edge_mask
         sty     tmp4
 @neighbour_loop:
         ldy     tmp4
@@ -3245,13 +3245,13 @@ ShapeValue3Edges:
 @bit_clear:
         clc
 @shift_bit:
-        rol     $057B
+        rol     gen_edge_mask
         inc     tmp4
         beq     @replace_cell
         jmp     @neighbour_loop
 
 @replace_cell:
-        ldx     $057B
+        ldx     gen_edge_mask
         lda     Value3EdgeShapes,x
         ldy     #$00
         sta     (tmp0),y

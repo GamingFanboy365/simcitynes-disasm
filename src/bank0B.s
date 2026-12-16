@@ -85,8 +85,8 @@ SimLoop:
         bcc     @no_tax_carry
         inc     tax_rate_total+1
 @no_tax_carry:  lda     #$00
-        sta     $06C5
-        sta     $06C6
+        sta     power_stack_count
+        sta     power_stack_count+1
         lda     #$07
         sta     sim_busy+1
         jsr     ClearScanTotals
@@ -246,7 +246,7 @@ ScanWholeMap:
         iny
         sty     mover_target+1
         lda     #$03
-        sta     $0564
+        sta     mover_dir
         bne     @check_loan_flags
 @mover0_busy:  lsr     sim_tmp
         bcs     @check_loan_flags
@@ -255,9 +255,9 @@ ScanWholeMap:
         ora     #$02
         sta     movers_active
         lda     #$84
-        sta     $0146
+        sta     mover1_sequence
         lda     #$20
-        sta     $0147
+        sta     mover1_seq_timer
         lda     tile64_pos
         sta     mover_target+2
         clc
@@ -269,7 +269,7 @@ ScanWholeMap:
         iny
         sty     mover_target+3
         lda     #$06
-        sta     $0565
+        sta     mover_dir+1
         bne     @check_loan_flags
 @no_airport:  lda     movers_active
         and     #$FC
@@ -298,11 +298,11 @@ ScanWholeMap:
         lda     sim_tmp
         clc
         adc     ind_zones
-        sta     $0675
+        sta     rci_zone_total
         lda     sim_tmp+1
         clc
         adc     ind_zones+1
-        sta     $0676
+        sta     rci_zone_total+1
         lda     nuclear_plant_count
         clc
         adc     coal_plant_count
@@ -339,20 +339,20 @@ ScanWholeMap:
         sta     population+1
         pla
         sta     population+2
-        lda     $0690
+        lda     built_zones
         clc
-        adc     $0692
-        sta     $0696
-        lda     $0691
-        adc     $0693
-        sta     $0697
-        lda     $0696
+        adc     empty_zones
+        sta     zone_total
+        lda     built_zones+1
+        adc     empty_zones+1
+        sta     zone_total+1
+        lda     zone_total
         clc
-        adc     $0694
-        sta     $0696
-        lda     $0697
-        adc     $0695
-        sta     $0697
+        adc     other_zones
+        sta     zone_total
+        lda     zone_total+1
+        adc     other_zones+1
+        sta     zone_total+1
         rts
 
 ; Handles the tile in $06A3 (set by SnapToBuildingCorner): counts it and runs its update (fire, flood, radiation, road, rail, zone)
@@ -369,9 +369,9 @@ SimulateTile:  ldy     sim_cursor_tile
         inc     power_line_count+1
 @check_tile_90:  cpy     #$90
         bne     @not_tile_90
-        inc     $069C
+        inc     bare_land_count
         bne     @done
-        inc     $069D
+        inc     bare_land_count+1
 @done:  rts
 
 @not_tile_90:  lda     sim_cursor_tile
@@ -421,25 +421,25 @@ CountFlag4Tile:  lda     sim_cursor_tile
         bcc     @done
         cmp     #$B4
         bcs     @not_b2_b3
-        inc     $0698
+        inc     tile_b2_count
         bne     @counted_b2
-        inc     $0699
+        inc     tile_b2_count+1
 @counted_b2:  rts
 
 @not_b2_b3:  cmp     #$BD
         bcc     @done
         cmp     #$CE
         bcs     @not_bd_cd
-        inc     $069E
+        inc     tile_bd_cd_count
         bne     @counted_bd
-        inc     $069F
+        inc     tile_bd_cd_count+1
 @counted_bd:  rts
 
 @not_bd_cd:  cmp     #$E0
         bcs     @done
-        inc     $069A
+        inc     tile_ce_df_count
         bne     @done
-        inc     $069B
+        inc     tile_ce_df_count+1
 @done:  rts
 
 ; Tile $E6: 1 in 16 burns out to $B4, else may set burnable neighbours (TileFlags bit 6) on fire
@@ -598,8 +598,8 @@ UpdateRailTile:  inc     rail_count
         dec     map_x
         inc     map_y
         bpl     @probe_next
-@start_train:  stx     $0567
-        stx     $056B
+@start_train:  stx     mover_dir+3
+        stx     mover_goal_dir+3
         lda     #$00
         sta     mover_fine+6
         sta     mover_fine+7
@@ -645,20 +645,20 @@ UpdateZone:  jsr     GetPowerBit
 @industrial:  jmp     UpdateIndZone
 
 ; Counts tile $19 in $067F; while $06A8 is negative, 1 in 21 turns it back into an empty zone ($00)
-UpdateTile19:  inc     $067F
+UpdateTile19:  inc     tile19_count
         bne     @counted
-        inc     $0680
-@counted:  lda     $06A8
+        inc     tile19_count+1
+@counted:  lda     tile19_need
         bpl     UpdateTile19Done
         lda     #$15
         jsr     RandomBelow
         bne     UpdateTile19Done
         beq     RevertToEmptyResZone
 ; Same as UpdateTile19 for tile $1A, using $0681 and $06A9
-UpdateTile1A:  inc     $0681
+UpdateTile1A:  inc     tile1a_count
         bne     @counted
-        inc     $0682
-@counted:  lda     $06A9
+        inc     tile1a_count+1
+@counted:  lda     tile1a_need
         bpl     UpdateTile19Done
         lda     #$15
         jsr     RandomBelow
@@ -752,22 +752,22 @@ UpdateResZone:  ldx     #$00
 ; Turns the zone into tile $19 or $1A when $06A8 or $06A9 is positive, then clears that value
 PlaceTile19Or1A:  jsr     NextRandom
         bpl     @try_1a
-        lda     $06A8
+        lda     tile19_need
         bmi     @done
         beq     @done
         lda     #$19
         jsr     SetMapTile
         lda     #$00
-        sta     $06A8
+        sta     tile19_need
         rts
 
-@try_1a:  lda     $06A9
+@try_1a:  lda     tile1a_need
         bmi     @done
         beq     @done
         lda     #$1A
         jsr     SetMapTile
         lda     #$00
-        sta     $06A9
+        sta     tile1a_need
 @done:  rts
 
 ; Zone tiles $20-$38: like UpdateResZone, using demand $05F4
@@ -1046,7 +1046,7 @@ SpecialZoneNotFire:  cmp     #$76
         lda     res_demand
         bmi     @store_demand_sign
         iny
-@store_demand_sign:  sty     $0538
+@store_demand_sign:  sty     stadium_animating
         rts
 
 @not_stadium:  cmp     #$64
@@ -1104,9 +1104,9 @@ IncZoneCount:  inc     res_zones,x
 @done:  rts
 
 ; Increments the 16-bit count at $0690+X (X = 0 built zone, 2 empty zone, 4 other); ScanWholeMap sums them in $0696
-IncZoneStateCount:  inc     $0690,x
+IncZoneStateCount:  inc     built_zones,x
         bne     @done
-        inc     $0691,x
+        inc     built_zones+1,x
 @done:  rts
 
 ; Adds A to the 16-bit population at $05ED+X (X = 0 residential, 2 commercial, 4 industrial)
@@ -1175,7 +1175,7 @@ TryTrip:  sta     shared_tmp_a
 
 ; Walks along roads/rails for up to 28 steps; carry clear when CheckTripDestination finds a destination
 RandomDrive:  lda     #$05
-        sta     $06CD
+        sta     shared_tmp_a+1
         ldy     #$00
 @step_loop:  sty     menu_cursor_shown
         jsr     DriveOneStep
@@ -1192,7 +1192,7 @@ RandomDrive:  lda     #$05
         adc     #$03
         sta     menu_cursor_shown
         lda     #$05
-        sta     $06CD
+        sta     shared_tmp_a+1
 @next_step:  ldy     menu_cursor_shown
         iny
         cpy     #$1C
@@ -1203,13 +1203,13 @@ RandomDrive:  lda     #$05
 ; Moves the cursor onto a random road/rail neighbour, never straight back ($06CD); records every other step; carry set if stuck
 DriveOneStep:  lda     #$04
         jsr     RandomBelow
-        sta     $06CF
+        sta     shared_tmp_b+1
         cmp     #$04
         bcc     @try_dir
 @hang:  jmp     @hang
 
 @try_dir:  sta     shared_tmp_b
-        cmp     $06CD
+        cmp     shared_tmp_a+1
         beq     @dir_blocked
         lda     shared_tmp_b
         jsr     PeekNeighbour
@@ -1224,7 +1224,7 @@ DriveOneStep:  lda     #$04
         clc
         adc     #$02
         and     #$03
-        sta     $06CD
+        sta     shared_tmp_a+1
         lda     menu_cursor_shown
         lsr     a
         bcc     @skip_record
@@ -1232,7 +1232,7 @@ DriveOneStep:  lda     #$04
 @skip_record:  clc
         rts
 
-@dir_blocked:  lda     $06CF
+@dir_blocked:  lda     shared_tmp_b+1
         cmp     #$04
         bcc     @next_dir
 @hang2:  jmp     @hang2
@@ -1240,7 +1240,7 @@ DriveOneStep:  lda     #$04
 @next_dir:  inc     shared_tmp_b
         lda     shared_tmp_b
         and     #$03
-        cmp     $06CF
+        cmp     shared_tmp_b+1
         bne     @try_dir
         sec
         rts
@@ -1386,9 +1386,9 @@ ZoneEdgeDY:  .byte   $00,$01,$FF,$02,$FF,$02,$00,$01
 UpdateLandValue:  jsr     ClearScratchMap
         lda     #$00
         sta     shared_tmp_a
-        sta     $06CD
+        sta     shared_tmp_a+1
         sta     shared_tmp_b
-        sta     $06CF
+        sta     shared_tmp_b+1
         sta     block_y
 @row_loop:  lda     #$00
         sta     block_x
@@ -1452,10 +1452,10 @@ UpdateLandValue:  jsr     ClearScratchMap
         adc     shared_tmp_a
         sta     shared_tmp_a
         bcc     @no_sum_carry
-        inc     $06CD
+        inc     shared_tmp_a+1
 @no_sum_carry:  inc     shared_tmp_b
         bne     @no_count_carry
-        inc     $06CF
+        inc     shared_tmp_b+1
 @no_count_carry:  pla
         jsr     WriteMap19_8000
 @next_block:  inc     block_x
@@ -1471,7 +1471,7 @@ UpdateLandValue:  jsr     ClearScratchMap
         jmp     @row_loop
 
 @all_blocks_done:  lda     shared_tmp_b
-        ora     $06CF
+        ora     shared_tmp_b+1
         bne     @divide
         lda     #$00
         sta     sim_tmp
@@ -1482,11 +1482,11 @@ UpdateLandValue:  jsr     ClearScratchMap
         sta     sim_tmp+3
         lda     shared_tmp_a
         sta     sim_tmp+1
-        lda     $06CD
+        lda     shared_tmp_a+1
         sta     sim_tmp+2
         lda     shared_tmp_b
         sta     sim_tmp+4
-        lda     $06CF
+        lda     shared_tmp_b+1
         sta     sim_tmp+5
         jsr     Divide16
 @store_average:  lda     sim_tmp
@@ -1592,9 +1592,9 @@ ScanBlockPollution:  lda     #$00
 UpdateDensityMap:  jsr     ClearScratchMap
         ldy     #$00
         sty     shared_tmp_a
-        sty     $06CD
+        sty     shared_tmp_a+1
         sty     shared_tmp_b
-        sty     $06CF
+        sty     shared_tmp_b+1
         sty     menu_cursor_timer
         sty     menu_cursor_shown
 @row_loop:  sty     map_y
@@ -1617,13 +1617,13 @@ UpdateDensityMap:  jsr     ClearScratchMap
         adc     map_x
         sta     shared_tmp_a
         bcc     @no_x_carry
-        inc     $06CD
+        inc     shared_tmp_a+1
 @no_x_carry:  lda     shared_tmp_b
         clc
         adc     map_y
         sta     shared_tmp_b
         bcc     @no_y_carry
-        inc     $06CF
+        inc     shared_tmp_b+1
 @no_y_carry:  inc     menu_cursor_timer
         bne     @next_tile
         inc     menu_cursor_shown
@@ -1647,7 +1647,7 @@ UpdateDensityMap:  jsr     ClearScratchMap
         beq     @no_zones
         lda     shared_tmp_a
         sta     sim_tmp+1
-        lda     $06CD
+        lda     shared_tmp_a+1
         sta     sim_tmp+2
         lda     menu_cursor_timer
         sta     sim_tmp+4
@@ -1661,7 +1661,7 @@ UpdateDensityMap:  jsr     ClearScratchMap
         sta     city_centre_x
         lda     shared_tmp_b
         sta     sim_tmp+1
-        lda     $06CF
+        lda     shared_tmp_b+1
         sta     sim_tmp+2
         lda     menu_cursor_timer
         sta     sim_tmp+4
@@ -1723,7 +1723,7 @@ BlurCoverageMaps:  lda     #$00
 ; Builds the 19x19 map $80B5: 15 - $8000 + $821F - 4 x $8389, where $8000 is nonzero; average in $05FA. Tentative: crime
 UpdateCrimeMap:  lda     #$00
         sta     shared_tmp_a
-        sta     $06CD
+        sta     shared_tmp_a+1
         sta     menu_cursor_timer
         sta     menu_cursor_shown
 @row_loop:  sta     map_y
@@ -1759,7 +1759,7 @@ UpdateCrimeMap:  lda     #$00
         adc     shared_tmp_a
         sta     shared_tmp_a
         bcc     @no_sum_carry
-        inc     $06CD
+        inc     shared_tmp_a+1
 @no_sum_carry:  lda     map_x
         clc
         adc     #$04
@@ -1772,7 +1772,7 @@ UpdateCrimeMap:  lda     #$00
         bcc     @row_loop
         lda     shared_tmp_a
         sta     sim_tmp+1
-        lda     $06CD
+        lda     shared_tmp_a+1
         sta     sim_tmp+2
         lda     #$00
         sta     sim_tmp
@@ -2218,12 +2218,12 @@ GetMapTile:
         pla
         clc
         adc     #$00
-        sta     $EC
+        sta     map_row_ptr
         pla
         adc     #$60
-        sta     $ED
+        sta     map_row_ptr+1
         ldy     map_x
-        lda     ($EC),y
+        lda     (map_row_ptr),y
         rts
 
 ; Writes A to the tile at ($06A1, $06A2)
@@ -2237,14 +2237,14 @@ SetMapTile:
         pla
         clc
         adc     #$00
-        sta     $EC
+        sta     map_row_ptr
         pla
         adc     #$60
-        sta     $ED
+        sta     map_row_ptr+1
         ldy     map_x
         jsr     WramWriteEnable
         pla
-        sta     ($EC),y
+        sta     (map_row_ptr),y
         jmp     WramWriteDisable
 
 ; X = direction; carry set if the edge of the map stops it
@@ -2327,7 +2327,7 @@ RestoreCursor:
 ClearScanTotals:
         ldx     #$00
         txa
-@clear_counts:  sta     $0675,x
+@clear_counts:  sta     rci_zone_total,x
         inx
         cpx     #$2C
         bne     @clear_counts
@@ -2932,10 +2932,10 @@ ReadMap19:
         lda     map_y
         lsr     a
         lsr     a
-        sta     $05A2
+        sta     mul_b_shadow
         sta     MMC5_MUL_B
         lda     #$13
-        sta     $05A3
+        sta     mul_a_shadow
         sta     MMC5_MUL_A
         lda     map_x
         lsr     a
@@ -2952,10 +2952,10 @@ ReadMap38_7962:
         pha
         lda     map_y
         lsr     a
-        sta     $05A2
+        sta     mul_b_shadow
         sta     MMC5_MUL_B
         lda     #$26
-        sta     $05A3
+        sta     mul_a_shadow
         sta     MMC5_MUL_A
         lda     map_x
         lsr     a
@@ -2984,10 +2984,10 @@ ReadMap10XY:  tya
         lsr     a
         lsr     a
         lsr     a
-        sta     $05A2
+        sta     mul_b_shadow
         sta     MMC5_MUL_B
         lda     #$0A
-        sta     $05A3
+        sta     mul_a_shadow
         sta     MMC5_MUL_A
         lda     map_x
         lsr     a
@@ -2996,22 +2996,22 @@ ReadMap10XY:  tya
 ReadMapNibble:
         clc
         adc     MMC5_MUL_A
-        sta     $EE
+        sta     nibble_ptr
         lda     MMC5_MUL_B
         adc     #$00
-        sta     $EF
-        lsr     $EF
-        ror     $EE
+        sta     nibble_ptr+1
+        lsr     nibble_ptr+1
+        ror     nibble_ptr
         ror     sim_tmp
         pla
         clc
-        adc     $EE
-        sta     $EE
+        adc     nibble_ptr
+        sta     nibble_ptr
         pla
-        adc     $EF
-        sta     $EF
+        adc     nibble_ptr+1
+        sta     nibble_ptr+1
         ldy     #$00
-        lda     ($EE),y
+        lda     (nibble_ptr),y
         bit     sim_tmp
         bmi     @low_nibble
         lsr     a
@@ -3111,7 +3111,7 @@ WriteMap19_83ED:  ldx     #$ED
 WriteMap19:  cmp     #$10
         bcc     @clamped
         lda     #$0F
-@clamped:  sta     $E5
+@clamped:  sta     nibble_value
         tya
         pha
         txa
@@ -3119,10 +3119,10 @@ WriteMap19:  cmp     #$10
         lda     map_y
         lsr     a
         lsr     a
-        sta     $05A2
+        sta     mul_b_shadow
         sta     MMC5_MUL_B
         lda     #$13
-        sta     $05A2
+        sta     mul_b_shadow
         sta     MMC5_MUL_A
         lda     map_x
         lsr     a
@@ -3135,17 +3135,17 @@ WriteMap38_7962:  ldx     #$62
         cmp     #$10
         bcc     @clamped
         lda     #$0F
-@clamped:  sta     $E5
+@clamped:  sta     nibble_value
         tya
         pha
         txa
         pha
         lda     map_y
         lsr     a
-        sta     $05A2
+        sta     mul_b_shadow
         sta     MMC5_MUL_B
         lda     #$26
-        sta     $05A3
+        sta     mul_a_shadow
         sta     MMC5_MUL_A
         lda     map_x
         lsr     a
@@ -3168,7 +3168,7 @@ WriteMap10_83BB:  ldx     #$BB
 WriteMap10XY:  cmp     #$10
         bcc     @clamped
         lda     #$0F
-@clamped:  sta     $E5
+@clamped:  sta     nibble_value
         tya
         pha
         txa
@@ -3177,10 +3177,10 @@ WriteMap10XY:  cmp     #$10
         lsr     a
         lsr     a
         lsr     a
-        sta     $05A2
+        sta     mul_b_shadow
         sta     MMC5_MUL_B
         lda     #$0A
-        sta     $05A3
+        sta     mul_a_shadow
         sta     MMC5_MUL_A
         lda     map_x
         lsr     a
@@ -3189,36 +3189,36 @@ WriteMap10XY:  cmp     #$10
 ; Shared tail: stores $E5 in the high or low half of the map byte for the cursor
 WriteMapNibble:  clc
         adc     MMC5_MUL_A
-        sta     $EE
+        sta     nibble_ptr
         lda     MMC5_MUL_B
         adc     #$00
-        sta     $EF
-        lsr     $EF
-        ror     $EE
+        sta     nibble_ptr+1
+        lsr     nibble_ptr+1
+        ror     nibble_ptr
         ror     sim_tmp
         pla
         clc
-        adc     $EE
-        sta     $EE
+        adc     nibble_ptr
+        sta     nibble_ptr
         pla
-        adc     $EF
-        sta     $EF
+        adc     nibble_ptr+1
+        sta     nibble_ptr+1
         ldy     #$00
         lda     #$F0
         bit     sim_tmp
         bmi     @low_nibble
-        asl     $E5
-        asl     $E5
-        asl     $E5
-        asl     $E5
+        asl     nibble_value
+        asl     nibble_value
+        asl     nibble_value
+        asl     nibble_value
         lsr     a
         lsr     a
         lsr     a
         lsr     a
-@low_nibble:  and     ($EE),y
-        ora     $E5
+@low_nibble:  and     (nibble_ptr),y
+        ora     nibble_value
         jsr     WramWriteEnable
-        sta     ($EE),y
+        sta     (nibble_ptr),y
         jmp     WramWriteDisable
 
 ; |dx|/8 + |dy|/8 between ($06BF,$06C0) and the cursor, at most 15; only reached from UnusedBlockDistance
@@ -3267,15 +3267,15 @@ CheckTrafficAt:  lda     map_x
         pha
         lda     map_y
         pha
-        lda     $EE
+        lda     nibble_ptr
         pha
-        lda     $EF
+        lda     nibble_ptr+1
         pha
         lda     sim_tmp
         pha
-        lda     $05A2
+        lda     mul_b_shadow
         pha
-        lda     $05A3
+        lda     mul_a_shadow
         pha
         stx     map_x
         sty     map_y
@@ -3291,15 +3291,15 @@ CheckTrafficAt:  lda     map_x
         lda     #$02
         sta     sfx2_request
 @restore:  pla
-        sta     $05A3
+        sta     mul_a_shadow
         pla
-        sta     $05A2
+        sta     mul_b_shadow
         pla
         sta     sim_tmp
         pla
-        sta     $EF
+        sta     nibble_ptr+1
         pla
-        sta     $EE
+        sta     nibble_ptr
         pla
         sta     map_y
         pla
@@ -3341,10 +3341,10 @@ TileTakesPower:  jsr     GetMapTile
         cmp     #$61
         beq     @no
         lda     map_y
-        sta     $05A2
+        sta     mul_b_shadow
         sta     MMC5_MUL_B
         lda     #$4C
-        sta     $05A3
+        sta     mul_a_shadow
         sta     MMC5_MUL_A
         lda     MMC5_MUL_A
         clc
@@ -3692,7 +3692,7 @@ LaunchMonster:  lda     movers_active
         and     #$DF
         sta     disaster_request
         lda     #$01
-        sta     $06CA
+        sta     blast_tile_immune
         ldy     #$0B
         farcall_xy LogEvent, $00, $FA
         lda     #$09
@@ -3710,17 +3710,17 @@ ExplodeTileAt:  lda     map_x
         pha
         lda     map_y
         pha
-        lda     $EC
+        lda     map_row_ptr
         pha
-        lda     $ED
+        lda     map_row_ptr+1
         pha
-        lda     $05A4
+        lda     mul_saved_x
         pha
-        lda     $05A2
+        lda     mul_b_shadow
         pha
-        lda     $05A3
+        lda     mul_a_shadow
         pha
-        lda     $06CD
+        lda     shared_tmp_a+1
         pha
         stx     map_x
         sty     map_y
@@ -3734,19 +3734,19 @@ ExplodeTileAt:  lda     map_x
         ldy     #$00
         bcc     @store_result
         iny
-@store_result:  sty     $06CA
+@store_result:  sty     blast_tile_immune
         pla
-        sta     $06CD
+        sta     shared_tmp_a+1
         pla
-        sta     $05A3
+        sta     mul_a_shadow
         pla
-        sta     $05A2
+        sta     mul_b_shadow
         pla
-        sta     $05A4
+        sta     mul_saved_x
         pla
-        sta     $ED
+        sta     map_row_ptr+1
         pla
-        sta     $EC
+        sta     map_row_ptr
         pla
         sta     map_y
         pla
@@ -3762,7 +3762,7 @@ IgniteTile:  lda     #$E6
 ; DamageTile with $B5
 FloodTile:  lda     #$B5
 ; A = new tile: puts it on the cursor tile, or on a whole building (sfx2 $04, SetEventPosition); skips tiles with TileFlags bit 0
-DamageTile:  sta     $06CD
+DamageTile:  sta     shared_tmp_a+1
         jsr     GetMapTile
         tay
         lda     TileFlags,y
@@ -3771,7 +3771,7 @@ DamageTile:  sta     $06CD
         lda     TileFlags,y
         and     #$40
         beq     @no_change
-        lda     $06CD
+        lda     shared_tmp_a+1
         cmp     #$B5
         beq     @damage
         cpy     #$90
@@ -3825,7 +3825,7 @@ DamageTile:  sta     $06CD
         clc
         adc     BuildingCornerDY,x
         sta     map_y
-        lda     $06CD
+        lda     shared_tmp_a+1
         jsr     SetMapTile
         pla
         sta     map_y
@@ -3838,12 +3838,12 @@ DamageTile:  sta     $06CD
         lda     #$04
         sta     sfx2_request
         jsr     SetEventPosition
-        lda     $06CD
+        lda     shared_tmp_a+1
         jsr     SetMapTile
         clc
         rts
 
-@single_tile:  lda     $06CD
+@single_tile:  lda     shared_tmp_a+1
         cpy     #$E0
         bcc     @set_tile
         cpy     #$E6
@@ -3978,7 +3978,7 @@ RunScenarioDisaster:  lda     start_type
 ; Far-called by SurveyProblems: averages the 38x38 map where $8000 is nonzero, x 614, into $0656/$0657
 MeasureTraffic:  ldy     #$00
         sty     shared_tmp_a
-        sty     $06CD
+        sty     shared_tmp_a+1
         sty     sim_tmp+4
         iny
         sty     sim_tmp+5
@@ -3994,7 +3994,7 @@ MeasureTraffic:  ldy     #$00
         adc     shared_tmp_a
         sta     shared_tmp_a
         bcc     @no_sum_carry
-        inc     $06CD
+        inc     shared_tmp_a+1
 @no_sum_carry:  inc     sim_tmp+4
         bne     @next
         inc     sim_tmp+5
@@ -4013,7 +4013,7 @@ MeasureTraffic:  ldy     #$00
         sta     sim_tmp+3
         lda     shared_tmp_a
         sta     sim_tmp+1
-        lda     $06CD
+        lda     shared_tmp_a+1
         sta     sim_tmp+2
         jsr     Divide16
         lda     #$02

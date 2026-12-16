@@ -17,9 +17,9 @@ December 2018. The source here assembles with
 
 `██████████████████████████████`
 
-**RAM named: 44.94%** (271 named in `include/ram.inc`, 332 addresses still raw)
+**RAM named: 99.81%** (526 named in `include/ram.inc`, 1 addresses still raw)
 
-`█████████████░░░░░░░░░░░░░░░░░`
+`██████████████████████████████`
 
 | Bank | Disassembled | Named labels | Named |
 |------|-------------:|-------------:|-------|

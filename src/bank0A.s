@@ -84,37 +84,37 @@ PowersOfTenHi:
 ; Recomputes the residential, commercial and industrial demand values ($05F3-$05F5)
 UpdateDemand:
         lda     res_pop
-        sta     $06AA
+        sta     res_pop_div8
         lda     res_pop+1
         lsr     a
-        ror     $06AA
+        ror     res_pop_div8
         lsr     a
-        ror     $06AA
+        ror     res_pop_div8
         lsr     a
-        ror     $06AA
-        sta     $06AB
-        lda     $0672
-        sta     $06B2
-        lda     $0673
-        sta     $06B3
+        ror     res_pop_div8
+        sta     res_pop_div8+1
+        lda     pop_units
+        sta     prev_pop_units
+        lda     pop_units+1
+        sta     prev_pop_units+1
         lda     ind_pop
         clc
         adc     com_pop
-        sta     $06AC
+        sta     com_ind_pop
         sta     sim_tmp+1
         lda     ind_pop+1
         adc     com_pop+1
-        sta     $06AD
+        sta     com_ind_pop+1
         sta     sim_tmp+2
-        lda     $06AA
+        lda     res_pop_div8
         sta     sim_tmp+4
         clc
         adc     sim_tmp+1
-        sta     $0672
-        lda     $06AB
+        sta     pop_units
+        lda     res_pop_div8+1
         sta     sim_tmp+5
         adc     sim_tmp+2
-        sta     $0673
+        sta     pop_units+1
         lda     #$00
         sta     sim_tmp+3
         sta     sim_tmp
@@ -137,13 +137,13 @@ UpdateDemand:
 @adjust_res:
         ldx     #$00
         jsr     AdjustDemand
-        lda     $06AA
+        lda     res_pop_div8
         sta     sim_tmp+1
-        lda     $06AB
+        lda     res_pop_div8+1
         sta     sim_tmp+2
-        lda     $06AC
+        lda     com_ind_pop
         sta     sim_tmp+4
-        lda     $06AD
+        lda     com_ind_pop+1
         sta     sim_tmp+5
         lda     #$00
         sta     sim_tmp+3
@@ -196,9 +196,9 @@ UpdateDemand:
         sta     sim_tmp
         pla
         sta     sim_tmp+1
-        lda     $0672
+        lda     pop_units
         sta     sim_tmp+2
-        lda     $0673
+        lda     pop_units+1
         sta     sim_tmp+3
         lda     sim_tmp+3
         pha
@@ -240,7 +240,7 @@ AdjustDemand:
         lda     res_demand,x
         bmi     @apply_change
         lda     #$00
-        ldy     $06AE,x
+        ldy     stadium_wanted,x
         bne     @store_demand
 @apply_change:
         lda     sim_tmp
@@ -318,7 +318,7 @@ AdjustDemand:
         pla
         pla
 @store_scaled:
-        sta     $0502,x
+        sta     demand_meter_values,x
         rts
 
 ; Signed demand change, indexed by tax rate + difficulty (0-20)
@@ -381,19 +381,19 @@ SpreadPower:
         lda     sim_tmp
         sta     shared_tmp_a
         lda     sim_tmp+1
-        sta     $06CD
+        sta     shared_tmp_a+1
         lda     #$00
         sta     shared_tmp_b
-        sta     $06CF
+        sta     shared_tmp_b+1
 @pop_tile:
-        lda     $06C5
-        ora     $06C6
+        lda     power_stack_count
+        ora     power_stack_count+1
         bne     @list_not_empty
         rts
 
 @list_not_empty:
-        ldy     $06C5
-        lda     $06C6
+        ldy     power_stack_count
+        lda     power_stack_count+1
         beq     @low_half
         ldx     $83ED,y
         lda     $86ED,y
@@ -406,22 +406,22 @@ SpreadPower:
         stx     map_x
         sta     map_y
         dey
-        sty     $06C5
+        sty     power_stack_count
         cpy     #$FF
         bne     @no_borrow
-        dec     $06C6
+        dec     power_stack_count+1
 @no_borrow:
         lda     #$04
         sta     menu_cursor_timer
 @walk_step:
         inc     shared_tmp_b
         bne     @check_capacity
-        inc     $06CF
+        inc     shared_tmp_b+1
 @check_capacity:
         lda     shared_tmp_b
         cmp     shared_tmp_a
-        lda     $06CF
-        sbc     $06CD
+        lda     shared_tmp_b+1
+        sbc     shared_tmp_a+1
         bcs     @capacity_used
         ldx     menu_cursor_timer
         jsr     StepCursorDir
@@ -494,17 +494,17 @@ StepCursorDir:
 ; Adds the cursor position to the list of tiles still to visit
 PushPowerTile:
         jsr     WramWriteEnable
-        ldy     $06C5
-        ldx     $06C6
+        ldy     power_stack_count
+        ldx     power_stack_count+1
         iny
         bne     @no_carry
         inx
 @no_carry:
         cpx     #$02
         beq     @done
-        sty     $06C5
-        stx     $06C6
-        ldy     $06C5
+        sty     power_stack_count
+        stx     power_stack_count+1
+        ldy     power_stack_count
         cpx     #$00
         beq     @low_half
         lda     map_x
@@ -523,10 +523,10 @@ PushPowerTile:
 ; Sets the cursor tile's bit in the power bitmap
 MarkPowered:
         lda     map_y
-        sta     $05A2
+        sta     mul_b_shadow
         sta     MMC5_MUL_B
         lda     #$4C
-        sta     $05A3
+        sta     mul_a_shadow
         sta     MMC5_MUL_A
         lda     MMC5_MUL_A
         clc
@@ -583,10 +583,10 @@ InitNewGame:
         lda     #$FF
         sta     slot_due_year
         sta     slot_due_year+1
-        sta     $0612
-        sta     $0613
-        sta     $0614
-        sta     $0615
+        sta     followup15_year
+        sta     followup15_year+1
+        sta     followup0c_year
+        sta     followup0c_year+1
         ldx     start_type
         bne     @not_saved_city
         farcall LoadCity, $00, $F3
@@ -624,7 +624,7 @@ InitNewGame:
         sta     sim_year
         clc
         adc     ScenarioLength,y
-        sta     $05A0
+        sta     scenario_end_year
         lda     ScenarioValue,y
         sta     scenario_timer
         lda     ScenarioCityClass,y
@@ -636,7 +636,7 @@ InitNewGame:
         ldx     #$00
 @copy_notice_mask:
         lda     ScenarioNoticeMask,y
-        sta     $060C,x
+        sta     milestones_done,x
         iny
         inx
         cpx     #$04
@@ -783,7 +783,7 @@ ShiftHistory10:
         cpx     #$09
         bne     @scroll_loop
         lda     sim_tmp
-        sta     $06C7
+        sta     graph10_peak
         lda     res_pop
         sta     sim_tmp
         lda     res_pop+1
@@ -837,11 +837,11 @@ ShiftHistory10:
         lda     #$FF
 @funds_no_clip:
         sta     $881E
-        lda     $0137
+        lda     cash_flow+2
         bne     @cashflow_clip
-        lda     $0136
+        lda     cash_flow+1
         sta     sim_tmp
-        lda     $0135
+        lda     cash_flow
         lsr     sim_tmp
         ror     a
         lsr     sim_tmp
@@ -863,7 +863,7 @@ ShiftHistory10:
         jsr     WramWriteDisable
         ldx     #$00
         lda     res_pop+1
-        cmp     $067F
+        cmp     tile19_count
         bcc     @below_a
         bne     @above_a
         beq     @store_a
@@ -873,10 +873,10 @@ ShiftHistory10:
 @above_a:
         ldx     #$01
 @store_a:
-        stx     $06A8
+        stx     tile19_need
         ldx     #$00
         lda     res_pop+1
-        cmp     $0681
+        cmp     tile1a_count
         bcc     @below_b
         bne     @above_b
         beq     @store_b
@@ -886,7 +886,7 @@ ShiftHistory10:
 @above_b:
         ldx     #$01
 @store_b:
-        stx     $06A9
+        stx     tile1a_need
         rts
 
 ; Once a decade: scrolls the long graph series
@@ -924,7 +924,7 @@ ShiftHistory100:
         cpx     #$09
         bne     @scroll_loop
         lda     sim_tmp
-        sta     $06C8
+        sta     graph100_peak
         lda     $87F6
         sta     $8832
         lda     $8800
@@ -942,11 +942,11 @@ ShiftHistory100:
 ; Collects taxes and pays for roads, rails, police and fire
 YearlyBudget:
         lda     #$00
-        sta     $0135
+        sta     cash_flow
         lda     tax_rate_total
         sta     shared_tmp_a
         lda     tax_rate_total+1
-        sta     $06CD
+        sta     shared_tmp_a+1
         lda     #$00
         sta     tax_rate_total
         sta     tax_rate_total+1
@@ -979,9 +979,9 @@ YearlyBudget:
         jsr     Multiply16x16
         pla
         pla
-        sta     $063D
+        sta     road_request
         pla
-        sta     $063E
+        sta     road_request+1
         pla
         lda     police_count
         pha
@@ -989,30 +989,30 @@ YearlyBudget:
         pha
         jsr     Multiply8x8
         pla
-        sta     $0650
+        sta     police_request
         pla
-        sta     $0651
+        sta     police_request+1
         lda     fire_station_count
         pha
         lda     #$64
         pha
         jsr     Multiply8x8
         pla
-        sta     $0652
+        sta     fire_request
         pla
-        sta     $0653
-        lda     $0681
+        sta     fire_request+1
+        lda     tile1a_count
         pha
         lda     #$32
         pha
         jsr     Multiply8x8
         pla
-        sta     $0654
+        sta     budget_row4_request
         pla
-        sta     $0655
-        lda     $0673
+        sta     budget_row4_request+1
+        lda     pop_units+1
         pha
-        lda     $0672
+        lda     pop_units
         pha
         lda     avg_land_value+1
         pha
@@ -1049,7 +1049,7 @@ YearlyBudget:
         pha
         jsr     Multiply16x8
         pla
-        lda     $06CD
+        lda     shared_tmp_a+1
         pha
         lda     shared_tmp_a
         pha
@@ -1061,8 +1061,8 @@ YearlyBudget:
         sta     budget_income+1
         pla
         sta     budget_income+2
-        lda     $0672
-        ora     $0673
+        lda     pop_units
+        ora     pop_units+1
         bne     @have_population
         lda     #$0F
         sta     police_funding
@@ -1088,40 +1088,40 @@ YearlyBudget:
 @income_no_carry:
         lda     funds
         sec
-        sbc     $063F
+        sbc     road_payment
         sta     funds
         lda     funds+1
-        sbc     $0640
+        sbc     road_payment+1
         sta     funds+1
         bcs     @roads_paid
         dec     funds+2
 @roads_paid:
         lda     funds
         sec
-        sbc     $0643
+        sbc     fire_payment
         sta     funds
         lda     funds+1
-        sbc     $0644
+        sbc     fire_payment+1
         sta     funds+1
         bcs     @fire_paid
         dec     funds+2
 @fire_paid:
         lda     funds
         sec
-        sbc     $0641
+        sbc     police_payment
         sta     funds
         lda     funds+1
-        sbc     $0642
+        sbc     police_payment+1
         sta     funds+1
         bcs     @police_paid
         dec     funds+2
 @police_paid:
         lda     funds
         sec
-        sbc     $0645
+        sbc     budget_row4_paid
         sta     funds
         lda     funds+1
-        sbc     $0646
+        sbc     budget_row4_paid+1
         sta     funds+1
         bcs     @cost_0645_paid
         dec     funds+2
@@ -1146,27 +1146,27 @@ YearlyBudget:
 @loan_done:
         lda     budget_income
         sec
-        sbc     $063D
+        sbc     road_request
         sta     sim_tmp
         lda     budget_income+1
-        sbc     $063E
+        sbc     road_request+1
         sta     sim_tmp+1
         lda     sim_tmp
         sec
-        sbc     $0652
+        sbc     fire_request
         sta     sim_tmp
         lda     sim_tmp+1
-        sbc     $0653
+        sbc     fire_request+1
         sta     sim_tmp+1
         lda     sim_tmp
         sec
-        sbc     $0650
-        sta     $0135
+        sbc     police_request
+        sta     cash_flow
         lda     sim_tmp+1
-        sbc     $0651
-        sta     $0136
-        lda     $063D
-        ora     $063E
+        sbc     police_request+1
+        sta     cash_flow+1
+        lda     road_request
+        ora     road_request+1
         bne     @road_cost_nonzero
         lda     #$20
         bne     @store_road_funding
@@ -1174,13 +1174,13 @@ YearlyBudget:
         lda     #$00
         sta     sim_tmp
         sta     sim_tmp+3
-        lda     $063F
+        lda     road_payment
         sta     sim_tmp+1
-        lda     $0640
+        lda     road_payment+1
         sta     sim_tmp+2
-        lda     $063D
+        lda     road_request
         sta     sim_tmp+4
-        lda     $063E
+        lda     road_request+1
         sta     sim_tmp+5
         jsr     Divide16
         lda     sim_tmp+1
@@ -1197,8 +1197,8 @@ YearlyBudget:
         txa
 @store_road_funding:
         sta     road_funding
-        lda     $0650
-        ora     $0651
+        lda     police_request
+        ora     police_request+1
         bne     @police_cost_nonzero
         lda     #$0F
         bne     @store_police_funding
@@ -1206,13 +1206,13 @@ YearlyBudget:
         lda     #$00
         sta     sim_tmp
         sta     sim_tmp+3
-        lda     $0641
+        lda     police_payment
         sta     sim_tmp+1
-        lda     $0642
+        lda     police_payment+1
         sta     sim_tmp+2
-        lda     $0650
+        lda     police_request
         sta     sim_tmp+4
-        lda     $0651
+        lda     police_request+1
         sta     sim_tmp+5
         jsr     Divide16
         lda     sim_tmp
@@ -1228,8 +1228,8 @@ YearlyBudget:
         pla
 @store_police_funding:
         sta     police_funding
-        lda     $0652
-        ora     $0653
+        lda     fire_request
+        ora     fire_request+1
         bne     @fire_cost_nonzero
         lda     #$0F
         bne     @store_fire_funding
@@ -1237,13 +1237,13 @@ YearlyBudget:
         lda     #$00
         sta     sim_tmp
         sta     sim_tmp+3
-        lda     $0643
+        lda     fire_payment
         sta     sim_tmp+1
-        lda     $0644
+        lda     fire_payment+1
         sta     sim_tmp+2
-        lda     $0652
+        lda     fire_request
         sta     sim_tmp+4
-        lda     $0653
+        lda     fire_request+1
         sta     sim_tmp+5
         jsr     Divide16
         lda     sim_tmp
@@ -1271,8 +1271,8 @@ DifficultyCostHi:
         .byte   $01,$01,$00
 ; Yearly evaluation: assessed value, population, problems, score and poll
 EvaluateCity:
-        lda     $0672
-        ora     $0673
+        lda     pop_units
+        ora     pop_units+1
         beq     @no_population
         jsr     AssessCityValue
         jsr     UpdatePopulationClass
@@ -1288,20 +1288,20 @@ EvaluateCity:
 
 ClearEvaluation:
         lda     #$00
-        sta     $065B
-        sta     $065C
+        sta     poll_yes
+        sta     poll_no
         sta     population
         sta     population+1
         sta     population+2
-        sta     $0660
-        sta     $0661
-        sta     $0662
-        sta     $06B6
-        sta     $06B7
-        sta     $06B8
-        sta     $0663
-        sta     $0666
-        sta     $0667
+        sta     population_change
+        sta     population_change+1
+        sta     population_change+2
+        sta     prev_population
+        sta     prev_population+1
+        sta     prev_population+2
+        sta     assessed_value
+        sta     score_change
+        sta     score_change+1
         lda     #$F4
         sta     city_score
         lda     #$01
@@ -1346,7 +1346,7 @@ AssessCityValue:
         pha
         lda     police_count
         clc
-        adc     $067D
+        adc     problem6_count
         pha
         jsr     Multiply16x8
         pla
@@ -1363,7 +1363,7 @@ AssessCityValue:
         pha
         lda     #$01
         pha
-        lda     $067F
+        lda     tile19_count
         pha
         jsr     Multiply16x8
         pla
@@ -1454,33 +1454,33 @@ AssessCityValue:
         pla
         clc
         adc     sim_tmp
-        sta     $0663
+        sta     assessed_value
         pla
         adc     sim_tmp+1
-        sta     $0664
+        sta     assessed_value+1
         pla
         adc     sim_tmp+2
-        sta     $0665
+        sta     assessed_value+2
         rts
 
 ; Population change and city class ($05FF)
 UpdatePopulationClass:
         lda     population
         sec
-        sbc     $06B6
-        sta     $0660
+        sbc     prev_population
+        sta     population_change
         lda     population+1
-        sbc     $06B7
-        sta     $0661
+        sbc     prev_population+1
+        sta     population_change+1
         lda     population+2
-        sbc     $06B8
-        sta     $0662
+        sbc     prev_population+2
+        sta     population_change+2
         lda     population
-        sta     $06B6
+        sta     prev_population
         lda     population+1
-        sta     $06B7
+        sta     prev_population+1
         lda     population+2
-        sta     $06B8
+        sta     prev_population+2
         ldy     #$05
 @find_class:
         lda     population
@@ -1509,7 +1509,7 @@ SurveyProblems:
         sta     shared_tmp_b
         lda     avg_crime+1
         and     #$7F
-        sta     $06CF
+        sta     shared_tmp_b+1
         lda     avg_pollution
         sta     menu_cursor_timer
         lda     avg_pollution+1
@@ -1533,9 +1533,9 @@ SurveyProblems:
         pha
         jsr     Multiply8x8
         pla
-        sta     $06D4
+        sta     scenario_columns
         pla
-        sta     $06D5
+        sta     practice_page
         farcall_xy MeasureTraffic, $00, $FB
         lda     traffic_level
         sta     text_ptr
@@ -1547,12 +1547,12 @@ SurveyProblems:
         sta     text_row
         lda     #$00
         sta     text_col
-        sta     $06DB
+        sta     problem6_hi
         jsr     CastProblemVotes
         ldy     #$00
         tya
 @clear_picked:
-        sta     $06DC,y
+        sta     problem_picked,y
         iny
         cpy     #$07
         bne     @clear_picked
@@ -1561,17 +1561,17 @@ SurveyProblems:
         ldy     #$00
         sty     sim_tmp
 @scan_problem:
-        lda     $06DC,y
+        lda     problem_picked,y
         bne     @not_better
-        lda     $06E3,y
+        lda     problem_votes,y
         cmp     sim_tmp
         bcc     @not_better
         sta     sim_tmp
-        sta     $066E,x
+        sta     top_problem_votes,x
         tya
-        sta     $066A,x
+        sta     top_problems,x
         lda     #$01
-        sta     $06DC,y
+        sta     problem_picked,y
 @not_better:
         iny
         cpy     #$07
@@ -1579,8 +1579,8 @@ SurveyProblems:
         lda     sim_tmp
         bne     @next_rank
         lda     #$FF
-        sta     $066E,x
-        sta     $066A,x
+        sta     top_problem_votes,x
+        sta     top_problems,x
 @next_rank:
         inx
         cpx     #$04
@@ -1591,7 +1591,7 @@ CastProblemVotes:
         ldy     #$00
         tya
 @clear_votes:
-        sta     $06E3,y
+        sta     problem_votes,y
         iny
         cpy     #$07
         bne     @clear_votes
@@ -1618,10 +1618,10 @@ CastProblemVotes:
         lda     sim_tmp
         cmp     shared_tmp_b,x
         lda     sim_tmp+1
-        sbc     $06CF,x
+        sbc     shared_tmp_b+1,x
         bcs     @no_vote
         ldx     sim_tmp+2
-        inc     $06E3,x
+        inc     problem_votes,x
         inc     sim_tmp+3
 @no_vote:
         inc     sim_tmp+2
@@ -1680,11 +1680,11 @@ ZoneBalanceProblem:
 
 ; 5 x $067D
 Problem6Value:
-        lda     $067D
+        lda     problem6_count
         asl     a
         asl     a
         clc
-        adc     $067D
+        adc     problem6_count
         bcc     @done
         lda     #$FF
 @done:  rts
@@ -1692,9 +1692,9 @@ Problem6Value:
 ; City score 0-1000 in $0600, averaged with last year's
 UpdateCityScore:
         lda     city_score
-        sta     $0668
+        sta     prev_city_score
         lda     city_score+1
-        sta     $0669
+        sta     prev_city_score+1
         ldy     #$00
         sty     sim_tmp
         sty     sim_tmp+1
@@ -1706,7 +1706,7 @@ UpdateCityScore:
         clc
         adc     sim_tmp
         sta     sim_tmp
-        lda     $06CF,y
+        lda     shared_tmp_b+1,y
         adc     sim_tmp+1
         sta     sim_tmp+1
         iny
@@ -1740,15 +1740,15 @@ UpdateCityScore:
         lda     #$03
         sta     sim_tmp+1
 @score_capped:
-        lda     $06AE
+        lda     stadium_wanted
         beq     @stadium_ok
         jsr     ScaleScore85
 @stadium_ok:
-        lda     $06AF
+        lda     airport_wanted
         beq     @airport_ok
         jsr     ScaleScore85
 @airport_ok:
-        lda     $06B0
+        lda     seaport_wanted
         beq     @seaport_ok
         jsr     ScaleScore85
 @seaport_ok:
@@ -1798,24 +1798,24 @@ UpdateCityScore:
         ora     population+1
         ora     population+2
         beq     @no_growth_scale
-        lda     $0660
-        ora     $0661
-        ora     $0662
+        lda     population_change
+        ora     population_change+1
+        ora     population_change+2
         beq     @no_growth_scale
         lda     population
-        cmp     $0660
+        cmp     population_change
         bne     @scale_by_growth
         lda     population+1
-        cmp     $0661
+        cmp     population_change+1
         bne     @scale_by_growth
         lda     population+2
-        cmp     $0662
+        cmp     population_change+2
         bne     @scale_by_growth
 @no_growth_scale:
         jmp     @clamp
 
 @scale_by_growth:
-        lda     $0662
+        lda     population_change+2
         bmi     @shrinking
         lda     sim_tmp+1
         pha
@@ -1823,11 +1823,11 @@ UpdateCityScore:
         pha
         lda     #$00
         sta     sim_tmp+3
-        lda     $0660
+        lda     population_change
         sta     sim_tmp
-        lda     $0661
+        lda     population_change+1
         sta     sim_tmp+1
-        lda     $0662
+        lda     population_change+2
         sta     sim_tmp+2
         lda     population+1
         sta     sim_tmp+4
@@ -1857,13 +1857,13 @@ UpdateCityScore:
         sta     sim_tmp+3
         lda     #$00
         sec
-        sbc     $0660
+        sbc     population_change
         sta     sim_tmp
         lda     #$00
-        sbc     $0661
+        sbc     population_change+1
         sta     sim_tmp+1
         lda     #$00
-        sbc     $0662
+        sbc     population_change+2
         sta     sim_tmp+2
         lda     population+1
         sta     sim_tmp+4
@@ -1916,11 +1916,11 @@ UpdateCityScore:
         ror     city_score
         lda     city_score
         sec
-        sbc     $0668
-        sta     $0666
+        sbc     prev_city_score
+        sta     score_change
         lda     city_score+1
-        sbc     $0669
-        sta     $0667
+        sbc     prev_city_score+1
+        sta     score_change+1
         rts
 
 ; tmp = tmp x $D9 / 256 (about 85%)
@@ -1960,8 +1960,8 @@ ScaleScoreByFunding:
 ; 100 random votes against the score: yes in $065B, no in $065C
 PollApproval:
         lda     #$00
-        sta     $065B
-        sta     $065C
+        sta     poll_yes
+        sta     poll_no
         ldy     #$64
 @vote_loop:
         lda     #$03
@@ -1981,10 +1981,10 @@ PollApproval:
         lda     sim_tmp+1
         sbc     city_score+1
         bcs     @vote_no
-        inc     $065B
+        inc     poll_yes
         bne     @next_vote
 @vote_no:
-        inc     $065C
+        inc     poll_no
 @next_vote:
         dey
         bne     @vote_loop
@@ -1998,11 +1998,11 @@ CheckMessages:
         lda     banner_request
         bne     @done
         lda     banner_number
-        sta     $D9
+        sta     prev_banner_number
         ldx     #$00
         ldy     #$00
 @next_byte:
-        lda     $060C,x
+        lda     milestones_done,x
         sta     sim_tmp
 @next_bit:
         lsr     sim_tmp
@@ -2200,9 +2200,9 @@ MilestoneFollowUp15:
         jsr     PresentListFull
         bne     MilestoneNotMet2
         lda     sim_year
-        cmp     $0612
+        cmp     followup15_year
         lda     sim_year+1
-        sbc     $0613
+        sbc     followup15_year+1
         bcc     MilestoneNotMet2
         bcs     MilestoneReached
 ; check 23: present slot free and sim_year >= $0614 (banner $0C's year + 10, set in bank $03)
@@ -2210,9 +2210,9 @@ MilestoneFollowUp0C:
         jsr     PresentListFull
         bne     MilestoneNotMet2
         lda     sim_year
-        cmp     $0614
+        cmp     followup0c_year
         lda     sim_year+1
-        sbc     $0615
+        sbc     followup0c_year+1
         bcc     MilestoneNotMet2
         bcs     MilestoneReached
 ; check 24: present slot free and population >= 70,000
@@ -2227,7 +2227,7 @@ MilestonePop70k:
 MilestoneTileB2Count:
         jsr     PresentListFull
         bne     MilestoneNotMet2
-        lda     $0698
+        lda     tile_b2_count
         cmp     #$C8
         bcc     MilestoneNotMet2
         bcs     MilestoneReached
@@ -2254,15 +2254,15 @@ MilestoneReached:
         tya
         and     #$07
         tay
-        lda     $060C,x
+        lda     milestones_done,x
         ora     BitTable,y
-        sta     $060C,x
+        sta     milestones_done,x
         bne     RequestBannerIfNew
 QueueMessage:
         sty     banner_number
 ; shared tail of MilestoneReached/QueueMessage: sets banner_request unless Y = $D9, then returns from CheckMessages
 RequestBannerIfNew:
-        cpy     $D9
+        cpy     prev_banner_number
         beq     @same_banner
         lda     #$01
         sta     banner_request
@@ -2276,7 +2276,7 @@ RequestBannerIfNew:
 ; Z clear if present slot 2 (slot 3 when $060C bit 2 is set) is taken; milestone checks then give no present
 PresentListFull:
         ldx     #$02
-        lda     $060C
+        lda     milestones_done
         and     #$04
         beq     @check_slot
         ldx     #$03
@@ -2370,7 +2370,7 @@ CheckScenarioEnd:
         lda     start_type
         cmp     #$02
         bne     @no_end
-        lda     $05A0
+        lda     scenario_end_year
         cmp     sim_year
         bne     @no_end
         ldx     scenario
@@ -2433,7 +2433,7 @@ CheckScenarioEnd:
         sta     scenario_result
         lda     #$0B
         sta     front_end_state
-        dec     $0583
+        dec     game_phase
         rts
 
 ; Start type 3: messages in January 1900 and 1901
@@ -2511,9 +2511,9 @@ RunAdvisorCheck:
         sta     sim_tmp+2
         lda     AdvisorCheckTable+1,y
         sta     sim_tmp+3
-        lda     $0675
+        lda     rci_zone_total
         sta     sim_tmp
-        lda     $0676
+        lda     rci_zone_total+1
         sta     sim_tmp+1
         jmp     (sim_tmp+2)
 
@@ -2573,15 +2573,15 @@ AdvisorFewIndZones:
 
 ; advisor check 3: zone total >= 10 and road_count < zone total
 AdvisorFewRoads:
-        lda     $0675
+        lda     rci_zone_total
         cmp     #$0A
-        lda     $0676
+        lda     rci_zone_total+1
         sbc     #$00
         bcc     AdvisorNoRequest
         lda     road_count
-        cmp     $0675
+        cmp     rci_zone_total
         lda     road_count+1
-        sbc     $0676
+        sbc     rci_zone_total+1
         bcs     AdvisorNoRequest
         jmp     AdvisorRequest
 
@@ -2591,23 +2591,23 @@ AdvisorNoRequest:
 
 ; advisor check 4: zone total >= 50 and rail_count < zone total
 AdvisorFewRails:
-        lda     $0675
+        lda     rci_zone_total
         cmp     #$32
-        lda     $0676
+        lda     rci_zone_total+1
         sbc     #$00
         bcc     AdvisorNoRequest
         lda     rail_count
-        cmp     $0675
+        cmp     rci_zone_total
         lda     rail_count+1
-        sbc     $0676
+        sbc     rci_zone_total+1
         bcs     AdvisorNoRequest
         jmp     AdvisorRequest
 
 ; advisor check 5: zone total >= 10 and $06CC (shared_tmp_a) = 0
 AdvisorCheck5:
-        lda     $0676
+        lda     rci_zone_total+1
         bne     @enough_zones
-        lda     $0675
+        lda     rci_zone_total
         cmp     #$0A
         bcc     AdvisorNoRequest
 @enough_zones:
@@ -2618,7 +2618,7 @@ AdvisorCheck5:
 ; advisor check 6: res_pop >= 500 and no stadium; sets $06AE
 AdvisorNeedStadium:
         lda     #$00
-        sta     $06AE
+        sta     stadium_wanted
         lda     res_pop
         cmp     #$F4
         lda     res_pop+1
@@ -2626,14 +2626,14 @@ AdvisorNeedStadium:
         bcc     AdvisorNoRequest
         lda     stadium_count
         bne     AdvisorNoRequest
-        inc     $06AE
+        inc     stadium_wanted
         lda     sim_tmp+4
         jmp     QueueAdvisorMessage
 
 ; advisor check 7: ind_pop >= 100 and no seaport; sets $06B0
 AdvisorNeedSeaport:
         lda     #$00
-        sta     $06B0
+        sta     seaport_wanted
         lda     ind_pop
         cmp     #$64
         lda     ind_pop+1
@@ -2641,14 +2641,14 @@ AdvisorNeedSeaport:
         bcc     AdvisorNoRequest
         lda     seaport_count
         bne     AdvisorNoRequest
-        inc     $06B0
+        inc     seaport_wanted
         lda     sim_tmp+4
         jmp     QueueAdvisorMessage
 
 ; advisor check 8: com_pop >= 150 and no airport; sets $06AF
 AdvisorNeedAirport:
         lda     #$00
-        sta     $06AF
+        sta     airport_wanted
         lda     com_pop
         cmp     #$96
         lda     com_pop+1
@@ -2656,15 +2656,15 @@ AdvisorNeedAirport:
         bcc     AdvisorNoRequest
         lda     airport_count
         bne     AdvisorNoRequest2
-        inc     $06AF
+        inc     airport_wanted
         lda     sim_tmp+4
         jmp     QueueAdvisorMessage
 
 ; advisor check 9: $0672 >= 60 and no fire station
 AdvisorNeedFireDept:
-        lda     $0672
+        lda     pop_units
         cmp     #$3C
-        lda     $0673
+        lda     pop_units+1
         sbc     #$00
         bcc     AdvisorNoRequest2
         lda     fire_station_count
@@ -2673,9 +2673,9 @@ AdvisorNeedFireDept:
 
 ; advisor check 10: $0672 >= 60 and no police station
 AdvisorNeedPolice:
-        lda     $0672
+        lda     pop_units
         cmp     #$3C
-        lda     $0673
+        lda     pop_units+1
         sbc     #$00
         bcc     AdvisorNoRequest2
         lda     police_count
@@ -2710,9 +2710,9 @@ AdvisorLowFireFunding:
         lda     fire_funding
         cmp     #$0B
         bcs     AdvisorNoRequest2
-        lda     $0672
+        lda     pop_units
         cmp     #$14
-        lda     $0673
+        lda     pop_units+1
         sbc     #$00
         bcc     AdvisorNoRequest2
         jmp     AdvisorRequest
@@ -2722,9 +2722,9 @@ AdvisorLowPoliceFunding:
         lda     police_funding
         cmp     #$0B
         bcs     AdvisorNoRequest2
-        lda     $0672
+        lda     pop_units
         cmp     #$14
-        lda     $0673
+        lda     pop_units+1
         sbc     #$00
         bcc     AdvisorNoRequest2
         jmp     AdvisorRequest
@@ -2915,10 +2915,10 @@ Sfx9800Sq2Notes:
 Sfx9840:
         jsr     SfxDone
         sty     sfx_current
-        lda     $FD
+        lda     unused_sfx_timer
         bne     @have_timer
         lda     #$14
-        sta     $FD
+        sta     unused_sfx_timer
 @have_timer:
         lda     #$C6
         sta     SQ2_VOL
@@ -2926,7 +2926,7 @@ Sfx9840:
         sta     SQ2_SWEEP
 ; Never reached (see Sfx9840)
 Sfx9857:
-        lda     $FD
+        lda     unused_sfx_timer
         asl     a
         asl     a
         asl     a
@@ -2937,8 +2937,8 @@ Sfx9857:
         sta     SQ2_LO
         lda     #$08
         sta     SQ2_HI
-        dec     $FD
-        dec     $FD
+        dec     unused_sfx_timer
+        dec     unused_sfx_timer
         bne     @still_playing
         lda     #$00
         sta     sfx_current

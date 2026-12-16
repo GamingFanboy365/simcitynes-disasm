@@ -50,11 +50,11 @@ Bank07Start:
 SetNameTextPtr:
         ldx     name_strings
         dex
-        stx     $051A
+        stx     name_chars_left
         lda     #$B5
-        sta     $DA
+        sta     name_text_ptr
         lda     #$05
-        sta     $DB
+        sta     name_text_ptr+1
         rts
 
 ; From the scroll position ($3D,$3E) works out the nametable address (tmp0) of a 10-tile row near the bottom of the view; tmp2 = tiles before the wrap, tmp2+1 = tiles after it
@@ -125,13 +125,13 @@ QueueNameRow:
         sta     ppu_queue,x
         inx
 @next_tile:
-        lda     $051A
+        lda     name_chars_left
         bne     @take_char
         lda     #$20
         bne     @store_tile
 @take_char:
-        lda     ($DA),y
-        dec     $051A
+        lda     (name_text_ptr),y
+        dec     name_chars_left
         iny
 @store_tile:
         sta     ppu_queue,x
@@ -178,7 +178,7 @@ UpdateToolStates:
         clc
         bcc     @shift_bit
 @affordable:
-        cpx     $B1
+        cpx     toolbar_selected
         bne     @not_selected
         sec
         bcs     @shift_bit
@@ -812,7 +812,7 @@ TitleScreen:
         lda     menu_state
         cmp     #$02
         beq     @frame_loop
-        inc     $0118
+        inc     menu_tmp
         dec     bankswitch_lock
         lda     #$FF
         sta     main_thread_busy
@@ -820,15 +820,15 @@ TitleScreen:
         jsr     HideAllSprites
         lda     #$08
         sta     MMC5_NT_MAPPING
-        sta     $0100
+        sta     nt_mapping_copy
         ldx     #$79
         ldy     #$86
         jsr     UnpackToVram
         jsr     WaitForNmi
         jsr     ResetScroll
         ldx     #$00
-        stx     $012D
-        stx     $0118
+        stx     fixed_screen
+        stx     menu_tmp
         stx     menu_state
         stx     start_type
         inx
@@ -844,7 +844,7 @@ TitleScreen:
         jsr     LoadPalette
         lda     #$00
         sta     MMC5_NT_MAPPING
-        sta     $0100
+        sta     nt_mapping_copy
         lda     #$03
         sta     MMC5_CHR_BANK3
         sta     chr_bank_copy+3
@@ -907,7 +907,7 @@ TitleDrawStartMenu:
         jsr     HideAllSprites
         lda     #$08
         sta     MMC5_NT_MAPPING
-        sta     $0100
+        sta     nt_mapping_copy
         lda     #$03
         sta     MMC5_CHR_BANK3
         sta     chr_bank_copy+3
@@ -936,8 +936,8 @@ TitleDrawStartMenu:
         jsr     LoadPalette
         lda     #$00
         sta     MMC5_NT_MAPPING
-        sta     $0100
-        lda     $07F6
+        sta     nt_mapping_copy
+        lda     current_song
         cmp     #$01
         beq     @skip_music
         cmp     #$02
@@ -1151,7 +1151,7 @@ StartMenuCursorY:
 ; Sets $011A to 0, or to 7 after drawing the payments left when a loan is already out ($062F bit 6)
 LoanScreenInit:
         lda     #$80
-        sta     $011F
+        sta     menu_counters
         lda     #$00
         bit     loan_flags
         bvc     @set_state
@@ -1160,7 +1160,7 @@ LoanScreenInit:
         jsr     DrawLoanPaymentsLeft
         lda     #$07
 @set_state:
-        sta     $011A
+        sta     menu_substate
         lda     #$80
         sta     main_thread_busy
         rts
@@ -1168,7 +1168,7 @@ LoanScreenInit:
 ; Runs one loan-screen step; when $011A bit 7 is set, asks bank $09 for screen 2 and fades out
 LoanScreenStep:
         jsr     RunLoanState
-        bit     $011A
+        bit     menu_substate
         bpl     @stay
         lda     #$40
         sta     menu_flags
@@ -1182,7 +1182,7 @@ LoanScreenStep:
 
 ; Jumps through the 9 loan-screen handlers by $011A
 RunLoanState:
-        lda     $011A
+        lda     menu_substate
         jsr     JumpTableBigEndian
         .byte   $8A,$4D,$8A,$4D,$8A,$56,$8A,$D9
         .byte   $8B,$17,$8B,$F7,$8B,$FF,$8C,$17
@@ -1190,14 +1190,14 @@ RunLoanState:
 ; Loan states 0-1: sets the choice $011C to 0 and moves on
 LoanClearChoice:
         lda     #$00
-        sta     $011C
-        inc     $011A
+        sta     screen_item
+        inc     menu_substate
         rts
 
 ; Loan state 2: draws the choice cursor; Left/Right toggle $011C, B picks no; A on yes sets $0632 to 21 and $058F/$0590 to 500
 LoanAskYesNo:
         lda     #$A0
-        ldy     $011C
+        ldy     screen_item
         beq     @have_cursor_x
         lda     #$D0
 @have_cursor_x:
@@ -1211,31 +1211,31 @@ LoanAskYesNo:
         bmi     @pressed_a
         bvc     @not_b
         lda     #$01
-        sta     $011C
+        sta     screen_item
         bne     @decline
 @not_b: lda     pad1_pressed
         and     #$03
         beq     @done
-        lda     $011C
+        lda     screen_item
         eor     #$01
-        sta     $011C
+        sta     screen_item
         jmp     @done
 
 @pressed_a:
-        lda     $011C
+        lda     screen_item
         bne     @decline
         lda     #$15
         sta     loan_payments_left
         lda     #$F4
-        sta     $058F
+        sta     loan_budget_value
         lda     #$01
-        sta     $0590
-        inc     $011A
+        sta     loan_budget_value+1
+        inc     menu_substate
         rts
 
 @decline:
         lda     #$05
-        sta     $011A
+        sta     menu_substate
 @done:  rts
 
 ; Copies the sprite list at (tmp0) (Y, tile, attr, X; $FF ends) to oam_buffer, adding tmp2 to Y and tmp4 to X and ORing tmp2+1 into the attributes
@@ -1286,10 +1286,10 @@ LoanGrant:
         inc     funds+2
 @no_carry:
         lda     #$00
-        sta     $0118
+        sta     menu_tmp
         lda     #$58
         jsr     DrawLoanSprites
-        inc     $011A
+        inc     menu_substate
         lda     #$C8
         sta     tmp0
         lda     #$8D
@@ -1303,14 +1303,14 @@ LoanGrant:
 ; Loan state 4: moves the sprites along LoanAnimY and queues more text at set frames
 LoanAnimate:
         jsr     DrawLoanChoiceSprites
-        inc     $0118
-        lda     $0118
+        inc     menu_tmp
+        lda     menu_tmp
         lsr     a
         tax
         lda     LoanAnimY,x
         bmi     @anim_done
         jsr     DrawLoanSprites
-        ldx     $0118
+        ldx     menu_tmp
         cpx     #$12
         beq     @frame_12
         cpx     #$22
@@ -1365,7 +1365,7 @@ LoanAnimate:
 @anim_done:
         lda     #$3F
         jsr     DrawLoanSprites
-        inc     $011A
+        inc     menu_substate
 @done:  rts
 
 ; Draws the 8-sprite list at $8BB5 (choice 0) or $8BD6 (choice 1) by $011C
@@ -1374,7 +1374,7 @@ DrawLoanChoiceSprites:
         sta     tmp2
         sta     tmp4
         sta     tmp2+1
-        lda     $011C
+        lda     screen_item
         bne     @choice1
         lda     #$B5
         sta     tmp0
@@ -1401,20 +1401,20 @@ DrawLoanChoiceSprites:
 ; Loan state 5: starts a 64-frame wait in $011F
 LoanDeclined:
         lda     #$40
-        sta     $011F
-        inc     $011A
+        sta     menu_counters
+        inc     menu_substate
 ; Loan state 6: counts $011F down, then sets $011A to $80 to leave
 LoanWait:
         jsr     DrawLoanChoiceSprites
-        lda     $011C
+        lda     screen_item
         bne     @count_down
         lda     #$3F
         jsr     DrawLoanSprites
 @count_down:
-        dec     $011F
+        dec     menu_counters
         bne     @done
         lda     #$80
-        sta     $011A
+        sta     menu_substate
 @done:  rts
 
 ; Queues $0632 as two big digits at $26F6/$2716 and their ExRAM attributes, then moves on
@@ -1466,7 +1466,7 @@ DrawLoanPaymentsLeft:
         sta     ppu_queue,x
         inx
         stx     ppu_queue_write
-        inc     $011A
+        inc     menu_substate
         ldx     ram_queue_write
         lda     #$F6
         sta     ram_queue,x
@@ -1520,7 +1520,7 @@ DrawLoanSpritesAtRest:
 ; sets $011A to $80 so LoanScreenStep leaves the loan screen
 LoanExitState:
         lda     #$80
-        sta     $011A
+        sta     menu_substate
         rts
 
 ; Copies (tmp0) to ppu_queue and (tmp2) to ram_queue; a single 0 is data, two 0s end each list
@@ -2252,13 +2252,13 @@ BudgetScreenStep:
         sta     budget_idle+1
         jsr     CompareBudgetTotals
         bcc     @draw
-        lda     $013B
+        lda     budget_from_map
         beq     @leave
         jsr     FadeOut
         lda     #$00
         sta     menu_screen
         sta     budget_due
-        sta     $013B
+        sta     budget_from_map
         lda     #$48
         sta     cursor_y
         lda     #$28
@@ -2304,21 +2304,21 @@ StoreBudgetValues:
         lda     budget_values
         sta     tax_rate
         lda     budget_values+2
-        sta     $0643
+        sta     fire_payment
         lda     budget_values+3
-        sta     $0644
+        sta     fire_payment+1
         lda     budget_values+4
-        sta     $0641
+        sta     police_payment
         lda     budget_values+5
-        sta     $0642
+        sta     police_payment+1
         lda     budget_values+6
-        sta     $063F
+        sta     road_payment
         lda     budget_values+7
-        sta     $0640
+        sta     road_payment+1
         lda     budget_values+8
-        sta     $0645
+        sta     budget_row4_paid
         lda     budget_values+9
-        sta     $0646
+        sta     budget_row4_paid+1
         rts
 
 ; Moves $0584 with the D-pad (rows 0-9 in pairs, plus row $0A/$0B when $062F bit 7 is set); plays a sound
@@ -2519,13 +2519,13 @@ BlinkBudgetSprite:
         lda     #$00
         sta     tmp2
         sta     tmp4
-        inc     $011A
-        lda     $011A
+        inc     menu_substate
+        lda     menu_substate
         cmp     #$30
         bcc     @phase_ok
         lda     #$00
 @phase_ok:
-        sta     $011A
+        sta     menu_substate
         lsr     a
         lsr     a
         lsr     a
@@ -2632,28 +2632,28 @@ DrawValueList:
         lda     #$02
         sta     MMC5_EXRAM_MODE
         lda     #$48
-        sta     $011F
+        sta     menu_counters
         lda     #$00
-        sta     $0120
-        sta     $0121
-        sta     $0122
+        sta     menu_counters+1
+        sta     log_row_addr_index
+        sta     log_row
 @next_record:
-        ldx     $0120
+        ldx     menu_counters+1
         cpx     #$15
         bcs     @list_done
         lda     event_log,x
         beq     @list_done
-        inc     $0120
+        inc     menu_counters+1
         tax
         dex
-        lda     $0122
+        lda     log_row
         clc
         adc     #$06
         farcall DrawTextItem, $F7, $F9
         farcall DrawNextLogYear, $F7, $F9
         jsr     FlushQueuesNow
         ldx     ppu_queue_write
-        ldy     $0121
+        ldy     log_row_addr_index
         lda     ValueListRows,y
         sta     ppu_queue,x
         inx
@@ -2669,9 +2669,9 @@ DrawValueList:
         sta     ppu_queue,x
         inx
         stx     ppu_queue_write
-        sty     $0121
-        inc     $011F
-        inc     $0122
+        sty     log_row_addr_index
+        inc     menu_counters
+        inc     log_row
         bne     @next_record
 @list_done:
         inc     menu_screen
@@ -2704,7 +2704,7 @@ ClearNameBuffers:
         sty     name_strings+33
         sty     name_strings+44
         dey
-        sty     $06DE
+        sty     name_entry_index
         rts
 
 ; Puts the cursor ($BA,$BB) on the current choice ($012E,y) of the group for menu item $0113
@@ -2712,7 +2712,7 @@ SetOptionCursor:
         ldy     menu_item
         lda     OptionGroupOfItem,y
         tay
-        lda     $012E,y
+        lda     layer_options,y
         sta     tmp0
         tya
         asl     a

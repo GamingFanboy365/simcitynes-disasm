@@ -91,7 +91,7 @@ Mode14ChoosePresent:
         farcall ChoosePresentLoop, $FC, $F2
         jsr     CloseWindow
         lda     #$00
-        sta     $0526
+        sta     present_window_request
 @queues_busy:
         jmp     FinishModeStep
 
@@ -99,20 +99,20 @@ Mode14ChoosePresent:
 Mode15SwapCursorArea:
         lda     cursor_on_map
         bne     @on_map
-        lda     $054A
+        lda     saved_map_cursor_x
         beq     @done
         sta     cursor_x
-        lda     $054B
+        lda     saved_map_cursor_y
         sta     cursor_y
         inc     cursor_on_map
         bne     @done
 @on_map:lda     cursor_x
-        sta     $054A
+        sta     saved_map_cursor_x
         lda     cursor_y
-        sta     $054B
-        lda     $0548
+        sta     saved_map_cursor_y
+        lda     panel_cursor_x
         sta     cursor_x
-        lda     $0549
+        lda     panel_cursor_y
         sta     cursor_y
         lda     #$00
         sta     cursor_on_map
@@ -224,12 +224,12 @@ SwapRedrawRectAndClear:
         jsr     SwapRedrawRect
         lda     #$00
         sta     redraw_rect_next
-        sta     $5C
+        sta     tool_redraw_pending
         rts
 
 ; Queues one row (32 tiles, $71=0) or column (30 tiles) of map tiles to the nametable and the matching ExRAM bytes via ram_queue; $72/$73 give the offset from the view origin
 QueueMapStripe:
-        lda     $71
+        lda     stripe_is_column
         beq     @row
         jmp     QueueMapColumn
 
@@ -239,21 +239,21 @@ QueueMapStripe:
         sta     tile_x
         lda     view_y
         clc
-        adc     $72
+        adc     stripe_view_offset
         sta     tile_y
         jsr     FillRowTileBuffer
         lda     scroll_x
         lsr     a
-        sta     $74
+        sta     stripe_nt_col
         lda     scroll_y
         lsr     a
         clc
-        adc     $73
+        adc     stripe_screen_offset
         cmp     #$1E
         bcc     @have_row
         sbc     #$1E
 @have_row:
-        sta     $75
+        sta     stripe_row
         jsr     CalcNametableAddr
         lda     scroll_x
         lsr     a
@@ -261,20 +261,20 @@ QueueMapStripe:
         sec
         adc     #$20
         and     #$1F
-        sta     $76
+        sta     stripe_start
         ldx     ppu_queue_write
-        lda     $77
+        lda     stripe_vram_addr
         and     #$E0
         sta     ppu_queue,x
         inx
-        lda     $78
+        lda     stripe_vram_addr+1
         sta     ppu_queue,x
         inx
         lda     #$20
         sta     ppu_queue,x
         inx
         sta     tmp0
-        ldy     $76
+        ldy     stripe_start
 @copy_tiles:
         lda     tile_buffer,y
         sta     ppu_queue,x
@@ -290,11 +290,11 @@ QueueMapStripe:
         txa
         pha
         ldx     ram_queue_write
-        lda     $77
+        lda     stripe_vram_addr
         and     #$E0
         sta     ram_queue,x
         inx
-        lda     $78
+        lda     stripe_vram_addr+1
         clc
         adc     #$3C
         sta     ram_queue,x
@@ -303,7 +303,7 @@ QueueMapStripe:
         sta     ram_queue,x
         inx
         sta     tmp0
-        ldy     $76
+        ldy     stripe_start
 @copy_exram:
         lda     row_exram,y
         sta     ram_queue,x
@@ -325,7 +325,7 @@ QueueMapStripe:
 QueueMapColumn:
         lda     view_x
         clc
-        adc     $72
+        adc     stripe_view_offset
         sta     tile_x
         lda     view_y
         sec
@@ -335,14 +335,14 @@ QueueMapColumn:
         lda     scroll_x
         lsr     a
         clc
-        adc     $73
+        adc     stripe_screen_offset
         cmp     #$20
         bcc     @have_col
         sbc     #$20
 @have_col:
-        sta     $74
+        sta     stripe_nt_col
         lda     #$00
-        sta     $75
+        sta     stripe_row
         jsr     CalcNametableAddr
         lda     scroll_y
         lsr     a
@@ -353,12 +353,12 @@ QueueMapColumn:
         bcs     @have_start
         adc     #$1E
 @have_start:
-        sta     $76
+        sta     stripe_start
         ldx     ppu_queue_write
-        lda     $77
+        lda     stripe_vram_addr
         sta     ppu_queue,x
         inx
-        lda     $78
+        lda     stripe_vram_addr+1
         sta     ppu_queue,x
         inx
         lda     #$1E
@@ -366,7 +366,7 @@ QueueMapColumn:
         ora     #$80
         sta     ppu_queue,x
         inx
-        ldy     $76
+        ldy     stripe_start
 @copy_tiles:
         lda     tile_buffer,y
         sta     ppu_queue,x
@@ -382,10 +382,10 @@ QueueMapColumn:
         txa
         pha
         ldx     ram_queue_write
-        lda     $77
+        lda     stripe_vram_addr
         sta     ram_queue,x
         inx
-        lda     $78
+        lda     stripe_vram_addr+1
         clc
         adc     #$3C
         sta     ram_queue,x
@@ -395,7 +395,7 @@ QueueMapColumn:
         ora     #$80
         sta     ram_queue,x
         inx
-        ldy     $76
+        ldy     stripe_start
 @copy_exram:
         lda     row_exram,y
         sta     ram_queue,x
@@ -416,7 +416,7 @@ QueueMapColumn:
 ; Converts 32 map tiles going right from ($5A,$5B) with bank $0C $9E6E; tiles to $0700, ExRAM bytes to $0720
 FillRowTileBuffer:
         lda     #$20
-        sta     $79
+        sta     stripe_fill_count
         ldx     #$00
         sec
 @tile_loop:
@@ -431,14 +431,14 @@ FillRowTileBuffer:
         lda     tile_exram
         sta     row_exram,x
         inx
-        dec     $79
+        dec     stripe_fill_count
         bne     @tile_loop
         rts
 
 ; Same as FillRowTileBuffer but 30 tiles going down
 FillColumnTileBuffer:
         lda     #$1E
-        sta     $79
+        sta     stripe_fill_count
         ldx     #$00
 @tile_loop:
         txa
@@ -453,24 +453,24 @@ FillColumnTileBuffer:
         lda     tile_exram
         sta     row_exram,x
         inx
-        dec     $79
+        dec     stripe_fill_count
         bne     @tile_loop
         rts
 
 ; $77/$78 = $2000 + row $75 * 32 + column $74
 CalcNametableAddr:
-        lda     $75
+        lda     stripe_row
         ldx     #$20
         stx     MMC5_MUL_B
         sta     MMC5_MUL_A
         lda     MMC5_MUL_A
         ldx     MMC5_MUL_B
         clc
-        adc     $74
-        sta     $77
+        adc     stripe_nt_col
+        sta     stripe_vram_addr
         txa
         adc     #$20
-        sta     $78
+        sta     stripe_vram_addr+1
         rts
 
 ; Moves the cursor ($BA,$BB) by the d-pad: 2 px per frame held, or 8 px per auto-repeat step when over the map and $0102 is 0; then UpdateCursorOnMap and ClampCursor
@@ -530,7 +530,7 @@ MoveCursorWithPad:
 
 @move_8px:
         lda     #$00
-        sta     $054A
+        sta     saved_map_cursor_x
         lda     pad1_repeat
         and     #$03
         beq     @check_vertical_8px
@@ -778,7 +778,7 @@ RemovePlacedPresent:
         cpx     #$04
         bcs     @clear_last
         lda     building_slots,x
-        sta     $0615,x
+        sta     followup0c_year+1,x
         jmp     @shift_loop
 
 @clear_last:
@@ -896,19 +896,19 @@ ReconnectAroundTool:
 ; X = size-1: for every in-map tile around a square of that size at the cursor, re-picks its road/rail/wire piece with ReconnectLineTile
 ReconnectBorder:
         lda     BorderListLo,x
-        sta     $D0
+        sta     border_list_ptr
         lda     BorderListHi,x
-        sta     $D1
+        sta     border_list_ptr+1
         ldy     #$00
 @border_loop:
-        lda     ($D0),y
+        lda     (border_list_ptr),y
         cmp     #$80
         beq     @done
         jsr     GetBorderTilePtr
         bcs     @next_border_tile
-        sty     $D4
+        sty     border_list_index
         jsr     ReconnectLineTile
-        ldy     $D4
+        ldy     border_list_index
 @next_border_tile:
         iny
         bne     @border_loop
@@ -937,13 +937,13 @@ GetBorderTilePtr:
         iny
         clc
         adc     cursor_map_x
-        sta     $0511
+        sta     border_tile_x
         cmp     #$4C
         bcs     @off_map
-        lda     ($D0),y
+        lda     (border_list_ptr),y
         clc
         adc     cursor_map_y
-        sta     $0512
+        sta     border_tile_y
         cmp     #$4C
         bcs     @off_map
         ldx     #$4C
@@ -952,24 +952,24 @@ GetBorderTilePtr:
         lda     MMC5_MUL_A
         ldx     MMC5_MUL_B
         clc
-        adc     $0511
-        sta     $D2
+        adc     border_tile_x
+        sta     reconnect_tile_ptr
         txa
         adc     #$00
-        sta     $D3
-        lda     $D2
+        sta     reconnect_tile_ptr+1
+        lda     reconnect_tile_ptr
         clc
         adc     #$00
-        sta     $D2
-        lda     $D3
+        sta     reconnect_tile_ptr
+        lda     reconnect_tile_ptr+1
         adc     #$60
-        sta     $D3
+        sta     reconnect_tile_ptr+1
         cmp     #$60
         bcc     @off_map
         cmp     #$76
         bcc     @on_map
         bne     @off_map
-        lda     $D2
+        lda     reconnect_tile_ptr
         cmp     #$90
         bcs     @off_map
 @on_map:clc
@@ -983,7 +983,7 @@ GetBorderTilePtr:
 ReconnectLineTile:
         ldy     #$00
         sty     neighbour_mask
-        lda     ($D2),y
+        lda     (reconnect_tile_ptr),y
         cmp     #$91
         bcc     @not_line
         cmp     #$B2
@@ -1001,7 +1001,7 @@ ReconnectLineTile:
         clc
         adc     #$91
         ldy     #$00
-        sta     ($D2),y
+        sta     (reconnect_tile_ptr),y
         rts
 
 @not_road:
@@ -1014,7 +1014,7 @@ ReconnectLineTile:
         clc
         adc     #$9C
         ldy     #$00
-        sta     ($D2),y
+        sta     (reconnect_tile_ptr),y
         rts
 
 @wire:  jsr     GetWireNeighbours
@@ -1024,7 +1024,7 @@ ReconnectLineTile:
         clc
         adc     #$A7
         ldy     #$00
-        sta     ($D2),y
+        sta     (reconnect_tile_ptr),y
         rts
 
 ; Piece number (0-10) for each 4-bit neighbour mask (up, down, left, right)
@@ -1034,7 +1034,7 @@ NeighbourMaskPiece:
 ; Clears neighbour bits in $D5 that point off the map edge, using $0511/$0512
 ClipNeighbourMask:
         lda     neighbour_mask
-        ldx     $0511
+        ldx     border_tile_x
         beq     @left_edge
         cpx     #$4B
         beq     @right_edge
@@ -1047,7 +1047,7 @@ ClipNeighbourMask:
 @left_edge:
         and     #$0D
 @check_y:
-        ldx     $0512
+        ldx     border_tile_y
         bne     @not_top
         and     #$07
 @not_top:
@@ -1123,9 +1123,9 @@ GetRoadNeighbours:
 
 ; $D5 = mask of neighbours of ($D2) that join a rail (IsRailLink, or crossings $B7/$B8/$BB/$BC/$E2/$E3 in the right direction)
 GetRailNeighbours:
-        lda     $D2
+        lda     reconnect_tile_ptr
         sta     tmp6
-        lda     $D3
+        lda     reconnect_tile_ptr+1
         sta     tmp6+1
         jsr     ReadTileAbove
         jsr     IsRailLink
@@ -1142,9 +1142,9 @@ GetRailNeighbours:
         sec
 @store_up:
         rol     neighbour_mask
-        lda     $D2
+        lda     reconnect_tile_ptr
         sta     tmp6
-        lda     $D3
+        lda     reconnect_tile_ptr+1
         sta     tmp6+1
         jsr     ReadTileBelow
         jsr     IsRailLink
@@ -1161,9 +1161,9 @@ GetRailNeighbours:
         sec
 @store_down:
         rol     neighbour_mask
-        lda     $D2
+        lda     reconnect_tile_ptr
         sta     tmp6
-        lda     $D3
+        lda     reconnect_tile_ptr+1
         sta     tmp6+1
         jsr     ReadTileLeft
         jsr     IsRailLink
@@ -1180,9 +1180,9 @@ GetRailNeighbours:
         sec
 @store_left:
         rol     neighbour_mask
-        lda     $D2
+        lda     reconnect_tile_ptr
         sta     tmp6
-        lda     $D3
+        lda     reconnect_tile_ptr+1
         sta     tmp6+1
         jsr     ReadTileRight
         jsr     IsRailLink
@@ -1268,54 +1268,54 @@ GetWireNeighbours:
 ; A = tile one row above ($D2), or $FF above the top row; also moves tmp6 up a page for IsRailLink
 ReadTileAbove:
         dec     tmp6+1
-        dec     $D3
-        lda     $D3
+        dec     reconnect_tile_ptr+1
+        lda     reconnect_tile_ptr+1
         cmp     #$60
         bcc     @in_first_page
 @read_above:
         ldy     #$B4
-        lda     ($D2),y
-        inc     $D3
+        lda     (reconnect_tile_ptr),y
+        inc     reconnect_tile_ptr+1
         rts
 
 @in_first_page:
-        lda     $D2
+        lda     reconnect_tile_ptr
         cmp     #$4C
         bcs     @read_above
         lda     #$FF
-        inc     $D3
+        inc     reconnect_tile_ptr+1
         rts
 
 ; A = tile left of ($D2), or $FF at the start of the map
 ReadTileLeft:
         dec     tmp6+1
-        dec     $D3
-        lda     $D3
+        dec     reconnect_tile_ptr+1
+        lda     reconnect_tile_ptr+1
         cmp     #$60
         bcc     @in_first_page
 @read_left:
         ldy     #$FF
-        lda     ($D2),y
-        inc     $D3
+        lda     (reconnect_tile_ptr),y
+        inc     reconnect_tile_ptr+1
         rts
 
 @in_first_page:
-        lda     $D2
+        lda     reconnect_tile_ptr
         bne     @read_left
         lda     #$FF
-        inc     $D3
+        inc     reconnect_tile_ptr+1
         rts
 
 ; A = tile right of ($D2)
 ReadTileRight:
         ldy     #$01
-        lda     ($D2),y
+        lda     (reconnect_tile_ptr),y
         rts
 
 ; A = tile one row ($4C) below ($D2)
 ReadTileBelow:
         ldy     #$4C
-        lda     ($D2),y
+        lda     (reconnect_tile_ptr),y
         rts
 
 ; Carry set if A is $91-$9B
@@ -1411,7 +1411,7 @@ BulldozeAtCursor:
         cmp     #$80
         beq     @filled
         tay
-        lda     $CB
+        lda     structure_tile
         sta     (cursor_map_ptr),y
         ldy     tmp0
         iny
@@ -1423,8 +1423,8 @@ BulldozeAtCursor:
 ; Follows a part tile ($80-$8E) back to its origin; sets $CB = origin tile, $CC = size 1-4, $CE/$CF = part offset, $34/$35 = size squared
 FindStructureAtCursor:
         lda     #$00
-        sta     $CE
-        sta     $CF
+        sta     structure_part_x
+        sta     structure_part_y
         ldy     #$00
         lda     (cursor_map_ptr),y
         bpl     @have_origin
@@ -1434,9 +1434,9 @@ FindStructureAtCursor:
         sbc     #$80
         tax
         lda     PartOffsetX,x
-        sta     $CE
+        sta     structure_part_x
         lda     PartOffsetY,x
-        sta     $CF
+        sta     structure_part_y
         lda     PartOriginOffset,x
         sta     tmp0
         lda     cursor_map_ptr
@@ -1449,7 +1449,7 @@ FindStructureAtCursor:
         lda     (cursor_map_ptr),y
 @have_origin:
         ldx     #$01
-        sta     $CB
+        sta     structure_tile
         and     #$FF
         bmi     @have_size
         inx
@@ -1498,7 +1498,7 @@ ChooseClearTile:
         lda     structure_size
         cmp     #$02
         bcs     @pay
-        lda     $CB
+        lda     structure_tile
         cmp     #$B5
         beq     @refuse
         cmp     #$B6
@@ -1527,19 +1527,19 @@ ChooseClearTile:
         bcs     @refuse
 @use_tile_bd:
         ldx     #$BD
-@pay:   stx     $CB
+@pay:   stx     structure_tile
         farcall SpendFunds, $F7, $F3
         bcs     @refuse
         rts
 
 @refuse:lda     #$00
-        sta     $CD
+        sta     bulldoze_refusal
         sec
         rts
 
 @already_clear:
         lda     #$FF
-        sta     $CD
+        sta     bulldoze_refusal
         sec
         rts
 
@@ -1551,8 +1551,8 @@ QueueRedrawAroundStructure:
 ; Same for the current tool's footprint ($C0)
 QueueRedrawAroundTool:
         lda     #$00
-        sta     $CE
-        sta     $CF
+        sta     structure_part_x
+        sta     structure_part_y
         lda     tool_size
         sta     tmp0
 ; shared tail: tmp0 = size, $CE/$CF = offset; sets redraw_rect_next to that square plus one tile, clipped to the map, then SwapRedrawRect
@@ -1561,7 +1561,7 @@ QueueRedrawAroundSize:
         clc
         adc     cursor_tile_x
         sec
-        sbc     $CE
+        sbc     structure_part_x
         sbc     #$01
         tax
         bpl     @left_ok
@@ -1580,7 +1580,7 @@ QueueRedrawAroundSize:
         adc     cursor_tile_y
         sec
         sbc     #$01
-        sbc     $CF
+        sbc     structure_part_y
         tax
         bpl     @top_ok
         ldx     #$00
@@ -1594,7 +1594,7 @@ QueueRedrawAroundSize:
         sta     redraw_rect_next+4
         lda     #$FF
         sta     redraw_rect_next
-        sta     $5C
+        sta     tool_redraw_pending
         jmp     SwapRedrawRect
 
 ; $050F/$0510 = map tile under the cursor ($51+$BC, $52+$BD); $C1/$C2 = its city_map address
@@ -1850,7 +1850,7 @@ GetAnimatedBuildingTile:
 
 @tile_63:
         pha
-        lda     $0538
+        lda     stadium_animating
         bne     @tile_63_on
         pla
         clc

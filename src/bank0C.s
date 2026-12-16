@@ -53,7 +53,7 @@ MainModeStep:
         jsr     InitMapScreen
 ; Loop top of MainModeStep (FinishModeStep jumps back here): while $0583 is 2, waits for NMI, picks a mode with ChooseMode and runs its handler; returns when $0583 changes
 MainModeLoop:
-        lda     $0583
+        lda     game_phase
         cmp     #$02
         beq     @in_city_mode
         rts
@@ -96,18 +96,18 @@ FinishModeStep:
         ora     tmp0+1
         ora     top_panel_request
         ora     left_panel_request
-        ora     $3B
+        ora     spare_request
         ora     toolbar_recolor
         ora     tool_label_request
         ora     demand_meter_request
         ora     date_redraw
         ora     population_redraw
         ora     bottom_text_redraw
-        ora     $0532
+        ora     anim_request
         ora     funds_redraw
         ora     ticker_active
-        sta     $37
-        ora     $5C
+        sta     display_busy
+        ora     tool_redraw_pending
         ora     sim_handshake
         ora     menu_request
         ora     budget_due
@@ -190,7 +190,7 @@ ModeScrollMap:
         jmp     FinishModeStep
 
 @finish_half_step:
-        lda     $70
+        lda     scroll_step_dir
         and     #$03
         beq     @not_horizontal
         lsr     a
@@ -210,7 +210,7 @@ ModeScrollMap:
         jmp     @step_done
 
 @not_horizontal:
-        lda     $70
+        lda     scroll_step_dir
         and     #$0C
         beq     @step_done
         and     #$04
@@ -229,7 +229,7 @@ ModeScrollMap:
         sta     scroll_y
 @step_done:
         lda     #$00
-        sta     $70
+        sta     scroll_step_dir
         jmp     FinishModeStep
 
 @b_held:lda     pad1_held
@@ -243,7 +243,7 @@ ModeScrollMap:
 @start_step:
         lda     pad1_held
         and     #$0F
-        sta     $70
+        sta     scroll_step_dir
         and     #$03
         beq     @check_vertical
         lsr     a
@@ -263,11 +263,11 @@ ModeScrollMap:
         sta     cursor_x
 @scroll_view_left:
         lda     #$FF
-        sta     $71
+        sta     stripe_is_column
         lda     #$F8
-        sta     $72
+        sta     stripe_view_offset
         lda     #$1F
-        sta     $73
+        sta     stripe_screen_offset
         jsr     QueueMapStripe
         dec     view_x
         dec     scroll_x
@@ -290,11 +290,11 @@ ModeScrollMap:
         sta     cursor_x
 @scroll_view_right:
         lda     #$FF
-        sta     $71
+        sta     stripe_is_column
         lda     #$19
-        sta     $72
+        sta     stripe_view_offset
         lda     #$00
-        sta     $73
+        sta     stripe_screen_offset
         jsr     QueueMapStripe
         inc     view_x
         inc     scroll_x
@@ -324,11 +324,11 @@ ModeScrollMap:
         sta     cursor_y
 @scroll_view_up:
         lda     #$00
-        sta     $71
+        sta     stripe_is_column
         lda     #$F8
-        sta     $72
+        sta     stripe_view_offset
         lda     #$16
-        sta     $73
+        sta     stripe_screen_offset
         jsr     QueueMapStripe
         dec     view_y
         dec     scroll_y
@@ -351,11 +351,11 @@ ModeScrollMap:
         sta     cursor_y
 @scroll_view_down:
         lda     #$00
-        sta     $71
+        sta     stripe_is_column
         lda     #$15
-        sta     $72
+        sta     stripe_view_offset
         lda     #$15
-        sta     $73
+        sta     stripe_screen_offset
         jsr     QueueMapStripe
         inc     view_y
         inc     scroll_y
@@ -389,33 +389,33 @@ ModeSelectIcon:
         bcs     @refused
         cmp     tool
         beq     @same_tool
-        sta     $B1
+        sta     toolbar_selected
         sta     tool
         tax
         jsr     PlaySfx2_20
         lda     cursor_x
-        sta     $0548
+        sta     panel_cursor_x
         lda     cursor_y
-        sta     $0549
+        sta     panel_cursor_y
         lda     ToolSizes,x
         sta     tool_size
         lda     #$FF
         sta     tool_label_request
         cpx     #$0B
         bne     @not_tool_0b
-        sta     $053E
+        sta     tool0b_window_request
         jmp     FinishModeStep
 
 @not_tool_0b:
         cpx     #$0C
         bne     @not_tool_0c
-        sta     $053F
+        sta     tool0c_window_request
         jmp     FinishModeStep
 
 @not_tool_0c:
         cpx     #$0D
         bne     @done
-        sta     $0526
+        sta     present_window_request
         farcall DrawPresentIcons, $FC, $F2
         jmp     FinishModeStep
 
@@ -428,7 +428,7 @@ ModeSelectIcon:
         bne     @same_not_0b
         lda     #$FF
         sta     tool_label_request
-        sta     $053E
+        sta     tool0b_window_request
         jmp     FinishModeStep
 
 @same_not_0b:
@@ -436,7 +436,7 @@ ModeSelectIcon:
         bne     @same_not_0c
         lda     #$FF
         sta     tool_label_request
-        sta     $053F
+        sta     tool0c_window_request
         jmp     FinishModeStep
 
 @same_not_0c:
@@ -444,7 +444,7 @@ ModeSelectIcon:
         bne     @refused
         lda     #$FF
         sta     tool_label_request
-        sta     $0526
+        sta     present_window_request
         farcall DrawPresentIcons, $FC, $F2
         jmp     FinishModeStep
 
@@ -474,7 +474,7 @@ ToolDisableMask:
         .byte   $08,$00,$02
 ; Mode $08 (A held with the cursor on the map): applies the selected tool $B7 at the cursor through bank $0D/$07 routines, plays a sound and asks for a funds redraw ($36)
 ModeUseTool:
-        lda     $5C
+        lda     tool_redraw_pending
         beq     @no_pending_redraw
         jmp     FinishModeStep
 
@@ -491,10 +491,10 @@ ModeUseTool:
         cmp     pad1_previous
         bne     @apply_line_tool
         lda     cursor_tile_x
-        cmp     $050D
+        cmp     last_tool_tile_x
         bne     @apply_line_tool
         lda     cursor_tile_y
-        cmp     $050E
+        cmp     last_tool_tile_y
         beq     @remember_tile
 @apply_line_tool:
         jsr     GetToolCost
@@ -510,7 +510,7 @@ ModeUseTool:
         lda     #$FF
         sta     funds_redraw
         lda     cursor_tile_x
-        sta     $050D
+        sta     last_tool_tile_x
         lda     cursor_tile_y
         jsr     PlaySfx04
 @remember_tile:
@@ -521,10 +521,10 @@ ModeUseTool:
         cmp     pad1_previous
         bne     @apply_tool_4
         lda     cursor_tile_x
-        cmp     $050D
+        cmp     last_tool_tile_x
         bne     @apply_tool_4
         lda     cursor_tile_y
-        cmp     $050E
+        cmp     last_tool_tile_y
         beq     @remember_tile
 @apply_tool_4:
         jsr     GetToolCost
@@ -597,7 +597,7 @@ UseToolZero:
         jmp     FinishModeStep
 
 @refused:
-        lda     $CD
+        lda     bulldoze_refusal
         bne     @done
         jsr     PlaySfx02
 @done:  jmp     FinishModeStep
@@ -605,9 +605,9 @@ UseToolZero:
 ; Copies $BC/$BD to $050D/$050E, so holding A doesn't reapply a tool on the same spot. ($BC/$BD = the cursor's tile in the view)
 RememberCursorTile:
         lda     cursor_tile_x
-        sta     $050D
+        sta     last_tool_tile_x
         lda     cursor_tile_y
-        sta     $050E
+        sta     last_tool_tile_y
         rts
 
 ; Mode $04: RedrawMapRectRow
@@ -653,7 +653,7 @@ ModeTool0BWindow:
         bcs     @done
         jsr     ChooseTool0BVariant
         lda     #$00
-        sta     $053E
+        sta     tool0b_window_request
 @done:  jmp     FinishModeStep
 
 ; Mode $0B ($0102 set): runs top-panel menu $88. 5 = banner screen, 6 = CenterViewOnEvent, else opens window $88 at its saved place and runs it; a pick in window 3 runs bank $09 screen $0117
@@ -776,7 +776,7 @@ ModeAnimateView:
         lda     #$FF
         sta     redraw_rect
         lda     #$00
-        sta     $0532
+        sta     anim_request
 @done:  jmp     FinishModeStep
 
 ; Mode $0F ($36 set): far-calls bank $03 $A000 (builds digits from funds), then clears $36
@@ -824,7 +824,7 @@ ModeTool0CWindow:
         bcs     @done
         jsr     ChooseTool0CVariant
         lda     #$00
-        sta     $053F
+        sta     tool0c_window_request
 @done:  jmp     FinishModeStep
 
 ; Mode $16 ($0541 set): far-calls Bank07Start, which queues the $05B4-byte text at $05B5 on a row near the bottom; then clears $0541
@@ -861,7 +861,7 @@ ChooseMode:
         jmp     StoreMode
 
 @check_pending_redraw:
-        lda     $5C
+        lda     tool_redraw_pending
         beq     @check_top_panel
         lda     #$04
         jmp     StoreMode
@@ -903,19 +903,19 @@ ChooseMode:
         jmp     StoreMode
 
 @check_tool0b_window:
-        lda     $053E
+        lda     tool0b_window_request
         beq     @check_tool0c_window
         lda     #$0A
         jmp     StoreMode
 
 @check_tool0c_window:
-        lda     $053F
+        lda     tool0c_window_request
         beq     @check_present_choice
         lda     #$12
         jmp     StoreMode
 
 @check_present_choice:
-        lda     $0526
+        lda     present_window_request
         beq     @check_banner
         lda     #$14
         jmp     StoreMode
@@ -1007,7 +1007,7 @@ ChooseMode:
         jmp     StoreMode
 
 @check_animation:
-        lda     $0532
+        lda     anim_request
         beq     @idle
         lda     #$0E
         jmp     StoreMode
@@ -1085,66 +1085,66 @@ HideTopPanel:
 ; Queues 7 rows of map tiles (from map row $52-7, column $51-7) over the top panel, wrapping at the nametable bottom
 QueueMapOverTopPanel:
         lda     ppu_queue_write
-        sta     $0544
+        sta     top_ppu_write
         lda     ram_queue_write
-        sta     $0545
+        sta     top_ram_write
         lda     view_x
         sec
         sbc     #$07
-        sta     $0542
+        sta     top_map_x
         lda     view_y
         sec
         sbc     #$07
-        sta     $0543
+        sta     top_map_y
 @next_row:
         jsr     QueueMapRowOverTopPanel
-        inc     $0543
-        lda     $7A
+        inc     top_map_y
+        lda     panel_addr
         clc
         adc     #$20
-        sta     $7A
-        lda     $7B
+        sta     panel_addr
+        lda     panel_addr+1
         adc     #$00
-        sta     $7B
-        dec     $7C
+        sta     panel_addr+1
+        dec     panel_rows
         bne     @next_row
-        lda     $7D
+        lda     panel_rows_rest
         beq     @done
-        sta     $7C
-        lda     $7A
+        sta     panel_rows
+        lda     panel_addr
         and     #$1F
-        sta     $7A
+        sta     panel_addr
         lda     #$20
-        sta     $7B
+        sta     panel_addr+1
         lda     #$00
-        sta     $7D
+        sta     panel_rows_rest
         beq     @next_row
-@done:  lda     $0544
-        ldx     $0545
+@done:  lda     top_ppu_write
+        ldx     top_ram_write
         sta     ppu_queue_write
         stx     ram_queue_write
         rts
 
 ; Queues one 32-tile row of map graphics (tiles and ExRAM) at $7A/$7B, wrapping at the nametable's right edge
 QueueMapRowOverTopPanel:
-        ldx     $0544
-        lda     $7A
+        ldx     top_ppu_write
+        lda     panel_addr
         and     #$E0
         sta     ppu_queue,x
         inx
-        lda     $7B
+        lda     panel_addr+1
         sta     ppu_queue,x
         inx
         lda     #$20
         sta     ppu_queue,x
         inx
-        stx     $0544
-        ldx     $0545
-        lda     $7A
+        stx     top_ppu_write
+        ldx     top_ram_write
+        lda     panel_addr
         and     #$E0
         sta     ram_queue,x
         inx
-        lda     $7B
+        lda     panel_addr+1
         clc
         adc     #$3C
         sta     ram_queue,x
@@ -1152,39 +1152,39 @@ QueueMapRowOverTopPanel:
         lda     #$20
         sta     ram_queue,x
         inx
-        stx     $0545
-        sta     $0546
-        lda     $0542
+        stx     top_ram_write
+        sta     top_cells_left
+        lda     top_map_x
         clc
-        adc     $7E
+        adc     panel_cols
         sta     tile_x
-        lda     $0543
+        lda     top_map_y
         sta     tile_y
         lda     #$20
         sec
-        sbc     $7E
-        sta     $0547
+        sbc     panel_cols
+        sta     top_cells_to_edge
         sec
 @next_cell:
         jsr     GetCellGfx
-        ldx     $0544
+        ldx     top_ppu_write
         lda     tile_chr
         sta     ppu_queue,x
         inx
-        stx     $0544
-        ldx     $0545
+        stx     top_ppu_write
+        ldx     top_ram_write
         lda     tile_exram
         sta     ram_queue,x
         inx
-        stx     $0545
-        dec     $0546
+        stx     top_ram_write
+        dec     top_cells_left
         beq     @done
         inc     tile_x
-        dec     $0547
+        dec     top_cells_to_edge
         bne     @next_cell
         lda     #$20
-        sta     $0547
-        lda     $0542
+        sta     top_cells_to_edge
+        lda     top_map_x
         sta     tile_x
         sec
         bcs     @next_cell
@@ -1209,36 +1209,36 @@ TopPanelAddress:
         lsr     a
         clc
         adc     tmp0
-        sta     $7A
+        sta     panel_addr
         txa
         adc     #$20
-        sta     $7B
+        sta     panel_addr+1
         cmp     #$23
         bne     @address_ok
-        lda     $7A
+        lda     panel_addr
         cmp     #$C0
         bcc     @address_ok
         sbc     #$C0
-        sta     $7A
+        sta     panel_addr
         lda     #$20
-        sta     $7B
+        sta     panel_addr+1
 @address_ok:
         pla
         cmp     #$18
         bcc     @no_bottom_split
         sbc     #$17
-        sta     $7D
+        sta     panel_rows_rest
         lda     #$07
-        sbc     $7D
-        sta     $7C
+        sbc     panel_rows_rest
+        sta     panel_rows
         bcs     @columns_to_edge
 @no_bottom_split:
         lda     #$07
-        sta     $7C
+        sta     panel_rows
         lda     #$00
-        sta     $7D
+        sta     panel_rows_rest
 @columns_to_edge:
-        lda     $7A
+        lda     panel_addr
         and     #$1F
         eor     #$FF
         sec
@@ -1247,7 +1247,7 @@ TopPanelAddress:
         bcc     @store_columns
         lda     #$00
 @store_columns:
-        sta     $7E
+        sta     panel_cols
         rts
 
 ; Queues the top panel's 7 rows of tiles from bank $0D's $B4D6 template
@@ -1256,17 +1256,17 @@ QueueTopPanelTiles:
         sta     tmp0
         lda     #$B4
         sta     tmp0+1
-        lda     $7A
+        lda     panel_addr
         and     #$E0
         sta     tmp2
-        lda     $7B
+        lda     panel_addr+1
         sta     tmp2+1
-        lda     $7C
+        lda     panel_rows
         sta     tmp4
-        lda     $7D
+        lda     panel_rows_rest
         sta     tmp4+1
         ldx     ppu_queue_write
-        ldy     $7E
+        ldy     panel_cols
 @next_row:
         lda     tmp2
         sta     ppu_queue,x
@@ -1325,19 +1325,19 @@ QueueTopPanelExram:
         sta     tmp0
         lda     #$B5
         sta     tmp0+1
-        lda     $7A
+        lda     panel_addr
         and     #$E0
         sta     tmp2
-        lda     $7B
+        lda     panel_addr+1
         clc
         adc     #$3C
         sta     tmp2+1
-        lda     $7C
+        lda     panel_rows
         sta     tmp4
-        lda     $7D
+        lda     panel_rows_rest
         sta     tmp4+1
         ldx     ram_queue_write
-        ldy     $7E
+        ldy     panel_cols
 @next_row:
         lda     tmp2
         sta     ram_queue,x
@@ -1404,65 +1404,65 @@ LeftPanelAddress:
         lsr     a
         clc
         adc     tmp0
-        sta     $7A
+        sta     panel_addr
         txa
         adc     #$20
-        sta     $7B
+        sta     panel_addr+1
         cmp     #$23
         bne     @address_ok
-        lda     $7A
+        lda     panel_addr
         cmp     #$C0
         bcc     @address_ok
         sbc     #$C0
-        sta     $7A
+        sta     panel_addr
         lda     #$20
-        sta     $7B
+        sta     panel_addr+1
 @address_ok:
         lda     scroll_y
         lsr     a
         cmp     #$0A
         bcc     @no_bottom_split
         sbc     #$09
-        sta     $7D
+        sta     panel_rows_rest
         lda     #$15
-        sbc     $7D
-        sta     $7C
+        sbc     panel_rows_rest
+        sta     panel_rows
         bcs     @check_right_split
 @no_bottom_split:
         lda     #$15
-        sta     $7C
+        sta     panel_rows
         lda     #$00
-        sta     $7D
+        sta     panel_rows_rest
 @check_right_split:
-        lda     $7A
+        lda     panel_addr
         and     #$1F
         cmp     #$1A
         bcc     @no_right_split
         sbc     #$19
-        sta     $7F
+        sta     panel_cols_rest
         lda     #$07
-        sbc     $7F
-        sta     $7E
+        sbc     panel_cols_rest
+        sta     panel_cols
         rts
 
 @no_right_split:
         lda     #$07
-        sta     $7E
+        sta     panel_cols
         lda     #$00
-        sta     $7F
+        sta     panel_cols_rest
         rts
 
 ; Queues the left panel's tiles column by column from bank $0D's $B75E template (7 x 21)
 QueueLeftPanelTiles:
         ldy     #$00
         ldx     ppu_queue_read
-        lda     $7A
+        lda     panel_addr
         sta     tmp0
-        lda     $7B
+        lda     panel_addr+1
         sta     tmp0+1
-        lda     $7E
+        lda     panel_cols
         sta     tmp2
-        lda     $7F
+        lda     panel_cols_rest
         sta     tmp2+1
 @next_column:
         lda     tmp0
@@ -1471,12 +1471,12 @@ QueueLeftPanelTiles:
         lda     tmp0+1
         sta     ppu_queue,x
         inx
-        lda     $7C
+        lda     panel_rows
         sta     tmp4
         ora     #$80
         sta     ppu_queue,x
         inx
-        lda     $7D
+        lda     panel_rows_rest
         sta     tmp4+1
 @next_tile:
         lda     $B75E,y
@@ -1524,15 +1524,15 @@ QueueLeftPanelTiles:
 QueueLeftPanelExram:
         ldy     #$00
         ldx     ram_queue_read
-        lda     $7A
+        lda     panel_addr
         sta     tmp0
-        lda     $7B
+        lda     panel_addr+1
         clc
         adc     #$3C
         sta     tmp0+1
-        lda     $7E
+        lda     panel_cols
         sta     tmp2
-        lda     $7F
+        lda     panel_cols_rest
         sta     tmp2+1
 @next_column:
         lda     tmp0
@@ -1541,12 +1541,12 @@ QueueLeftPanelExram:
         lda     tmp0+1
         sta     ram_queue,x
         inx
-        lda     $7C
+        lda     panel_rows
         sta     tmp4
         ora     #$80
         sta     ram_queue,x
         inx
-        lda     $7D
+        lda     panel_rows_rest
         sta     tmp4+1
 @next_byte:
         lda     $B7F1,y
@@ -1593,9 +1593,9 @@ QueueLeftPanelExram:
 ; Queues the 7 map columns left of the view ($51-7 to $51-1) over the left panel
 QueueMapOverLeftPanel:
         lda     ppu_queue_write
-        sta     $80
+        sta     left_ppu_write
         lda     ram_queue_write
-        sta     $81
+        sta     left_ram_write
         lda     view_x
         sta     redraw_rect+2
         sec
@@ -1615,106 +1615,106 @@ QueueMapOverLeftPanel:
         sta     tile_y
         jsr     QueueMapColumnOverLeftPanel
         inc     redraw_rect+1
-        dec     $7E
+        dec     panel_cols
         beq     @wrap_to_left_edge
-        inc     $7A
+        inc     panel_addr
         bne     @next_column
 @wrap_to_left_edge:
-        lda     $7A
+        lda     panel_addr
         and     #$E0
-        sta     $7A
-        lda     $7F
+        sta     panel_addr
+        lda     panel_cols_rest
         beq     @done
-        sta     $7E
+        sta     panel_cols
         lda     #$00
-        sta     $7F
+        sta     panel_cols_rest
         jmp     @next_column
 
-@done:  lda     $80
-        ldx     $81
+@done:  lda     left_ppu_write
+        ldx     left_ram_write
         sta     ppu_queue_write
         stx     ram_queue_write
         rts
 
 ; Queues one column of map graphics (tiles and ExRAM) at $7A/$7B, written downwards, wrapping at the nametable bottom
 QueueMapColumnOverLeftPanel:
-        ldx     $80
-        lda     $7A
+        ldx     left_ppu_write
+        lda     panel_addr
         sta     ppu_queue,x
         inx
-        lda     $7B
+        lda     panel_addr+1
         sta     ppu_queue,x
         inx
-        lda     $7C
+        lda     panel_rows
         ora     #$80
         sta     ppu_queue,x
         inx
-        stx     $80
-        ldx     $81
-        lda     $7A
+        stx     left_ppu_write
+        ldx     left_ram_write
+        lda     panel_addr
         sta     ram_queue,x
         inx
-        lda     $7B
+        lda     panel_addr+1
         clc
         adc     #$3C
         sta     ram_queue,x
         inx
-        lda     $7C
-        sta     $82
+        lda     panel_rows
+        sta     left_col_run
         ora     #$80
         sta     ram_queue,x
         inx
-        stx     $81
-        lda     $7D
-        sta     $83
+        stx     left_ram_write
+        lda     panel_rows_rest
+        sta     left_col_rest
 @next_cell:
         sec
         jsr     GetCellGfx
-        ldx     $80
+        ldx     left_ppu_write
         lda     tile_chr
         sta     ppu_queue,x
         inx
-        stx     $80
-        ldx     $81
+        stx     left_ppu_write
+        ldx     left_ram_write
         lda     tile_exram
         sta     ram_queue,x
         inx
-        stx     $81
+        stx     left_ram_write
         inc     tile_y
         clc
-        dec     $82
+        dec     left_col_run
         bne     @next_cell
-        lda     $83
+        lda     left_col_rest
         beq     @done
-        sta     $82
+        sta     left_col_run
         lda     #$00
-        sta     $83
-        ldx     $80
-        lda     $7A
+        sta     left_col_rest
+        ldx     left_ppu_write
+        lda     panel_addr
         and     #$1F
         sta     ppu_queue,x
         inx
         lda     #$20
         sta     ppu_queue,x
         inx
-        lda     $82
+        lda     left_col_run
         ora     #$80
         sta     ppu_queue,x
         inx
-        stx     $80
-        ldx     $81
-        lda     $7A
+        stx     left_ppu_write
+        ldx     left_ram_write
+        lda     panel_addr
         and     #$1F
         sta     ram_queue,x
         inx
         lda     #$5C
         sta     ram_queue,x
         inx
-        lda     $82
+        lda     left_col_run
         ora     #$80
         sta     ram_queue,x
         inx
-        stx     $81
+        stx     left_ram_write
         jmp     @next_cell
 
 @done:  rts
@@ -1762,7 +1762,7 @@ DrawToolLabel:
         sta     MMC5_MUL_A
         lda     MMC5_MUL_A
         ldx     MMC5_MUL_B
-        sta     $D7
+        sta     tool_label_offset
         jsr     QueueToolLabelTiles
         jsr     QueueToolLabelExram
         lda     tmp0
@@ -1791,11 +1791,11 @@ ToolLabelAddress:
         sta     MMC5_MUL_A
         lda     MMC5_MUL_A
         ldx     MMC5_MUL_B
-        sta     $7A
+        sta     panel_addr
         txa
         clc
         adc     #$20
-        sta     $7B
+        sta     panel_addr+1
         lda     scroll_x
         lsr     a
         clc
@@ -1803,44 +1803,44 @@ ToolLabelAddress:
         and     #$1F
         pha
         clc
-        adc     $7A
-        sta     $7A
+        adc     panel_addr
+        sta     panel_addr
         pla
         cmp     #$15
         bcc     @no_right_split
         sec
         sbc     #$14
-        sta     $7F
+        sta     panel_cols_rest
         lda     #$0C
         sec
-        sbc     $7F
-        sta     $7E
+        sbc     panel_cols_rest
+        sta     panel_cols
         rts
 
 @no_right_split:
         lda     #$0C
-        sta     $7E
+        sta     panel_cols
         lda     #$00
-        sta     $7F
+        sta     panel_cols_rest
         rts
 
 ; Queues 12 label tiles from bank $02's $A6CF + $D7
 QueueToolLabelTiles:
         ldx     tmp0
-        lda     $7E
+        lda     panel_cols
         sta     tmp2
-        lda     $7F
+        lda     panel_cols_rest
         sta     tmp2+1
-        lda     $7A
+        lda     panel_addr
         sta     ppu_queue,x
         inx
-        lda     $7B
+        lda     panel_addr+1
         sta     ppu_queue,x
         inx
         lda     tmp2
         sta     ppu_queue,x
         inx
-        ldy     $D7
+        ldy     tool_label_offset
 @next_tile:
         lda     $A6CF,y
         sta     ppu_queue,x
@@ -1853,11 +1853,11 @@ QueueToolLabelTiles:
         sta     tmp2
         lda     #$00
         sta     tmp2+1
-        lda     $7A
+        lda     panel_addr
         and     #$E0
         sta     ppu_queue,x
         inx
-        lda     $7B
+        lda     panel_addr+1
         sta     ppu_queue,x
         inx
         lda     tmp2
@@ -1871,40 +1871,40 @@ QueueToolLabelTiles:
 ; Queues 12 label ExRAM bytes from bank $02's $A79B + $D7
 QueueToolLabelExram:
         ldx     tmp0+1
-        lda     $7A
+        lda     panel_addr
         sta     ram_queue,x
         inx
-        lda     $7B
+        lda     panel_addr+1
         clc
         adc     #$3C
         sta     ram_queue,x
         inx
-        lda     $7E
+        lda     panel_cols
         sta     ram_queue,x
         inx
-        ldy     $D7
+        ldy     tool_label_offset
 @next_byte:
         lda     $A79B,y
         sta     ram_queue,x
         inx
         iny
-        dec     $7E
+        dec     panel_cols
         bne     @next_byte
-        lda     $7F
+        lda     panel_cols_rest
         beq     @done
-        sta     $7E
+        sta     panel_cols
         lda     #$00
-        sta     $7F
-        lda     $7A
+        sta     panel_cols_rest
+        lda     panel_addr
         and     #$E0
         sta     ram_queue,x
         inx
-        lda     $7B
+        lda     panel_addr+1
         clc
         adc     #$3C
         sta     ram_queue,x
         inx
-        lda     $7E
+        lda     panel_cols
         sta     ram_queue,x
         inx
         jmp     @next_byte
@@ -1917,7 +1917,7 @@ ChooseTool0CVariant:
         jsr     HideAllSprites
         jsr     OpenTool0CWindow
         lda     #$FF
-        sta     $37
+        sta     display_busy
         jsr     DrawToolLabel
 @loop:  jsr     WaitForNmi
         jsr     HideAllSprites
@@ -1983,7 +1983,7 @@ ChooseTool0BVariant:
         jsr     HideAllSprites
         jsr     OpenTool0BWindow
         lda     #$FF
-        sta     $37
+        sta     display_busy
         jsr     DrawToolLabel
 @loop:  jsr     WaitForNmi
         jsr     HideAllSprites
@@ -2054,11 +2054,11 @@ UnusedWindowPosition:
         sta     MMC5_MUL_A
         lda     MMC5_MUL_A
         ldx     MMC5_MUL_B
-        sta     $7A
+        sta     panel_addr
         txa
         clc
         adc     #$20
-        sta     $7B
+        sta     panel_addr+1
         lda     scroll_x
         lsr     a
         sta     tmp0+1
@@ -2069,24 +2069,24 @@ UnusedWindowPosition:
         sbc     #$20
 @column_ok:
         clc
-        adc     $7A
-        sta     $7A
+        adc     panel_addr
+        sta     panel_addr
         and     #$1F
         cmp     #$17
         bcc     @no_right_split
         sbc     #$16
-        sta     $7F
+        sta     panel_cols_rest
         lda     #$0A
         sec
-        sbc     $7F
-        sta     $7E
+        sbc     panel_cols_rest
+        sta     panel_cols
         jmp     @check_bottom_split
 
 @no_right_split:
         lda     #$0A
-        sta     $7E
+        sta     panel_cols
         lda     #$00
-        sta     $7F
+        sta     panel_cols_rest
 @check_bottom_split:
         lda     tmp0
         cmp     #$11
@@ -2095,18 +2095,18 @@ UnusedWindowPosition:
         bcs     @no_bottom_split
         sec
         sbc     #$10
-        sta     $7D
+        sta     panel_rows_rest
         lda     #$04
         sec
-        sbc     $7D
-        sta     $7C
+        sbc     panel_rows_rest
+        sta     panel_rows
         rts
 
 @no_bottom_split:
         lda     #$04
-        sta     $7C
+        sta     panel_rows
         lda     #$00
-        sta     $7D
+        sta     panel_rows_rest
         rts
 
         .byte   $A5,$7A,$48,$A5,$7B,$48,$A6,$00
@@ -2156,15 +2156,15 @@ RunMenuWindow:
         lda     menu_number
         cmp     #$03
         bne     @start_at_corner
-        lda     $A3
+        lda     menu3_cursor_x
         sta     menu_cursor_x
-        lda     $A4
+        lda     menu3_cursor_y
         sta     menu_cursor_y
         bne     @loop
 @start_at_corner:
-        lda     $A5
+        lda     menu_cursor_min_x
         sta     menu_cursor_x
-        lda     $A6
+        lda     menu_cursor_min_y
         sta     menu_cursor_y
 @loop:  jsr     WaitForNmi
         jsr     MoveMenuCursor
@@ -2172,9 +2172,9 @@ RunMenuWindow:
         cmp     #$03
         bne     @check_a_released
         lda     menu_cursor_x
-        sta     $A3
+        sta     menu3_cursor_x
         lda     menu_cursor_y
-        sta     $A4
+        sta     menu3_cursor_y
 @check_a_released:
         lda     pad1_held
         and     #$80
@@ -2253,29 +2253,29 @@ SetMenuCursorBounds:
         asl     a
         asl     a
         asl     a
-        sta     $A5
+        sta     menu_cursor_min_x
         lda     window_y
         asl     a
         asl     a
         asl     a
-        sta     $A6
+        sta     menu_cursor_min_y
         lda     window_width
         asl     a
         asl     a
         asl     a
         clc
-        adc     $A5
+        adc     menu_cursor_min_x
         bcc     @store_max_x
         lda     #$FF
 @store_max_x:
-        sta     $A7
+        sta     menu_cursor_max_x
         lda     window_height
         asl     a
         asl     a
         asl     a
         clc
-        adc     $A6
-        sta     $A8
+        adc     menu_cursor_min_y
+        sta     menu_cursor_max_y
         rts
 
 ; Moves the menu cursor $A1/$A2 two pixels per frame with the d-pad, inside the window; blinks it via $0514. While dragging, DragWindowOutline instead
@@ -2294,10 +2294,10 @@ MoveMenuCursor:
         clc
         adc     #$02
         bcs     @clamp_right
-        cmp     $A7
+        cmp     menu_cursor_max_x
         bcc     @store_right
 @clamp_right:
-        lda     $A7
+        lda     menu_cursor_max_x
         sec
         sbc     #$01
 @store_right:
@@ -2311,10 +2311,10 @@ MoveMenuCursor:
         sec
         sbc     #$02
         bcc     @clamp_left
-        cmp     $A5
+        cmp     menu_cursor_min_x
         bcs     @store_left
 @clamp_left:
-        lda     $A5
+        lda     menu_cursor_min_x
 @store_left:
         sta     menu_cursor_x
         pla
@@ -2326,10 +2326,10 @@ MoveMenuCursor:
         clc
         adc     #$02
         bcs     @clamp_down
-        cmp     $A8
+        cmp     menu_cursor_max_y
         bcc     @store_down
 @clamp_down:
-        lda     $A8
+        lda     menu_cursor_max_y
         sec
         sbc     #$01
 @store_down:
@@ -2342,10 +2342,10 @@ MoveMenuCursor:
         sec
         sbc     #$02
         bcc     @clamp_up
-        cmp     $A6
+        cmp     menu_cursor_min_y
         bcs     @store_up
 @clamp_up:
-        lda     $A6
+        lda     menu_cursor_min_y
 @store_up:
         sta     menu_cursor_y
 @check_held:
@@ -2554,11 +2554,11 @@ DropWindow:
         jsr     HideAllSprites
         lda     menu_cursor_x
         and     #$F8
-        cmp     $A5
+        cmp     menu_cursor_min_x
         bne     @moved
         lda     menu_cursor_y
         and     #$F8
-        cmp     $A6
+        cmp     menu_cursor_min_y
         beq     @done
 @moved: jsr     CloseWindow
         lda     window_type
@@ -2674,7 +2674,7 @@ PickMenuItem:
         ldy     city_class
         lda     CityClassSongs,y
 @request_song:
-        cmp     $07F6
+        cmp     current_song
         beq     @done
         sta     music_request
 @done:  clc
@@ -2722,12 +2722,12 @@ DrawMenuMarks:
         asl     a
         asl     a
         asl     a
-        sta     $AA
+        sta     mark_base_x
         lda     window_y
         asl     a
         asl     a
         asl     a
-        sta     $AB
+        sta     mark_base_y
         ldx     window_type
         beq     @menu0_speed
         dex
@@ -2740,11 +2740,11 @@ DrawMenuMarks:
         ldx     game_speed
         lda     SpeedMarkX,x
         clc
-        adc     $AA
+        adc     mark_base_x
         sta     sprite_x
         lda     SpeedMarkY,x
         clc
-        adc     $AB
+        adc     mark_base_y
         sta     sprite_y
         lda     #$05
         sta     sprite_id
@@ -2763,11 +2763,11 @@ DrawMenuMarks:
         pha
         lda     Menu1MarkX,x
         clc
-        adc     $AA
+        adc     mark_base_x
         sta     sprite_x
         lda     Menu1MarkY,x
         clc
-        adc     $AB
+        adc     mark_base_y
         sta     sprite_y
         lda     #$05
         sta     sprite_id
@@ -2794,11 +2794,11 @@ DrawMenuMarks:
         pha
         lda     Menu2MarkX,x
         clc
-        adc     $AA
+        adc     mark_base_x
         sta     sprite_x
         lda     Menu2MarkY,x
         clc
-        adc     $AB
+        adc     mark_base_y
         sta     sprite_y
         lda     #$05
         sta     sprite_id
@@ -3037,7 +3037,7 @@ CopyWindowLine:
 
 ; Nametable address $99/$9A of window row $8C, relative to the scroll, and its split at the right edge ($9D/$9E)
 WindowRowAddress:
-        lda     $012D
+        lda     fixed_screen
         beq     @scrolled
         jmp     WindowRowAddressFixed
 
@@ -3080,18 +3080,18 @@ WindowRowAddress:
         bcc     @no_split
         lda     #$20
         sbc     tmp0
-        sta     $9D
+        sta     window_line_run
         lda     window_line_length,x
         sec
-        sbc     $9D
-        sta     $9E
+        sbc     window_line_run
+        sta     window_line_rest
         rts
 
 @no_split:
         lda     window_line_length,x
-        sta     $9D
+        sta     window_line_run
         lda     #$00
-        sta     $9E
+        sta     window_line_rest
         rts
 
 ; Like WindowRowAddress but for the unscrolled nametable at $2400 (used when $012D is set)
@@ -3113,14 +3113,14 @@ WindowRowAddressFixed:
         ora     #$04
         sta     window_line_addr+1
         lda     window_line_length,x
-        sta     $9D
+        sta     window_line_run
         lda     #$00
-        sta     $9E
+        sta     window_line_rest
         rts
 
 ; Nametable address $99/$9A of window column $8C, relative to the scroll, and its split at the bottom edge ($9D/$9E)
 WindowColumnAddress:
-        lda     $012D
+        lda     fixed_screen
         beq     @scrolled
         jmp     WindowColumnAddressFixed
 
@@ -3169,18 +3169,18 @@ WindowColumnAddress:
         sbc     tmp0
         cmp     window_line_length,x
         bcs     @no_split
-        sta     $9D
+        sta     window_line_run
         lda     window_line_length,x
         sec
-        sbc     $9D
-        sta     $9E
+        sbc     window_line_run
+        sta     window_line_rest
         rts
 
 @no_split:
         lda     window_line_length,x
-        sta     $9D
+        sta     window_line_run
         lda     #$00
-        sta     $9E
+        sta     window_line_rest
         rts
 
 ; Like WindowColumnAddress but for the unscrolled nametable at $2400 (used when $012D is set)
@@ -3202,9 +3202,9 @@ WindowColumnAddressFixed:
         ora     #$04
         sta     window_line_addr+1
         lda     window_line_length,x
-        sta     $9D
+        sta     window_line_run
         lda     #$00
-        sta     $9E
+        sta     window_line_rest
         rts
 
 ; $87 = $FF: the next NMI and IRQ copy the nametable and ExRAM line about to be covered to work RAM ($7C40.. / $7E20..) and advance $8C
@@ -3217,9 +3217,9 @@ RequestWindowSave:
 QueueWindowRowTiles:
         ldy     ppu_queue_write
         ldx     #$00
-        lda     $9D
+        lda     window_line_run
         sta     tmp0
-        lda     $9E
+        lda     window_line_rest
         sta     tmp0+1
         lda     window_line_addr
         sta     ppu_queue,y
@@ -3262,9 +3262,9 @@ QueueWindowRowTiles:
 QueueWindowColumnTiles:
         ldy     ppu_queue_write
         ldx     #$00
-        lda     $9D
+        lda     window_line_run
         sta     tmp0
-        lda     $9E
+        lda     window_line_rest
         sta     tmp0+1
         lda     window_line_addr
         sta     ppu_queue,y
@@ -3308,9 +3308,9 @@ QueueWindowColumnTiles:
 QueueWindowRowExram:
         ldy     ram_queue_write
         ldx     #$00
-        lda     $9D
+        lda     window_line_run
         sta     tmp0
-        lda     $9E
+        lda     window_line_rest
         sta     tmp0+1
         lda     window_line_addr
         sta     ram_queue,y
@@ -3353,9 +3353,9 @@ QueueWindowRowExram:
 QueueWindowColumnExram:
         ldy     ram_queue_write
         ldx     #$00
-        lda     $9D
+        lda     window_line_run
         sta     tmp0
-        lda     $9E
+        lda     window_line_rest
         sta     tmp0+1
         lda     window_line_addr
         sta     ram_queue,y
@@ -3404,9 +3404,9 @@ QueueSavedRowTiles:
         asl     a
         asl     a
         tay
-        lda     $9D
+        lda     window_line_run
         sta     tmp0
-        lda     $9E
+        lda     window_line_rest
         sta     tmp0+1
         lda     window_line_addr
         sta     ppu_queue,x
@@ -3461,9 +3461,9 @@ QueueSavedColumnTiles:
         asl     a
         asl     a
         tay
-        lda     $9D
+        lda     window_line_run
         sta     tmp0
-        lda     $9E
+        lda     window_line_rest
         sta     tmp0+1
         lda     window_line_addr
         sta     ppu_queue,x
@@ -3519,9 +3519,9 @@ QueueSavedRowExram:
         asl     a
         asl     a
         tay
-        lda     $9D
+        lda     window_line_run
         sta     tmp0
-        lda     $9E
+        lda     window_line_rest
         sta     tmp0+1
         lda     window_line_addr
         sta     ram_queue,x
@@ -3576,9 +3576,9 @@ QueueSavedColumnExram:
         asl     a
         asl     a
         tay
-        lda     $9D
+        lda     window_line_run
         sta     tmp0
-        lda     $9E
+        lda     window_line_rest
         sta     tmp0+1
         lda     window_line_addr
         sta     ram_queue,x
@@ -3637,21 +3637,21 @@ DrawDemandMeter:
 
 ; Puts the 5 tiles for $0502 in $0700,x (label tile $80, tile base $80)
 BuildDemandColumn1:
-        lda     $0502
+        lda     demand_meter_values
         ldy     #$80
         sty     tmp0+1
         ldy     #$80
         bne     BuildDemandColumn
 ; Puts the 5 tiles for $0503 in $0700,x (label tile $81, tile base $80)
 BuildDemandColumn2:
-        lda     $0503
+        lda     demand_meter_values+1
         ldy     #$80
         sty     tmp0+1
         ldy     #$81
         bne     BuildDemandColumn
 ; Puts the 5 tiles for $0504 in $0700,x (label tile $82, tile base 0); positive values fill the two tiles above the label, negative the two below
 BuildDemandColumn3:
-        lda     $0504
+        lda     demand_meter_values+2
         ldy     #$00
         sty     tmp0+1
         ldy     #$82
@@ -3933,9 +3933,9 @@ RecolorToolIconNormal:
         lda     tmp2+1
         jsr     TimesFourToY
         lda     #$98
-        sta     $B2
+        sta     icon_exram_ptr
         lda     #$B6
-        sta     $B3
+        sta     icon_exram_ptr+1
         jsr     QueueToolIconExram
         rts
 
@@ -3946,9 +3946,9 @@ RecolorToolIconAlt:
         lda     tmp2+1
         jsr     TimesFourToY
         lda     #$D0
-        sta     $B2
+        sta     icon_exram_ptr
         lda     #$B6
-        sta     $B3
+        sta     icon_exram_ptr+1
         jsr     QueueToolIconExram
         rts
 
@@ -3959,9 +3959,9 @@ RecolorToolIconDisabled:
         lda     tmp2+1
         jsr     TimesFourToY
         lda     #$08
-        sta     $B2
+        sta     icon_exram_ptr
         lda     #$B7
-        sta     $B3
+        sta     icon_exram_ptr+1
         jsr     QueueToolIconExram
         rts
 
@@ -4002,18 +4002,18 @@ ToolIconExramAddress:
 @check_bottom_edge:
         clc
         adc     tmp0+1
-        sta     $B4
+        sta     icon_exram_addr
         txa
         ora     #$5C
-        sta     $B5
+        sta     icon_exram_addr+1
         cmp     #$5F
         bne     @store_wrap_flags
-        lda     $B4
+        lda     icon_exram_addr
         cmp     #$A0
         bcc     @store_wrap_flags
         iny
 @store_wrap_flags:
-        sty     $B6
+        sty     icon_wrap_flags
         rts
 
 ; Y = A * 4 (offset of a tool's 4 bytes in an ExRAM set)
@@ -4026,35 +4026,35 @@ TimesFourToY:
 ; Queues the four ExRAM bytes ($B2),y at $B4/$B5, handling the right and bottom wrap
 QueueToolIconExram:
         ldx     ram_queue_write
-        lda     $B4
+        lda     icon_exram_addr
         sta     ram_queue,x
         inx
-        lda     $B5
+        lda     icon_exram_addr+1
         sta     ram_queue,x
         inx
-        lda     $B6
+        lda     icon_wrap_flags
         and     #$02
         bne     @split_at_right_edge
         lda     #$02
         sta     ram_queue,x
         inx
         jsr     QueueTwoIconBytes
-        lda     $B6
+        lda     icon_wrap_flags
         lsr     a
         bcs     @second_row_wraps
-        lda     $B4
+        lda     icon_exram_addr
         clc
         adc     #$20
         sta     ram_queue,x
         inx
-        lda     $B5
+        lda     icon_exram_addr+1
         adc     #$00
         sta     ram_queue,x
         inx
         jmp     @second_row
 
 @second_row_wraps:
-        lda     $B4
+        lda     icon_exram_addr
         and     #$1F
         sta     ram_queue,x
         inx
@@ -4074,50 +4074,50 @@ QueueToolIconExram:
         sta     ram_queue,x
         inx
         jsr     QueueOneIconByte
-        lda     $B4
+        lda     icon_exram_addr
         and     #$E0
         sta     ram_queue,x
         inx
-        lda     $B5
+        lda     icon_exram_addr+1
         sta     ram_queue,x
         inx
         lda     #$01
         sta     ram_queue,x
         inx
         jsr     QueueOneIconByte
-        lda     $B6
+        lda     icon_wrap_flags
         lsr     a
         bcs     @split_second_row_wraps
-        lda     $B4
+        lda     icon_exram_addr
         clc
         adc     #$20
-        sta     $B4
-        lda     $B5
+        sta     icon_exram_addr
+        lda     icon_exram_addr+1
         adc     #$00
-        sta     $B5
+        sta     icon_exram_addr+1
         bne     @split_second_row
 @split_second_row_wraps:
-        lda     $B4
+        lda     icon_exram_addr
         and     #$1F
-        sta     $B4
+        sta     icon_exram_addr
         lda     #$5C
-        sta     $B5
+        sta     icon_exram_addr+1
 @split_second_row:
-        lda     $B4
+        lda     icon_exram_addr
         sta     ram_queue,x
         inx
-        lda     $B5
+        lda     icon_exram_addr+1
         sta     ram_queue,x
         inx
         lda     #$01
         sta     ram_queue,x
         inx
         jsr     QueueOneIconByte
-        lda     $B4
+        lda     icon_exram_addr
         and     #$E0
         sta     ram_queue,x
         inx
-        lda     $B5
+        lda     icon_exram_addr+1
         sta     ram_queue,x
         inx
         lda     #$01
@@ -4129,13 +4129,13 @@ QueueToolIconExram:
 
 ; Copies ($B2),y and the next byte to ram_queue,x
 QueueTwoIconBytes:
-        lda     ($B2),y
+        lda     (icon_exram_ptr),y
         iny
         sta     ram_queue,x
         inx
 ; Copies ($B2),y to ram_queue,x
 QueueOneIconByte:
-        lda     ($B2),y
+        lda     (icon_exram_ptr),y
         iny
         sta     ram_queue,x
         inx
@@ -4149,9 +4149,9 @@ RedrawMapRectRow:
         beq     @done
         jsr     ClipMapRect
         lda     ppu_queue_write
-        sta     $62
+        sta     rect_ppu_write
         lda     ram_queue_write
-        sta     $63
+        sta     rect_ram_write
 @next_row:
         jsr     MapRectRowAddress
         jsr     QueueMapRowHeaders
@@ -4164,9 +4164,9 @@ RedrawMapRectRow:
         jsr     NextMapRectRow
         bcc     @next_row
         jsr     FinishMapRect
-        lda     $62
+        lda     rect_ppu_write
         sta     ppu_queue_write
-        lda     $63
+        lda     rect_ram_write
         sta     ram_queue_write
 @done:  rts
 
@@ -4203,7 +4203,7 @@ ClipMapRect:
         sta     redraw_rect+3
         sec
         sbc     view_y
-        sta     $59
+        sta     rect_screen_y
         lda     redraw_rect+4
         sec
         sbc     view_y
@@ -4227,7 +4227,7 @@ ClipMapRect:
         sbc     view_x
         clc
         adc     #$07
-        sta     $58
+        sta     rect_screen_x
         lda     redraw_rect+2
         sec
         sbc     view_x
@@ -4248,8 +4248,8 @@ ClipMapRect:
         lda     #$01
         ldx     #$FF
 @store_row_count:
-        sta     $64
-        stx     $65
+        sta     rect_rows
+        stx     rect_more_rows
         clc
         rts
 
@@ -4263,7 +4263,7 @@ MapRectRowAddress:
         lda     scroll_y
         lsr     a
         clc
-        adc     $59
+        adc     rect_screen_y
         cmp     #$1E
         bcc     @row_ok
         sbc     #$1E
@@ -4276,19 +4276,19 @@ MapRectRowAddress:
         lda     scroll_x
         lsr     a
         clc
-        adc     $58
+        adc     rect_screen_x
         and     #$1F
         pha
         clc
         adc     tmp0
-        sta     $66
-        sta     $68
+        sta     rect_nt_addr
+        sta     rect_exram_addr
         txa
         ora     #$20
-        sta     $67
+        sta     rect_nt_addr+1
         txa
         ora     #$5C
-        sta     $69
+        sta     rect_exram_addr+1
         pla
         eor     #$FF
         sec
@@ -4303,15 +4303,15 @@ MapRectRowAddress:
         beq     @no_split
         bcc     @no_split
         sbc     tmp0
-        sta     $6B
+        sta     rect_run_rest
         lda     tmp0
-        sta     $6A
+        sta     rect_run
         jmp     @set_first_cell
 
 @no_split:
-        sta     $6A
+        sta     rect_run
         lda     #$00
-        sta     $6B
+        sta     rect_run_rest
 @set_first_cell:
         lda     redraw_rect+1
         sta     tile_x
@@ -4321,78 +4321,78 @@ MapRectRowAddress:
 
 ; Starts a run in both queues at $66/$67 and $68/$69 with length $6A
 QueueMapRowHeaders:
-        ldx     $62
-        lda     $66
+        ldx     rect_ppu_write
+        lda     rect_nt_addr
         sta     ppu_queue,x
         inx
-        lda     $67
+        lda     rect_nt_addr+1
         sta     ppu_queue,x
         inx
-        lda     $6A
+        lda     rect_run
         sta     ppu_queue,x
         inx
-        stx     $62
-        ldx     $63
-        lda     $68
+        stx     rect_ppu_write
+        ldx     rect_ram_write
+        lda     rect_exram_addr
         sta     ram_queue,x
         inx
-        lda     $69
+        lda     rect_exram_addr+1
         sta     ram_queue,x
         inx
-        lda     $6A
+        lda     rect_run
         sta     ram_queue,x
         inx
-        stx     $63
+        stx     rect_ram_write
         rts
 
 ; Appends $6C to the PPU run and $6D to the RAM run
 QueueCellGfx:
-        ldx     $62
+        ldx     rect_ppu_write
         lda     tile_chr
         sta     ppu_queue,x
         inx
-        stx     $62
-        ldx     $63
+        stx     rect_ppu_write
+        ldx     rect_ram_write
         lda     tile_exram
         sta     ram_queue,x
         inx
-        stx     $63
+        stx     rect_ram_write
         rts
 
 ; Steps to the next cell; starts a new run at the left edge when the row wraps. Carry set at the end of the row
 NextMapRectCell:
         inc     tile_x
-        dec     $6A
+        dec     rect_run
         bne     @more
-        lda     $6B
+        lda     rect_run_rest
         beq     @row_done
-        sta     $6A
+        sta     rect_run
         lda     #$00
-        sta     $6B
-        ldx     $62
-        lda     $66
+        sta     rect_run_rest
+        ldx     rect_ppu_write
+        lda     rect_nt_addr
         and     #$E0
         sta     ppu_queue,x
         inx
-        lda     $67
+        lda     rect_nt_addr+1
         sta     ppu_queue,x
         inx
-        lda     $6A
+        lda     rect_run
         sta     ppu_queue,x
         inx
-        stx     $62
-        ldx     $63
-        lda     $68
+        stx     rect_ppu_write
+        ldx     rect_ram_write
+        lda     rect_exram_addr
         and     #$E0
         sta     ram_queue,x
         inx
-        lda     $69
+        lda     rect_exram_addr+1
         sta     ram_queue,x
         inx
-        lda     $6A
+        lda     rect_run
         sta     ram_queue,x
         inx
-        stx     $63
+        stx     rect_ram_write
 @more:  clc
         rts
 
@@ -4501,8 +4501,8 @@ LookupTileGfx:
 ; Next row of the rectangle; carry set when this call's rows are done
 NextMapRectRow:
         inc     redraw_rect+3
-        inc     $59
-        dec     $64
+        inc     rect_screen_y
+        dec     rect_rows
         beq     @rows_done
         clc
         rts
@@ -4513,7 +4513,7 @@ NextMapRectRow:
 
 ; If no rows remain ($65 = 0), swaps in the waiting rectangle (bank $0D $A11A)
 FinishMapRect:
-        lda     $65
+        lda     rect_more_rows
         bne     @rows_remain
         jsr     SwapRedrawRectAndClear
 @rows_remain:
@@ -4530,7 +4530,7 @@ AutoCenterOnEvent:
 CenterViewOnEvent:
         lda     event_pending
         beq     @done
-        lda     $0635
+        lda     event_flash_timer
         bne     @done
         lda     event_x
         sec
@@ -4565,7 +4565,7 @@ CenterViewOnEvent:
         adc     #$14
         sta     redraw_rect+4
         lda     #$1E
-        sta     $0635
+        sta     event_flash_timer
         lda     #$FF
         sta     redraw_rect
 @done:  rts
@@ -4588,20 +4588,20 @@ InitMapScreen:
         jsr     SetFlagAC
         lda     #$00
         sta     MMC5_NT_MAPPING
-        sta     $012D
+        sta     fixed_screen
         sta     display_mode
         sta     banner_number
         sta     sprite_palette
         sta     bg_palette
-        sta     $054A
-        sta     $054B
+        sta     saved_map_cursor_x
+        sta     saved_map_cursor_y
         sta     menu_request
         lda     #$18
         sta     cursor_x
-        sta     $0548
+        sta     panel_cursor_x
         lda     #$48
         sta     cursor_y
-        sta     $0549
+        sta     panel_cursor_y
         lda     #$01
         sta     tool_size
         jsr     RebuildScreen

@@ -29,7 +29,7 @@ InitMenuScreen:
         sta     PPUCTRL
         lda     #$84
         sta     MMC5_NT_MAPPING
-        sta     $0100
+        sta     nt_mapping_copy
         lda     menu_screen
         asl     a
         sta     menu_screen
@@ -48,12 +48,12 @@ InitMenuScreen:
         lda     #$00
         sta     map_draw_row
         sta     map_draw_col
-        sta     $0134
+        sta     tax_limit+1
         sta     menu_request
         lda     #$14
-        sta     $0133
+        sta     tax_limit
         lda     #$80
-        sta     $012D
+        sta     fixed_screen
         sta     main_thread_busy
         sta     menu_flags
         jmp     SetMenuSpritePalette
@@ -122,7 +122,7 @@ LeaveMenuScreen:
         stx     redraw_rect+1
         stx     redraw_rect+3
         stx     menu_flags
-        stx     $0532
+        stx     anim_request
         inx
         lda     #$18
         sta     redraw_rect+2
@@ -140,8 +140,8 @@ LeaveMenuScreen:
         sta     PPUCTRL
         lda     #$00
         sta     MMC5_NT_MAPPING
-        sta     $012D
-        sta     $0115
+        sta     fixed_screen
+        sta     menu_screen_on
         rts
 
 ; Adds (odd $0584) or subtracts (even) a step of 1/10/100/1000, chosen by $0132, to the 16-bit value at $0585+row, clamped to 0 and to the limit from BudgetLimitPtrs
@@ -373,7 +373,7 @@ QueueMapTitle:
         bpl     @have_index
 @add_choice:
         clc
-        adc     $012E
+        adc     layer_options
 @have_index:
         asl     a
         tax
@@ -851,7 +851,7 @@ DrawMenuScreen:
 
 ; Unpacks the screen-1 nametable ($96C4) at $2400
 DrawGraphScreen:
-        lda     $0100
+        lda     nt_mapping_copy
         pha
         lda     #$24
         sta     MMC5_NT_MAPPING
@@ -864,7 +864,7 @@ DrawGraphScreen:
 
 ; Unpacks the screen-2 nametable ($8C30) at $2400
 DrawBudgetScreen:
-        lda     $0100
+        lda     nt_mapping_copy
         pha
         lda     #$24
         sta     MMC5_NT_MAPPING
@@ -877,7 +877,7 @@ DrawBudgetScreen:
 
 ; Unpacks the screen-3 nametable ($9A15) at $2400
 DrawScreen3:
-        lda     $0100
+        lda     nt_mapping_copy
         pha
         lda     #$24
         sta     MMC5_NT_MAPPING
@@ -890,7 +890,7 @@ DrawScreen3:
 
 ; Unpacks the screen-4 nametable ($9826) at $2400
 DrawScreen4:
-        lda     $0100
+        lda     nt_mapping_copy
         pha
         lda     #$24
         sta     MMC5_NT_MAPPING
@@ -903,7 +903,7 @@ DrawScreen4:
 
 ; Unpacks the screen-5 nametable ($8E19) at $2400
 DrawScreen5:
-        lda     $0100
+        lda     nt_mapping_copy
         pha
         lda     #$24
         sta     MMC5_NT_MAPPING
@@ -916,7 +916,7 @@ DrawScreen5:
 
 ; Unpacks the screen-7 nametable ($8ED8) at $2400
 DrawScreen7:
-        lda     $0100
+        lda     nt_mapping_copy
         pha
         lda     #$24
         sta     MMC5_NT_MAPPING
@@ -929,7 +929,7 @@ DrawScreen7:
 
 ; Unpacks the screen-6 nametable at $2400: $903E with a loan out ($062F bit 6), else $9349
 DrawLoanScreen:
-        lda     $0100
+        lda     nt_mapping_copy
         pha
         lda     #$24
         sta     MMC5_NT_MAPPING

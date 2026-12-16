@@ -325,7 +325,7 @@ PresentIconExramDestHi:
 ; Moves a cursor (metasprite 0) over the 2x2 slots with the d-pad, skipping empty ones, until A or B; leaves the slot in $0527 and tool_size = 3
 ChoosePresentLoop:
         lda     #$FF
-        sta     $37
+        sta     display_busy
         lda     #$00
         sta     chosen_slot
         jsr     DrawToolLabel
