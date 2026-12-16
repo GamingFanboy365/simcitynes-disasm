@@ -62,6 +62,23 @@ Each time round, `SimLoop`:
    `SpeedSkipMask`, `SpeedPhaseMask` and `SpeedPhaseA/B/C`. While
    `game_speed` is 3 (stopped), the loop only yields.
 
+## Zone power check
+
+`UpdateZone` asks `GetPowerBit` whether the zone's tile is set in
+`power_bitmap` (`$7690`), stores the answer in `zone_powered` and counts
+powered zones. The residential, commercial and industrial updates force an
+unpowered zone's growth score down to `$48`, below the `$7F` it needs to
+grow.
+
+`GetPowerBit` masks the map byte with `$A3B6,x`. That is the address of
+bank `$0A`'s `BitMaskTable`, but with bank `$0B` mapped at `$A000` it reads
+the code bytes `$10 $DE $60 $AD $C9 $06 $F0 $47` (`CodeReadAsBitMasks`)
+instead. The correct table, `BitMasksMsbFirst`, is in this bank at `$B9DC`.
+Only positions 1, 2, 4, 5 and 7 of a byte get a mask that includes their own
+bit, and even those also test other tiles' bits. In an FCEUX run of the San
+Francisco scenario, 6.8% of 4,777 checks gave the wrong answer: see
+[unused-content.md](../wiki/unused-content.md).
+
 ## Animated tiles
 
 `AdvanceTileAnimation` looks for tiles `$E7`–`$EA` anywhere on the map and
