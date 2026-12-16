@@ -1,0 +1,15 @@
+# Names used when importing bank $0C with da65 (tools/trace6502.py --names).
+# Format: ADDR NAME [SIZE] [; comment]
+# All names and comments here are this project's own.
+
+8000 MainModeStep ; Far-called by RunModeStep: runs the handler for the current mode ($38)
+8020 ModeHandlers 48 ; 24 handler addresses, used by JumpTableInline; some are in bank $0D
+8050 FinishModeStep ; Mode handlers end by jumping here
+80A7 JumpTableInline ; A = index; jumps through the table of words after the JSR (never returns)
+8E36 UnusedWindowPosition ; Nothing refers to it. Works out a nametable address from the scroll position for a 10-tile-wide window
+950A MapBank02 ; Maps bank $02 at $A000, keeping the old bank in $84
+951E RestoreBankA000 ; Undoes MapBank02
+9980 DrawDemandMeter ; Reads the three scaled demand values at $0502-$0504 (see bank $0A)
+9D0B UnusedClear53 ; lda #0 / sta $53 / rts. Nothing refers to it
+9D10 QueuesBusy ; Carry set if the PPU queue or the RAM queue still holds data
+9D80 UnusedSecRts ; sec / rts. Nothing refers to it

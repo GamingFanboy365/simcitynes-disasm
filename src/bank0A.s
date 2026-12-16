@@ -1866,9 +1866,9 @@ RunMilestoneCheck:
         sta     sim_tmp+2
         jmp     (sim_tmp+1)
 
-        rts
+LAEE6:  rts
 
-        tya
+LAEE7:  tya
         tax
         dex
         jsr     ComparePopulation
@@ -1881,7 +1881,7 @@ RunMilestoneCheck:
         tay
         jmp     MilestoneReached
 
-        lda     $0657
+LAEFC:  lda     $0657
         bmi     LAF46
         cmp     #$07
         bcc     LAF46
@@ -1889,7 +1889,7 @@ RunMilestoneCheck:
         sta     $0657
         jmp     QueueMessage
 
-        lda     $0657
+LAF0D:  lda     $0657
         bmi     LAF46
         cmp     #$02
         bcc     LAF46
@@ -1897,7 +1897,7 @@ RunMilestoneCheck:
         sta     $0657
         jmp     QueueMessage
 
-        lda     $05FB
+LAF1E:  lda     $05FB
         bmi     LAF46
         cmp     #$07
         bcc     LAF46
@@ -1905,9 +1905,9 @@ RunMilestoneCheck:
         sta     $05FB
         jmp     QueueMessage
 
-        rts
+LAF2F:  rts
 
-        jsr     CountActiveDisasters
+LAF30:  jsr     CountActiveDisasters
         bne     LAF46
         lda     sim_year
         cmp     $0610
@@ -1918,54 +1918,54 @@ RunMilestoneCheck:
 
 LAF46:  rts
 
-        ldx     #$05
+LAF47:  ldx     #$05
         jsr     ComparePopulation
         bcc     LAF46
         jmp     MilestoneReached
 
-        jsr     CountActiveDisasters
+LAF51:  jsr     CountActiveDisasters
         bne     LAF46
         ldx     #$06
         jsr     ComparePopulation
         bcc     LAF46
         jmp     MilestoneReached
 
-        jsr     CountActiveDisasters
+LAF60:  jsr     CountActiveDisasters
         bne     LAF46
         ldx     #$07
         jsr     ComparePopulation
         bcc     LAF46
         jmp     MilestoneReached
 
-        jsr     CountActiveDisasters
+LAF6F:  jsr     CountActiveDisasters
         bne     LAF46
         ldx     #$08
         jsr     ComparePopulation
         bcc     LAF46
         jmp     MilestoneReached
 
-        jsr     CountActiveDisasters
+LAF7E:  jsr     CountActiveDisasters
         bne     LAF46
         lda     $0688
         cmp     #$02
         bcc     LAF46
         jmp     MilestoneReached
 
-        jsr     CountActiveDisasters
+LAF8D:  jsr     CountActiveDisasters
         bne     LAF46
         lda     $0683
         cmp     #$0A
         bcc     LAF46
         jmp     MilestoneReached
 
-        jsr     CountActiveDisasters
+LAF9C:  jsr     CountActiveDisasters
         bne     LAF46
         lda     $0684
         cmp     #$0A
         bcc     LAF46
         jmp     MilestoneReached
 
-        jsr     CountActiveDisasters
+LAFAB:  jsr     CountActiveDisasters
         bne     LAF46
         lda     sim_year
         cmp     #$76
@@ -1974,7 +1974,7 @@ LAF46:  rts
         bcc     LAF46
         jmp     MilestoneReached
 
-        jsr     CountActiveDisasters
+LAFBF:  jsr     CountActiveDisasters
         bne     LB037
         lda     sim_year
         cmp     #$D0
@@ -1983,14 +1983,14 @@ LAF46:  rts
         bcc     LB037
         jmp     MilestoneReached
 
-        lda     sim_year
+LAFD3:  lda     sim_year
         cmp     #$9E
         bne     LB037
         lda     sim_year+1
         cmp     #$07
         bne     LB037
         beq     MilestoneReached
-        jsr     CountActiveDisasters
+LAFE3:  jsr     CountActiveDisasters
         bne     LB037
         lda     sim_year
         cmp     $0612
@@ -1998,7 +1998,7 @@ LAF46:  rts
         sbc     $0613
         bcc     LB037
         bcs     MilestoneReached
-        jsr     CountActiveDisasters
+LAFF8:  jsr     CountActiveDisasters
         bne     LB037
         lda     sim_year
         cmp     $0614
@@ -2006,19 +2006,19 @@ LAF46:  rts
         sbc     $0615
         bcc     LB037
         bcs     MilestoneReached
-        jsr     CountActiveDisasters
+LB00D:  jsr     CountActiveDisasters
         bne     LB037
         ldx     #$09
         jsr     ComparePopulation
         bcc     LB037
         bcs     MilestoneReached
-        jsr     CountActiveDisasters
+LB01B:  jsr     CountActiveDisasters
         bne     LB037
         lda     $0698
         cmp     #$C8
         bcc     LB037
         bcs     MilestoneReached
-        jsr     CountActiveDisasters
+LB029:  jsr     CountActiveDisasters
         bne     LB037
         lda     $068C
         cmp     #$96
@@ -2280,7 +2280,7 @@ AdvisorCheckTable:
         .byte   $C1,$B2,$DE,$B2,$F2,$B2,$10,$B3
         .byte   $2E,$B3,$4C,$B3,$60,$B3,$74,$B3
         .byte   $75,$B3,$7F,$B3,$95,$B3,$AB,$B3
-        lda     sim_tmp+1
+LB252:  lda     sim_tmp+1
         lsr     a
         ror     sim_tmp
         lsr     a
@@ -2293,7 +2293,7 @@ AdvisorCheckTable:
         bcc     LB2C0
         jmp     AdvisorRequest
 
-        lda     sim_tmp+1
+LB26B:  lda     sim_tmp+1
         lsr     a
         ror     sim_tmp
         lsr     a
@@ -2308,7 +2308,7 @@ AdvisorCheckTable:
         bcc     LB2C0
         jmp     AdvisorRequest
 
-        lda     sim_tmp+1
+LB287:  lda     sim_tmp+1
         lsr     a
         ror     sim_tmp
         lsr     a
@@ -2323,7 +2323,7 @@ AdvisorCheckTable:
         bcc     LB2C0
         jmp     AdvisorRequest
 
-        lda     $0675
+LB2A3:  lda     $0675
         cmp     #$0A
         lda     $0676
         sbc     #$00
@@ -2337,7 +2337,7 @@ AdvisorCheckTable:
 
 LB2C0:  rts
 
-        lda     $0675
+LB2C1:  lda     $0675
         cmp     #$32
         lda     $0676
         sbc     #$00
@@ -2349,7 +2349,7 @@ LB2C0:  rts
         bcs     LB2C0
         jmp     AdvisorRequest
 
-        lda     $0676
+LB2DE:  lda     $0676
         bne     LB2EA
         lda     $0675
         cmp     #$0A
@@ -2358,7 +2358,7 @@ LB2EA:  lda     $06CC
         bne     LB2C0
         jmp     AdvisorRequest
 
-        lda     #$00
+LB2F2:  lda     #$00
         sta     $06AE
         lda     $05ED
         cmp     #$F4
@@ -2371,7 +2371,7 @@ LB2EA:  lda     $06CC
         lda     sim_tmp+4
         jmp     LB118
 
-        lda     #$00
+LB310:  lda     #$00
         sta     $06B0
         lda     $05F1
         cmp     #$64
@@ -2384,7 +2384,7 @@ LB2EA:  lda     $06CC
         lda     sim_tmp+4
         jmp     LB118
 
-        lda     #$00
+LB32E:  lda     #$00
         sta     $06AF
         lda     $05EF
         cmp     #$96
@@ -2397,7 +2397,7 @@ LB2EA:  lda     $06CC
         lda     sim_tmp+4
         jmp     LB118
 
-        lda     $0672
+LB34C:  lda     $0672
         cmp     #$3C
         lda     $0673
         sbc     #$00
@@ -2406,7 +2406,7 @@ LB2EA:  lda     $06CC
         bne     LB3C1
         jmp     AdvisorRequest
 
-        lda     $0672
+LB360:  lda     $0672
         cmp     #$3C
         lda     $0673
         sbc     #$00
@@ -2415,14 +2415,14 @@ LB2EA:  lda     $06CC
         bne     LB3C1
         jmp     AdvisorRequest
 
-        rts
+LB374:  rts
 
-        lda     tax_rate
+LB375:  lda     tax_rate
         cmp     #$0C
         bcc     LB3C1
         jmp     AdvisorRequest
 
-        lda     $0658
+LB37F:  lda     $0658
         cmp     #$16
         bcs     LB3C1
         lda     $068A
@@ -2432,7 +2432,7 @@ LB2EA:  lda     $06CC
         bcc     LB3C1
         jmp     AdvisorRequest
 
-        lda     $065A
+LB395:  lda     $065A
         cmp     #$0B
         bcs     LB3C1
         lda     $0672
@@ -2442,7 +2442,7 @@ LB2EA:  lda     $06CC
         bcc     LB3C1
         jmp     AdvisorRequest
 
-        lda     $0659
+LB3AB:  lda     $0659
         cmp     #$0B
         bcs     LB3C1
         lda     $0672

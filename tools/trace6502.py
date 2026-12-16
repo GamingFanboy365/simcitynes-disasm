@@ -282,10 +282,10 @@ def write_info(path, tr, rom_rel, bank, names=None, part=(0, BANK_SIZE)):
         lines.append(f"RANGE {{ START ${tr.base + i:04X}; END ${tr.base + j - 1:04X}; TYPE {kind}; }};")
         i = j
     labelled = set()
-    for addr, (name, size, comment) in sorted(names.items()):
+    for addr, (name, nsize, comment) in sorted(names.items()):
         entry = f'LABEL {{ NAME "{name}"; ADDR ${addr:04X};'
-        if size > 1:
-            entry += f" SIZE {size};"
+        if nsize > 1:
+            entry += f" SIZE {nsize};"
         if comment:
             safe = comment.replace('"', "'")   # da65 info files cannot escape quotes
             entry += f' COMMENT "{safe}";'
@@ -323,6 +323,8 @@ def main():
                     help="also use names from include/*.inc and fixed-bank labels from build/simcity.lbl")
     ap.add_argument("--entries", help="file with one entry address per line ('#' comments)")
     ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--externals", action="store_true",
+                    help="list JSR/JMP targets in $8000-$BFFF outside this bank (entries for the bank mapped beside it)")
     ap.add_argument("--part", help="OFFS:SIZE (hex, bank-relative) - write only this part of the bank to --info,"
                     " for banks whose parts run in different windows")
     args = ap.parse_args()
@@ -385,6 +387,9 @@ def main():
     if not args.quiet:
         for a, b in tr.gaps():
             print(f"gap ${a:04X}-${b:04X} ({b - a + 1} bytes)")
+    if args.externals:
+        ext = sorted(a for a, k in tr.external.items() if 0x8000 <= a < 0xC000 and k & {"call", "jump", "table"})
+        print("externals:", " ".join(f"{a:04X}" for a in ext))
     if args.info:
         names = {}
         if args.known:

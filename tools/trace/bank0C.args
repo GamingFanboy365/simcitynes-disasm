@@ -1,0 +1,5 @@
+# title: Main thread: mode dispatch, windows, map view, screen updates.
+--base 8000
+--noreturn 80A7
+--words 8020:24
+--names tools/trace/bank0D.names   # bank $0D is mapped beside this one

@@ -1,0 +1,3 @@
+# title: Main thread helpers beside bank $0C.
+--base A000
+--names tools/trace/bank0C.names   # bank $0C is mapped beside this one

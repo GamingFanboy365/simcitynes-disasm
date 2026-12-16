@@ -1,0 +1,44 @@
+# Bank $0D runs at $A000 beside bank $0C. Entries are bank $0C's calls and
+# jump-table entries into $A000-$BFFF.
+A000
+A01C
+A02B
+A058
+A087
+A092
+A096
+A09A
+A09E
+A0A2
+A0A6
+A0AA
+A0AE
+A11A
+A124
+A2BD
+A3FB
+A452
+A475
+A498
+A4FD
+A50A
+A551
+A55A
+A8BC
+A9CF
+A9D5
+ABF7
+AFCF
+B04E
+B33C
+B341
+B358
+BEA6
+BED0
+BF0E
+BF1F
+BF90
+# not referenced anywhere; traced so they disassemble as code
+A08C
+B07D
+B32F

@@ -1,0 +1,18 @@
+# Bank $0C runs at $8000, mostly beside bank $0D at $A000.
+8000    # far-called by RunModeStep (bank $0F)
+943F    # far-called from banks $03, $09; called from $0D
+94AC    # far-called from banks $03, $09; called from $0D
+# called from bank $0D
+8050
+871F
+8761
+8BF9
+9980
+9B20
+9CD4
+9D10
+9E6E
+# not referenced anywhere; traced so they disassemble as code
+8E36
+9D0B
+9D80

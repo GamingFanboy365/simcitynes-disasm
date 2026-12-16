@@ -43,6 +43,8 @@ sound effect below is the only specific example we have so far.
 | `WaitForFlag13` (`$E532`) | A small routine that waits for `$13` to become nonzero, then clears it. No `JSR` or `JMP` anywhere in the ROM targets it. | Verified (no direct callers; a pointer to it hasn't been ruled out) | [bank0F.md](../docs/bank0F.md) |
 | Block distance (`$B35F`, `$B8C7`, bank `$0B`) | A routine in the simulation bank that works out a rough distance (in 8-tile steps, at most 15) between a stored point and the map cursor. The way in, `$B35F`, isn't jumped to, called or pointed at anywhere in the ROM. | Verified (no references at all) | [bank0B.md](../docs/bank0B.md) |
 | `AddYToTmp2` (`$FBED`) | Adds Y to the pointer in `$02`/`$03`. It's the unused twin of `AddYToTmp0` just before it. | Verified (no direct callers; a pointer to it hasn't been ruled out) | [bank0F.md](../docs/bank0F.md) |
+| Window position routine (`$8E36`, bank `$0C`) | 421 bytes of code that work out a nametable address for a window 10 tiles wide, from the scroll position. Nothing in the ROM refers to it. | Verified (no references) | [bank0C.md](../docs/bank0C.md) |
+| Small fragments in banks `$0C` and `$0D` | `$9D0B` (`lda #0` / `sta $53` / `rts`) and `$9D80` (`sec` / `rts`) in bank `$0C`; in bank `$0D`, a stub that sets the music request (`$A08C`), a table lookup routine (`$B07D`–`$B0B1`) and a palette-loading fragment (`$B32F`). None of them is referred to. | Verified (no references) | [bank0C.md](../docs/bank0C.md), [bank0D.md](../docs/bank0D.md) |
 
 ## Unfinished features
 
