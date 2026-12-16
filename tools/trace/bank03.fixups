@@ -1,3 +1,16 @@
 # Hand fix-ups applied by tools/apply_fixups.py after a reimport.
 # FundsToDigits puts "0" in the cell before the first digit: Y >= 1 here.
         sta     $06FF,y ==>         sta     tile_buffer-1,y
+# Save RAM (PRG RAM bank 0 at $8000; bank $04's ROM labels also live there)
+lda     #$00\n        sta     tmp0\n        lda     #$60\n        sta     tmp0+1\n        lda     #$DF\n        sta     tmp2\n        lda     #$88 ==> lda     #<city_map\n        sta     tmp0\n        lda     #>city_map\n        sta     tmp0+1\n        lda     #<save_city_map\n        sta     tmp2\n        lda     #>save_city_map
+lda     #$DF\n        sta     tmp0\n        lda     #$88\n        sta     tmp0+1\n        lda     #$00\n        sta     tmp2\n        lda     #$60 ==> lda     #<save_city_map\n        sta     tmp0\n        lda     #>save_city_map\n        sta     tmp0+1\n        lda     #<city_map\n        sta     tmp2\n        lda     #>city_map
+lda     tmp0\n        cmp     #$90\n        bne     @map_loop\n        lda     tmp0+1\n        cmp     #$76 ==> lda     tmp0\n        cmp     #<(city_map + 5776)\n        bne     @map_loop\n        lda     tmp0+1\n        cmp     #>(city_map + 5776)
+lda     tmp2\n        cmp     #$90\n        bne     @map_loop\n        lda     tmp2+1\n        cmp     #$76 ==> lda     tmp2\n        cmp     #<(city_map + 5776)\n        bne     @map_loop\n        lda     tmp2+1\n        cmp     #>(city_map + 5776)
+lda     #$88\n        sta     tmp0+1\n        ldy     #$67 ==> lda     #>save_history\n        sta     tmp0+1\n        ldy     #<save_history
+symbol graph_history
+symbol save_checksum
+symbol save_history
+symbol save_frontend
+symbol save_scenarios_won
+symbol save_bonus_unlocked
+symbol save_valid

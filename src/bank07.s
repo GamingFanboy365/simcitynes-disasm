@@ -1775,7 +1775,7 @@ DrawNextGraphColumn:
         sta     graph_column
 @done:  rts
 
-; A = series. Returns in A the scaled value for column $059B/2 from the history at $67ED (RAM bank 0), shifted right 1-3 by the series' maximum (always 3 for series 4)
+; A = series. Returns in A the scaled value for column $059B/2 from graph_history_6000 (PRG RAM bank 0 seen at $6000); series 0-5 are the 10-year set, graph_range adds 60 for the 100-year set, shifted right 1-3 by the series' maximum (always 3 for series 4)
 GraphBarHeight:
         tay
         lda     graph_column
@@ -1805,7 +1805,7 @@ GraphBarHeight:
         sta     tmp0
         ldx     #$0A
 @max_loop:
-        lda     city_map+2029,y
+        lda     graph_history_6000,y
         cmp     tmp0
         bcc     @not_bigger
         sta     tmp0
@@ -1826,7 +1826,7 @@ GraphBarHeight:
         clc
         adc     tmp2
         tay
-        lda     city_map+2029,y
+        lda     graph_history_6000,y
 @shift_loop:
         lsr     a
         dex

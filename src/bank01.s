@@ -1549,7 +1549,7 @@ StateResultInit:
         lda     scenarios_won
         ora     ScenarioWonBits,y
         sta     scenarios_won
-        sta     $9FA6
+        sta     save_scenarios_won
         farcall StoreSaveChecksum, $00, $F3
         jsr     WramWriteDisable
 @start_text:
@@ -1629,7 +1629,7 @@ StateBonusInit:
         jsr     WramWriteEnable
         lda     #$01
         sta     bonus_unlocked
-        sta     $9FA7
+        sta     save_bonus_unlocked
         farcall StoreSaveChecksum, $00, $F3
         jsr     WramWriteDisable
         jsr     RenderingOn

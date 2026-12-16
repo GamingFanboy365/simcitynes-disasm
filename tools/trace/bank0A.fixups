@@ -1,0 +1,14 @@
+# InitNewGame clears all 120 bytes of graph history
+@clear_history:\n        sta     $87ED,x ==> @clear_history:\n        sta     graph_history,x
+symbol hist10_res
+symbol hist10_com
+symbol hist10_ind
+symbol hist10_crime
+symbol hist10_funds
+symbol hist10_cashflow
+symbol hist100_res
+symbol hist100_com
+symbol hist100_ind
+symbol hist100_crime
+symbol hist100_funds
+symbol hist100_cashflow

@@ -567,7 +567,7 @@ InitNewGame:
         ldx     #$00
         txa
 @clear_history:
-        sta     $87ED,x
+        sta     graph_history,x
         inx
         cpx     #$78
         bne     @clear_history
@@ -755,30 +755,30 @@ ShiftHistory10:
         jsr     WramWriteEnable
         ldx     #$00
 @scroll_loop:
-        lda     $87EE,x
-        sta     $87ED,x
+        lda     hist10_res+1,x
+        sta     hist10_res,x
         cmp     sim_tmp
         bcc     @res_not_max
         sta     sim_tmp
 @res_not_max:
-        lda     $87F8,x
-        sta     $87F7,x
+        lda     hist10_com+1,x
+        sta     hist10_com,x
         cmp     sim_tmp
         bcc     @com_not_max
         sta     sim_tmp
 @com_not_max:
-        lda     $8802,x
-        sta     $8801,x
+        lda     hist10_ind+1,x
+        sta     hist10_ind,x
         cmp     sim_tmp
         bcc     @ind_not_max
         sta     sim_tmp
 @ind_not_max:
-        lda     $880C,x
-        sta     $880B,x
-        lda     $8816,x
-        sta     $8815,x
-        lda     $8820,x
-        sta     $881F,x
+        lda     hist10_crime+1,x
+        sta     hist10_crime,x
+        lda     hist10_funds+1,x
+        sta     hist10_funds,x
+        lda     hist10_cashflow+1,x
+        sta     hist10_cashflow,x
         inx
         cpx     #$09
         bne     @scroll_loop
@@ -790,7 +790,7 @@ ShiftHistory10:
         sta     sim_tmp
         asl     sim_tmp
         rol     a
-        sta     $87F6
+        sta     hist10_res+9
         lda     com_pop+1
         sta     sim_tmp
         lda     com_pop
@@ -802,7 +802,7 @@ ShiftHistory10:
         ror     a
         lsr     sim_tmp
         ror     a
-        sta     $8800
+        sta     hist10_com+9
         lda     ind_pop+1
         sta     sim_tmp
         lda     ind_pop
@@ -814,29 +814,29 @@ ShiftHistory10:
         ror     a
         lsr     sim_tmp
         ror     a
-        sta     $880A
+        sta     hist10_ind+9
         lda     avg_crime+1
         and     #$7F
         sec
-        sbc     $8813
+        sbc     hist10_crime+8
         lsr     a
         lsr     a
-        adc     $8813
+        adc     hist10_crime+8
         bcc     @crime_no_clip
         lda     #$FF
 @crime_no_clip:
-        sta     $8814
+        sta     hist10_crime+9
         lda     funds+2
         and     #$7F
         sec
-        sbc     $881D
+        sbc     hist10_funds+8
         lsr     a
         lsr     a
-        adc     $881D
+        adc     hist10_funds+8
         bcc     @funds_no_clip
         lda     #$FF
 @funds_no_clip:
-        sta     $881E
+        sta     hist10_funds+9
         lda     cash_flow+2
         bne     @cashflow_clip
         lda     cash_flow+1
@@ -859,7 +859,7 @@ ShiftHistory10:
 @cashflow_clip:
         lda     #$FF
 @store_cashflow:
-        sta     $8828
+        sta     hist10_cashflow+9
         jsr     WramWriteDisable
         ldx     #$00
         lda     res_pop+1
@@ -896,47 +896,47 @@ ShiftHistory100:
         jsr     WramWriteEnable
         ldx     #$00
 @scroll_loop:
-        lda     $882A,x
-        sta     $8829,x
+        lda     hist100_res+1,x
+        sta     hist100_res,x
         cmp     sim_tmp
         bcc     @res_not_max
         sta     sim_tmp
 @res_not_max:
-        lda     $8834,x
-        sta     $8833,x
+        lda     hist100_com+1,x
+        sta     hist100_com,x
         cmp     sim_tmp
         bcc     @com_not_max
         sta     sim_tmp
 @com_not_max:
-        lda     $883E,x
-        sta     $883D,x
+        lda     hist100_ind+1,x
+        sta     hist100_ind,x
         cmp     sim_tmp
         bcc     @ind_not_max
         sta     sim_tmp
 @ind_not_max:
-        lda     $8848,x
-        sta     $8847,x
-        lda     $8852,x
-        sta     $8851,x
-        lda     $885C,x
-        sta     $885B,x
+        lda     hist100_crime+1,x
+        sta     hist100_crime,x
+        lda     hist100_funds+1,x
+        sta     hist100_funds,x
+        lda     hist100_cashflow+1,x
+        sta     hist100_cashflow,x
         inx
         cpx     #$09
         bne     @scroll_loop
         lda     sim_tmp
         sta     graph100_peak
-        lda     $87F6
-        sta     $8832
-        lda     $8800
-        sta     $883C
-        lda     $880A
-        sta     $8846
-        lda     $8814
-        sta     $8850
-        lda     $881E
-        sta     $885A
-        lda     $8828
-        sta     $8864
+        lda     hist10_res+9
+        sta     hist100_res+9
+        lda     hist10_com+9
+        sta     hist100_com+9
+        lda     hist10_ind+9
+        sta     hist100_ind+9
+        lda     hist10_crime+9
+        sta     hist100_crime+9
+        lda     hist10_funds+9
+        sta     hist100_funds+9
+        lda     hist10_cashflow+9
+        sta     hist100_cashflow+9
         jmp     WramWriteDisable
 
 ; Collects taxes and pays for roads, rails, police and fire

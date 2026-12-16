@@ -7,6 +7,14 @@ confirmed it moves to the bank page or to
 
 ## Possible bugs
 
+- **Bank `$0A`, `ShiftHistory10`, residential value:** it loads `res_pop`
+  into `sim_tmp`, then overwrites `sim_tmp` with `res_pop+1` before the
+  `asl sim_tmp` / `rol a`. So the stored value is the high byte rotated left
+  by one, not `res_pop` ÷ 128: bit 7 of the low byte is lost (off by at most
+  1), and from 32,768 upwards the top bit comes back in at the bottom
+  instead of the value overflowing. Seen only in the code; whether
+  `res_pop` gets that large in play isn't checked.
+
 - **Bank `$09`, `$AAA7`:** branches to itself when a tile is `$FF` or more,
   which would hang. None of the nine packed maps contains tile `$FF`
   (checked with `tools/assets/extract.py maps`), so a scenario's starting
@@ -61,14 +69,16 @@ confirmed it moves to the bank page or to
 
 ## Meanings still to confirm
 
-- Bank `$07`: one read shows as `city_map+2029` (`$67ED`), but that code runs
-  with PRG RAM bank 0 mapped at `$6000`, so it's really reading the graph
-  history, not the city map.
+- None open.
 
 ## Checked and closed
 
 Leads that have been checked, with what was found. Each is kept here so the
 reasoning stays visible.
+
+- **Bank `$07`, `city_map+2029`:** it is the graph history. `GraphBarHeight`
+  runs with PRG RAM bank 0 mapped at `$6000`, so `$67ED` is the same byte
+  the simulation sees as `$87ED`. It is now written `graph_history_6000`.
 
 - **Bank `$09`, `TrimBudget` hang (`$B389`):** can't be reached. It hangs
   only if the overspend is larger than all the rows it may cut, which needs

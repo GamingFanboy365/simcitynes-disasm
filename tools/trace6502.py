@@ -404,7 +404,11 @@ def main():
     if args.info:
         names = {}
         if args.known:
-            names.update(include_names())
+            # Names for PRG RAM seen at $8000-$BFFF are left out: there they
+            # would clash with ROM labels of whichever bank is mapped. Those
+            # operands are named by 'symbol' rules in tools/trace/*.fixups.
+            names.update({a: v for a, v in include_names().items()
+                          if not 0x8000 <= a < 0xC000})
             lbl = ROOT / "build" / "simcity.lbl"
             if lbl.exists():
                 for addr, val in fixed_bank_names(lbl).items():

@@ -2011,17 +2011,17 @@ SaveCityWithPrompt:
         clc
         rts
 
-; Copies city_map/power_bitmap to $88DF, $87ED-$8864 to $8867, and $05B4-$0633 to $9F6F; sets save_exists and $9FEF to 1 and stores the checksum
+; Copies city_map to save_city_map, graph_history to save_history and $05B4-$0633 to save_frontend; sets save_exists and save_valid to 1 and stores the checksum
 SaveCity:
         dec     bankswitch_lock
         jsr     WramWriteEnable
-        lda     #$00
+        lda     #<city_map
         sta     tmp0
-        lda     #$60
+        lda     #>city_map
         sta     tmp0+1
-        lda     #$DF
+        lda     #<save_city_map
         sta     tmp2
-        lda     #$88
+        lda     #>save_city_map
         sta     tmp2+1
         ldy     #$00
 @map_loop:
@@ -2036,28 +2036,28 @@ SaveCity:
         inc     tmp2+1
 @check_end:
         lda     tmp0
-        cmp     #$90
+        cmp     #<(city_map + 5776)
         bne     @map_loop
         lda     tmp0+1
-        cmp     #$76
+        cmp     #>(city_map + 5776)
         bne     @map_loop
         ldx     #$00
 @copy_block2:
-        lda     $87ED,x
-        sta     $8867,x
+        lda     graph_history,x
+        sta     save_history,x
         inx
         cpx     #$78
         bne     @copy_block2
         ldx     #$00
 @copy_names:
         lda     name_strings,x
-        sta     $9F6F,x
+        sta     save_frontend,x
         inx
         cpx     #$80
         bne     @copy_names
         lda     #$01
         sta     save_exists
-        sta     $9FEF
+        sta     save_valid
         jsr     StoreSaveChecksum
         jsr     WramWriteDisable
         inc     bankswitch_lock
@@ -2226,17 +2226,17 @@ AskYesNoLoad:
         sta     window_y+1
         jmp     RunYesNoPrompt
 
-; Far-called by InitNewGame (bank $0A) with PRG RAM bank 0 at $8000: copies the saved map ($88DF) into city_map and power_bitmap, then two smaller blocks
+; Far-called by InitNewGame (bank $0A) with PRG RAM bank 0 at $8000: copies save_city_map into city_map, save_history into graph_history and save_frontend into $05B4-$0633
 LoadCity:
         dec     bankswitch_lock
         jsr     WramWriteEnable
-        lda     #$DF
+        lda     #<save_city_map
         sta     tmp0
-        lda     #$88
+        lda     #>save_city_map
         sta     tmp0+1
-        lda     #$00
+        lda     #<city_map
         sta     tmp2
-        lda     #$60
+        lda     #>city_map
         sta     tmp2+1
         ldy     #$00
 @map_loop:
@@ -2251,21 +2251,21 @@ LoadCity:
         inc     tmp2+1
 @check_end:
         lda     tmp2
-        cmp     #$90
+        cmp     #<(city_map + 5776)
         bne     @map_loop
         lda     tmp2+1
-        cmp     #$76
+        cmp     #>(city_map + 5776)
         bne     @map_loop
         ldx     #$00
 @copy_block2:
-        lda     $8867,x
-        sta     $87ED,x
+        lda     save_history,x
+        sta     graph_history,x
         inx
         cpx     #$78
         bne     @copy_block2
         ldx     #$00
 @copy_names:
-        lda     $9F6F,x
+        lda     save_frontend,x
         sta     name_strings,x
         inx
         cpx     #$80
@@ -3600,33 +3600,33 @@ ApplyBannerPadCombo:
 ; Bumps the stored checksum so the next boot fails the check and clears save RAM, then jumps to Reset
 EraseSaveAndReset:
         jsr     WramWriteEnable
-        inc     $8865
+        inc     save_checksum
         jsr     WramWriteDisable
         jmp     Reset
 
-; Computes SaveChecksum and stores it at $8865/$8866 (PRG RAM bank 0 at $8000)
+; Computes SaveChecksum and stores it in save_checksum (PRG RAM bank 0 at $8000)
 StoreSaveChecksum:
         jsr     SaveChecksum
         lda     tmp2
-        sta     $8865
+        sta     save_checksum
         lda     tmp2+1
-        sta     $8866
+        sta     save_checksum+1
         rts
 
-; Called by Reset: if the checksum doesn't match, clears $8000-$9FFF and bumps $8865
+; Called by Reset: if the checksum doesn't match, clears $8000-$9FFF and bumps save_checksum
 CheckSaveRam:
         jsr     SaveChecksum
-        lda     $8865
+        lda     save_checksum
         cmp     tmp2
         bne     ClearSaveRam
-        lda     $8866
+        lda     save_checksum+1
         cmp     tmp2+1
         bne     ClearSaveRam
-        lda     $9FA6
+        lda     save_scenarios_won
         sta     scenarios_won
-        lda     $9FA7
+        lda     save_bonus_unlocked
         sta     bonus_unlocked
-        lda     $9FEF
+        lda     save_valid
         sta     save_exists
         rts
 
@@ -3645,10 +3645,10 @@ ClearSaveRam:
         ldx     tmp0+1
         cpx     #$A0
         bne     @clear_loop
-        inc     $8865
+        inc     save_checksum
         rts
 
-; 16-bit CRC-style value (shift right, XOR $C005) over $8867-$9FFF and two zero bytes
+; 16-bit CRC-style value (shift right, XOR $C005) over save_history to $9FFF and two zero bytes
 SaveChecksum:
         ldy     #$00
         sty     tmp4
@@ -3657,9 +3657,9 @@ SaveChecksum:
         sty     tmp2
         sty     tmp2+1
         sty     tmp0
-        lda     #$88
+        lda     #>save_history
         sta     tmp0+1
-        ldy     #$67
+        ldy     #<save_history
 @byte_loop:
         lda     (tmp0),y
         jsr     CrcAddByte

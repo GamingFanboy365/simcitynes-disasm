@@ -359,7 +359,7 @@ mul_b_shadow       = $05A2        ; Copy of the value the second thread last wro
 mul_a_shadow       = $05A3        ; Last value written to MMC5_MUL_A by the multiply/map-read code; NmiTail rewrites MMC5_MUL_B/A from $05A2/$05A3 before resuming the second thread
 mul_saved_x        = $05A4        ; Multiply8x8/16x8/32x8/16x16 keep X here while X indexes the stack; ExplodeTileAt saves and restores it
 mul_carry          = $05A5        ; 3 bytes, Multiply16x8/32x8/16x16: high bytes of partial products carried into the next column (16x16 uses all 3)
-save_exists        = $05A8        ; 1 once a city has been saved (copied from save RAM $9FEF by CheckSaveRam); the title screen and LoadCityWithPrompt check it
+save_exists        = $05A8        ; 1 once a city has been saved (copied from save_valid by CheckSaveRam); the title screen and LoadCityWithPrompt check it
 unpack_count       = $05A9        ; 2 bytes, UnpackToVram: byte count of the current command (+1), low then high; doubled for $40 commands; high byte counts 256-byte chunks of copy commands
 unpack_src         = $05AB        ; 2 bytes, VRAM source address of a copy command (tmp4 + offset), low then high
 unpack_tmp         = $05AD        ; Outer 256-byte loop counter of write commands; also bit-reverse scratch (ReverseChunkBits) and back offset (ReadVramChunkBackward)
@@ -367,8 +367,8 @@ unpack_streams_left = $05AE        ; Streams left in the packed-data header Unpa
 unpack_chunk_size  = $05AF        ; Bytes in the current copy chunk (0 = 256), from VramCopyChunkSize
 chr_bank_copy      = $05B0        ; 4 bytes, Copies of MMC5 CHR banks 0-3; Nmi rewrites the banks from these while $0583 is 0
 name_strings       = $05B4        ; 55 bytes, Five 11-byte strings: length+1, then up to 10 characters. Tentative: the first is the city name (a scenario's name is copied there)
-scenarios_won      = $05EB        ; One bit per scenario 0-7 (ScenarioWonBits); saved at $9FA6
-bonus_unlocked     = $05EC        ; Set once all six first scenarios are won; shows scenarios 6 and 7. Saved at $9FA7
+scenarios_won      = $05EB        ; One bit per scenario 0-7 (ScenarioWonBits); saved at save_scenarios_won
+bonus_unlocked     = $05EC        ; Set once all six first scenarios are won; shows scenarios 6 and 7. Saved at save_bonus_unlocked
 res_pop            = $05ED        ; 2 bytes, Residential population units from the last scan (population = (com + ind) x 8 + res, x 20)
 com_pop            = $05EF        ; 2 bytes
 ind_pop            = $05F1        ; 2 bytes
@@ -557,6 +557,34 @@ pop_density_map    = $821F      ; 19x19: layer 2, "Population Density"
 growth_map         = $82D4      ; 19x19: layer 3, "Population Rate of Growth"
 police_map         = $8389      ; 10x10: layer 9, "City Service Police Radius"
 fire_map           = $83BB      ; 10x10: layer 8, "City Service Fire Radius"
+; Graph history (also PRG RAM bank 0). Six series of 10 one-byte values,
+; oldest first: ShiftHistory10 (bank $0A) scrolls the 10-year series yearly
+; and adds the new year's value as entry 9; ShiftHistory100 scrolls the
+; 100-year series once a decade and copies entry 9 of each 10-year series.
+graph_history      = $87ED      ; 120 bytes: the twelve series below
+hist10_res         = $87ED      ; 10 bytes: residential population / 128
+hist10_com         = $87F7      ; 10 bytes: commercial population / 16
+hist10_ind         = $8801      ; 10 bytes: industrial population / 16
+hist10_crime       = $880B      ; 10 bytes: avg_crime high byte, eased in a quarter of the way each year
+hist10_funds       = $8815      ; 10 bytes: funds high byte, eased the same way
+hist10_cashflow    = $881F      ; 10 bytes: cash_flow / 32 + $80, $FF if larger
+hist100_res        = $8829      ; 10 bytes: one entry per decade, same scales as above
+hist100_com        = $8833      ; 10 bytes
+hist100_ind        = $883D      ; 10 bytes
+hist100_crime      = $8847      ; 10 bytes
+hist100_funds      = $8851      ; 10 bytes
+hist100_cashflow   = $885B      ; 10 bytes
+; The graph screen (bank $07) maps PRG RAM bank 0 at $6000 instead:
+graph_history_6000 = city_map + (graph_history - $8000)
+; The battery-backed save, also PRG RAM bank 0. SaveChecksum covers
+; save_history to the end of the bank ($8867-$9FFF).
+save_checksum      = $8865      ; 2 bytes: SaveChecksum's value; a mismatch at Reset clears the bank
+save_history       = $8867      ; 120 bytes: copy of graph_history
+save_city_map      = $88DF      ; 5776 bytes: copy of city_map (power_bitmap is not saved)
+save_frontend      = $9F6F      ; 128 bytes: copy of $05B4-$0633 (name_strings onwards)
+save_scenarios_won = $9FA6      ; its copy of scenarios_won
+save_bonus_unlocked = $9FA7     ; its copy of bonus_unlocked
+save_valid         = $9FEF      ; 1 once a city has been saved; copied to save_exists at Reset
 window_save_tiles  = $7C40        ; Work RAM: background under window slot 0 (slot 1 at $7D40), 16 bytes a line
 window_save_exram  = $7E20        ; Work RAM: ExRAM under window slot 0 (slot 1 at $7F20), 16 bytes a line
 

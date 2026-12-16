@@ -199,7 +199,7 @@
 8EFB DrawNextGraphColumn ; Draws one bar of a selected series each frame (alternating the two in $0598/$0599); after 20 frames clears $0116
 8F1A @next_column
 8F2C @done
-8F2D GraphBarHeight ; A = series. Returns in A the scaled value for column $059B/2 from the history at $67ED (RAM bank 0), shifted right 1-3 by the series' maximum (always 3 for series 4)
+8F2D GraphBarHeight ; A = series. Returns in A the scaled value for column $059B/2 from graph_history_6000 (PRG RAM bank 0 seen at $6000); series 0-5 are the 10-year set, graph_range adds 60 for the 100-year set, shifted right 1-3 by the series' maximum (always 3 for series 4)
 8F3E @have_range_offset
 8F5A @max_loop
 8F63 @not_bigger

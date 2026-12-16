@@ -106,6 +106,11 @@ SHA-1  6ba9ea7000b2beb1a8ffabd198f4dc1338cb850e   (262,160 bytes, iNES header in
      branch target that is only reached from inside its own routine into a
      ca65 local label: `@Lxxxx` until it has a name, `@name` after. Labels
      reached from anywhere else stay global.
+   - `tools/apply_fixups.py` (run last) applies `tools/trace/bankNN.fixups`:
+     operands da65 can't write the way we want. Its `symbol` rules name PRG
+     RAM bank 0 where the code sees it at `$8000`, a window that in other
+     banks holds ROM; the tracer leaves RAM names in `$8000`–`$BFFF` out so
+     they can't clash with code labels.
    - Banks `$08` (metasprites) and `$0E` (DMC samples) hold no code, so
      `tools/gen_data_banks.py` lays them out by structure instead of going
      through da65.

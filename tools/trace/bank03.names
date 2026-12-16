@@ -197,7 +197,7 @@ AF90 @power_off
 AF9B @done
 AFA0 SaveCityWithPrompt ; Asks yes/no; on Yes runs SaveCity, closes the window and returns carry set; otherwise carry clear
 AFBA @declined
-AFBC SaveCity ; Copies city_map/power_bitmap to $88DF, $87ED-$8864 to $8867, and $05B4-$0633 to $9F6F; sets save_exists and $9FEF to 1 and stores the checksum
+AFBC SaveCity ; Copies city_map to save_city_map, graph_history to save_history and $05B4-$0633 to save_frontend; sets save_exists and save_valid to 1 and stores the checksum
 AFD3 @map_loop
 AFDD @inc_dest
 AFE3 @check_end
@@ -221,7 +221,7 @@ B0F8 LoadCityWithPrompt ; If save_exists is 0 plays effect 2 and returns. Otherw
 B103 @has_save
 B12E @done
 B130 AskYesNoLoad ; Like AskYesNo but with $8B = $10 (a different window)
-B143 LoadCity ; Far-called by InitNewGame (bank $0A) with PRG RAM bank 0 at $8000: copies the saved map ($88DF) into city_map and power_bitmap, then two smaller blocks
+B143 LoadCity ; Far-called by InitNewGame (bank $0A) with PRG RAM bank 0 at $8000: copies save_city_map into city_map, save_history into graph_history and save_frontend into $05B4-$0633
 B15A @map_loop
 B164 @inc_dest
 B16A @check_end
@@ -381,11 +381,11 @@ BBBF @done
 BBC0 ApplyBannerPadCombo ; If banner_pad_combo is 3, toggles bit 4 of option_flags (with it set, bank $07 $8461 charges nothing for building)
 BBCF @done
 BBD0 EraseSaveAndReset ; Bumps the stored checksum so the next boot fails the check and clears save RAM, then jumps to Reset
-BBDC StoreSaveChecksum ; Computes SaveChecksum and stores it at $8865/$8866 (PRG RAM bank 0 at $8000)
-BBEA CheckSaveRam ; Called by Reset: if the checksum doesn't match, clears $8000-$9FFF and bumps $8865
+BBDC StoreSaveChecksum ; Computes SaveChecksum and stores it in save_checksum (PRG RAM bank 0 at $8000)
+BBEA CheckSaveRam ; Called by Reset: if the checksum doesn't match, clears $8000-$9FFF and bumps save_checksum
 BC0E ClearSaveRam
 BC1A @clear_loop
-BC2B SaveChecksum ; 16-bit CRC-style value (shift right, XOR $C005) over $8867-$9FFF and two zero bytes
+BC2B SaveChecksum ; 16-bit CRC-style value (shift right, XOR $C005) over save_history to $9FFF and two zero bytes
 BC3F @byte_loop
 BC56 CrcAddByte ; Adds A to the running SaveChecksum value in tmp2/tmp2+1 (8 shift-right steps, XOR $C005 when a 1 falls out)
 BC62 @bit_loop

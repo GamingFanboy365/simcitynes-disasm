@@ -33,11 +33,11 @@ the work RAM there.
 |---------|------|--------------|
 | `UpdateDemand` (`$A034`) | at start, then every other pass | Recomputes three signed demand values at `$05F3`–`$05F5` (clamped to −128…127) and scaled copies at `$0502`–`$0504`. Uses population counts, `tax_rate` plus a difficulty offset (looked up in `TaxDemandEffect`, capped at 20) and the multiply/divide helpers in bank `$0F`. **Tentative:** residential, commercial and industrial demand. |
 | `SpreadPower` (`$A1FD`) | at start, and by speed | Clears `power_bitmap`, works out a capacity from the counts at `$0686` × 700 and `$0687` × 2000, then floods outwards from the plant positions listed in PRG RAM (`$83ED`…), marking each reached tile's bit. A far call to `$B958` in bank `$0B` decides whether a tile carries power. **Tentative:** `$0686` and `$0687` are the coal and nuclear plant counts. |
-| `ShiftHistory10` (`$A550`) | yearly | Scrolls six 10-entry graph series at `$87ED` and stores this year's values. |
+| `ShiftHistory10` (`$A550`) | yearly | Scrolls the six 10-year graph series (`hist10_res` … `hist10_cashflow`, from `$87ED`) and stores this year's values as entry 9. Scales: residential population ÷ 128, commercial and industrial ÷ 16, crime and funds eased a quarter of the way from last year's value, cash flow ÷ 32 + `$80`. See *Graph history* in `include/ram.inc`. |
 | `YearlyBudget` (`$A6CC`) | yearly | Adds an income value (`$063A`) to `funds` and subtracts four costs (`$063F`, `$0641`, `$0643`, `$0645`). While `$0632` counts down, it also subtracts 500 a year. Works out funding ratios at `$0658`–`$065A`. |
 | `EvaluateCity` (`$A961`) | at start, then yearly | If the population count at `$0672` is zero, clears the results. Otherwise runs the five routines below. |
 | `YearLastDigit` (`$A000`) | yearly | Returns `sim_year` mod 10. When it is 0, the loop also calls `ShiftHistory100`. |
-| `ShiftHistory100` (`$A65C`) | once a decade | Scrolls a second set of six series at `$8829`, ten entries each, fed from the 10-year set. |
+| `ShiftHistory100` (`$A65C`) | once a decade | Scrolls the six 100-year series (`hist100_res` …, from `$8829`) and copies entry 9 of each 10-year series into them. |
 | `CheckMessages` (`$AEA1`) | every pass | Scenario end, practice-game messages, advisor checks and milestone checks (below). |
 
 ### Yearly evaluation
