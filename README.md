@@ -17,6 +17,10 @@ December 2018. The source here assembles with
 
 `██████████████████████████████`
 
+**RAM named: 44.94%** (271 named in `include/ram.inc`, 332 addresses still raw)
+
+`█████████████░░░░░░░░░░░░░░░░░`
+
 | Bank | Disassembled | Named labels | Named |
 |------|-------------:|-------------:|-------|
 | $00 | 100.00% |  134 of 134  | `████████████████████` |
@@ -36,7 +40,7 @@ December 2018. The source here assembles with
 | $0E | 100.00% |    4 of 4    | `████████████████████` |
 | $0F | 100.00% |  273 of 273  | `████████████████████` |
 
-_Disassembled: PRG bytes written as source rather than pulled raw from the base ROM (CHR graphics are not counted). Named: labels with a real name rather than da65's automatic `Lxxxx` (local `@Lxxxx` labels inside routines count as unnamed). Regenerate with `make progress`._
+_Disassembled: PRG bytes written as source rather than pulled raw from the base ROM (CHR graphics are not counted). Named: labels with a real name rather than da65's automatic `Lxxxx` (local `@Lxxxx` labels inside routines count as unnamed). RAM: CPU RAM addresses with a name, against distinct addresses still written as raw numbers. Regenerate with `make progress`._
 <!-- progress:end -->
 
 ## Building

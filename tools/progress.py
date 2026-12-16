@@ -10,6 +10,10 @@ much of that is understood: the share of each bank's labels that have a real
 name instead of da65's automatic Lxxxx name. Local labels count too: @Lxxxx
 is still automatic, @name is named.
 
+The RAM measure counts CPU RAM addresses ($0000-$07FF): one named in
+include/ram.inc (with every byte of a "N bytes" entry), against the distinct
+addresses that instructions still write as raw numbers outside those.
+
 Usage:
     tools/progress.py                 print the summary
     tools/progress.py --update FILE   also rewrite the block between the
@@ -70,12 +74,38 @@ def labels_per_bank():
     return counts
 
 
+RAM_DEF_RE = re.compile(r"^([a-z_][a-z0-9_]*)\s*=\s*\$([0-9A-Fa-f]{2,4})\b(.*)$")
+RAM_SIZE_RE = re.compile(r";\s*(\d+) bytes")
+RAM_OPERAND_RE = re.compile(
+    r"^\s*(?:@?[A-Za-z_][A-Za-z0-9_]*:\s*)?[a-z]{3}\s+\(?\$([0-9A-F]{2,4})\b")
+
+
+def ram_counts():
+    """Return (named entries, raw addresses) for CPU RAM $0000-$07FF."""
+    covered, entries = set(), 0
+    for line in (ROOT / "include" / "ram.inc").read_text().splitlines():
+        m = RAM_DEF_RE.match(line)
+        if not m or int(m.group(2), 16) >= 0x800:
+            continue
+        entries += 1
+        addr = int(m.group(2), 16)
+        size = int(s.group(1)) if (s := RAM_SIZE_RE.search(m.group(3))) else 1
+        covered.update(range(addr, addr + size))
+    raw = set()
+    for path in sorted((ROOT / "src").glob("*.s")):
+        for line in path.read_text().splitlines():
+            m = RAM_OPERAND_RE.match(line)
+            if m and (a := int(m.group(1), 16)) < 0x800 and a not in covered:
+                raw.add(a)
+    return entries, len(raw)
+
+
 def bar(fraction, width=30):
     filled = round(fraction * width)
     return "█" * filled + "░" * (width - filled)
 
 
-def render(raw, labels):
+def render(raw, labels, ram):
     done_total = PRG_SIZE - sum(raw)
     pct_total = 100 * done_total / PRG_SIZE
     named_total = sum(n for n, _ in labels)
@@ -90,6 +120,11 @@ def render(raw, labels):
         f"({named_total:,} of {label_total:,})",
         "",
         f"`{bar(named_total / max(label_total, 1))}`",
+        "",
+        f"**RAM named: {100 * ram[0] / max(sum(ram), 1):.2f}%** "
+        f"({ram[0]:,} named in `include/ram.inc`, {ram[1]:,} addresses still raw)",
+        "",
+        f"`{bar(ram[0] / max(sum(ram), 1))}`",
         "",
         "| Bank | Disassembled | Named labels | Named |",
         "|------|-------------:|-------------:|-------|",
@@ -106,7 +141,7 @@ def render(raw, labels):
         "",
         "_Disassembled: PRG bytes written as source rather than pulled raw from the "
         "base ROM (CHR graphics are not counted). Named: labels with a real name "
-        "rather than da65's automatic `Lxxxx` (local `@Lxxxx` labels inside routines count as unnamed). Regenerate with `make progress`._",
+        "rather than da65's automatic `Lxxxx` (local `@Lxxxx` labels inside routines count as unnamed). RAM: CPU RAM addresses with a name, against distinct addresses still written as raw numbers. Regenerate with `make progress`._",
     ]
     return "\n".join(lines)
 
@@ -125,7 +160,7 @@ def main():
     ap.add_argument("--update", metavar="FILE", type=pathlib.Path)
     args = ap.parse_args()
     raw = raw_bytes_per_bank()
-    block = render(raw, labels_per_bank())
+    block = render(raw, labels_per_bank(), ram_counts())
     if args.update:
         update(args.update, block)
     print(block)
