@@ -4,9 +4,9 @@
 .include "hardware.inc"
 .include "ram.inc"
 .include "macros.inc"
+.export Bank09StateTable, Bank09Table2, WithRamBank0, JumpTableBigEndian
 
 ; Labels other banks may use (they are auto-imported there).
-.export Bank09StateTable, Bank09Table2, WithRamBank0, JumpTableBigEndian
 
 .segment "BANK09"
 
@@ -776,7 +776,7 @@ LA702:  adc     $010E
 
 LA737:  lda     $0113
         jsr     JumpTableBigEndian
-; 10 big-endian handler addresses
+; 10 big-endian handler addresses, indexed by $0113
 Bank09Table2:
         .byte   $A7,$51,$A7,$6D,$A7,$CD,$A7,$CD
         .byte   $A8,$5D,$A7,$CD,$A7,$CD,$A7,$CD

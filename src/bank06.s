@@ -4,12 +4,12 @@
 .include "hardware.inc"
 .include "ram.inc"
 .include "macros.inc"
+.export Unused8097
 
 ; Addresses in other banks
 LB430 = $B430
 
 ; Labels other banks may use (they are auto-imported there).
-.export Unused8097
 
 .segment "BANK06"
 

@@ -4,6 +4,9 @@
 .include "hardware.inc"
 .include "ram.inc"
 .include "macros.inc"
+.export PlaySfx02, SetSfxRequest, SetMusicRequest, SetSfx2Request
+.export PlaySfx2_08, PlaySfx2_04, PlaySfx01, PlaySfx04, PlaySfx08
+.export PlaySfx2_20, PlaySfx2_40, UnusedB07D, UnusedPaletteFragment
 
 ; Addresses in other banks
 L871F = $871F
@@ -16,9 +19,6 @@ L9CD4 = $9CD4
 L9E6E = $9E6E
 
 ; Labels other banks may use (they are auto-imported there).
-.export PlaySfx02, SetSfxRequest, SetMusicRequest, SetSfx2Request
-.export PlaySfx2_08, PlaySfx2_04, PlaySfx01, PlaySfx04, PlaySfx08
-.export PlaySfx2_20, PlaySfx2_40, UnusedB07D, UnusedPaletteFragment
 
 .segment "BANK0D"
 
@@ -2650,7 +2650,7 @@ LBF3B:  jsr     LBF84
         farcall $ADBE, $F7, $F3
         farcall $A000, $FC, $F3
         farcall $BA63, $F7, $F3
-        farcall $8000, $F7, $F3
+        farcall Bank07Start, $F7, $F3
         jsr     LBF84
 LBF6D:  jsr     LBF84
         jsr     L9CD4

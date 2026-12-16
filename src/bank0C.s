@@ -4,6 +4,9 @@
 .include "hardware.inc"
 .include "ram.inc"
 .include "macros.inc"
+.export MainModeStep, ModeHandlers, FinishModeStep, JumpTableInline
+.export UnusedWindowPosition, MapBank02, RestoreBankA000, DrawDemandMeter
+.export UnusedClear53, QueuesBusy, UnusedSecRts
 
 ; Addresses in other banks
 LA0AE = $A0AE
@@ -34,9 +37,6 @@ LBF1F = $BF1F
 LBF90 = $BF90
 
 ; Labels other banks may use (they are auto-imported there).
-.export MainModeStep, ModeHandlers, FinishModeStep, JumpTableInline
-.export UnusedWindowPosition, MapBank02, RestoreBankA000, DrawDemandMeter
-.export UnusedClear53, QueuesBusy, UnusedSecRts
 
 .segment "BANK0C"
 
@@ -370,7 +370,7 @@ L829F:  cpx     #$0C
 L82A9:  cpx     #$0D
         bne     L82BD
         sta     $0526
-        farcall $A0AB, $FC, $F2
+        farcall DrawDisasterIcons, $FC, $F2
         jmp     FinishModeStep
 
 L82BA:  jsr     PlaySfx02
@@ -395,7 +395,7 @@ L82DC:  cmp     #$0D
         lda     #$FF
         sta     $D6
         sta     $0526
-        farcall $A0AB, $FC, $F2
+        farcall DrawDisasterIcons, $FC, $F2
         jmp     FinishModeStep
 
 L82F1:  asl     a
@@ -633,7 +633,7 @@ L850C:  jsr     LA0AE
         lda     #$05
         sta     $88
         jsr     LB341
-        farcall $A140, $F4, $F3
+        farcall ShowBannerScreen, $F4, $F3
         jsr     LB358
         jsr     LBF0E
         lda     $0537
@@ -720,7 +720,7 @@ L85EC:  jmp     FinishModeStep
 
 L85EF:  jsr     QueuesBusy
         bcs     L8600
-        farcall $8000, $F7, $F3
+        farcall Bank07Start, $F7, $F3
         lda     #$00
         sta     $0541
 L8600:  jmp     FinishModeStep

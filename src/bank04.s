@@ -4,12 +4,12 @@
 .include "hardware.inc"
 .include "ram.inc"
 .include "macros.inc"
+.export BannerPalette, Bank04Data
 
 ; Addresses in other banks
 LA488 = $A488
 
 ; Labels other banks may use (they are auto-imported there).
-.export BannerPalette, Bank04Data
 
 .segment "BANK04"
 

@@ -41,14 +41,17 @@ SHA-1  6ba9ea7000b2beb1a8ffabd198f4dc1338cb850e   (262,160 bytes, iNES header in
      `tools/trace/bankNN.entries` and `tools/trace/bankNN.names`.
    - `da65` disassembles using the tracer's map, and `tools/import_bank.py`
      turns that into `src/bankNN.s`, using the shared includes and macros.
-   - Banks export their named labels (all except `$0B` and the first part
-     of `$0A`), and the build auto-imports them
+   - Every bank exports its named labels, and the build auto-imports them
      (`ca65 -U`), so other banks can call their routines by name.
    - Most banks are generated entirely from their files in `tools/trace/`
      (`.args`, `.entries`, `.names`) by `tools/reimport_bank.sh NN`, or for
      banks `$00` and `$0A` by `tools/reimport_sound_banks.sh`. Names and
      comments are changed in those files and the script is re-run. Banks
      `$0B` and `$0F` were imported earlier and are edited by hand.
+   - `tools/link_names.py` (run by both reimport scripts) keeps every bank's
+     `.export` block complete and writes far calls with the target's name
+     (`farcall LoadCity, $00, $F3`), looking the name up in whichever bank
+     the call maps at the target address.
    - Banks `$08` (metasprites) and `$0E` (DMC samples) hold no code, so
      `tools/gen_data_banks.py` lays them out by structure instead of going
      through da65.

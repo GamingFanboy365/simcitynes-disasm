@@ -4,6 +4,28 @@
 .include "hardware.inc"
 .include "ram.inc"
 .include "macros.inc"
+.export YearLastDigit, PowersOfTenLo, PowersOfTenHi, UpdateDemand
+.export AdjustDemand, TaxDemandEffect, SpreadPower, StepCursorDir
+.export PushPowerTile, MarkPowered, BitMaskTable, InitNewGame
+.export ClassSoundTable, StartFundsLo, StartFundsHi, ScenarioYearLo
+.export ScenarioYearHi, ScenarioValue, ScenarioLength, ScenarioNoticeMask
+.export ScenarioCityClass, ShiftHistory10, ShiftHistory100, YearlyBudget
+.export DifficultyTaxLo, DifficultyTaxHi, DifficultyCostLo, DifficultyCostHi
+.export EvaluateCity, ClearEvaluation, AssessCityValue
+.export UpdatePopulationClass, ClassThresholdHi, ClassThresholdMid
+.export ClassThresholdLo, SurveyProblems, CastProblemVotes
+.export ZoneBalanceProblem, Problem6Value, UpdateCityScore, ScaleScore85
+.export ScaleScoreByFunding, PollApproval, CheckMessages, RunMilestoneCheck
+.export MilestoneReached, QueueMessage, CountActiveDisasters, LogEvent
+.export ComparePopulation, BitTable, MilestoneCheckLo, MilestoneCheckHi
+.export MilestonePopLo, MilestonePopMid, MilestonePopHi, AdvisorRequest
+.export CheckScenarioEnd, CheckPracticeMessages, PracticeGoalCheck
+.export CheckAdvisors, RunAdvisorCheck, AdvisorCheckTable, PackedScreenA
+.export PackedScreenB, Bank0A_Filler, Sfx9800, Sfx9818, Sfx9840, Sfx9857
+.export Sfx9877, Sfx9880, Sfx98AD, Sfx98BB, SfxDispatch, SoundFiller
+.export EnvelopesShort, EnvelopesLong, EnvelopeFiller, NotePeriods
+.export NoteLengths, SilenceForSfx, SilenceForSample, SfxDone
+.export SoundEndFiller
 
 .segment "BANK0A"
 
@@ -505,7 +527,7 @@ LA3D1:  sta     $05ED,x
         sta     $0615
         ldx     start_type
         bne     LA3FF
-        farcall $B143, $00, $F3
+        farcall LoadCity, $00, $F3
         jmp     LA494
 
 LA3FF:  dex
@@ -2599,10 +2621,6 @@ Bank0A_Filler:
         .byte   $00,$00,$00,$00
 
 ; Labels other banks may use (they are auto-imported there).
-.export Sfx9800, Sfx9818, Sfx9840, Sfx9857, Sfx9877, Sfx9880, Sfx98AD
-.export Sfx98BB, SfxDispatch, SoundFiller, EnvelopesShort, EnvelopesLong
-.export EnvelopeFiller, NotePeriods, NoteLengths, SilenceForSfx
-.export SilenceForSample, SfxDone, SoundEndFiller
 
 .segment "BANK0A_SOUND"
 

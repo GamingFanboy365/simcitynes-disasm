@@ -4,13 +4,6 @@
 .include "hardware.inc"
 .include "ram.inc"
 .include "macros.inc"
-
-; Addresses in other banks
-Bank05_8000 = $8000
-Bank05_8CC8 = $8CC8
-Bank03_ACD6 = $ACD6
-
-; Labels other banks may use (they are auto-imported there).
 .export Reset, MainThreadLoop, RunModeStep, BootTagText, Nmi
 .export ColorCycleTable, BitMasks, UpdateScroll, ApplyPpuShadows
 .export SetupScanlineIrq, ArmScanlineIrq, Irq, WasteTime, WaitForNmi
@@ -30,6 +23,13 @@ Bank03_ACD6 = $ACD6
 .export AddYToTmp0, AddYToTmp2, BgPalettes, SpritePalettes, RandomBelow
 .export Divide16, Multiply8x8, Multiply16x8, Multiply32x8, Multiply16x16
 .export Unused_FFA2, UnknownWords_FFE0, Vectors
+
+; Addresses in other banks
+Bank05_8000 = $8000
+Bank05_8CC8 = $8CC8
+Bank03_ACD6 = $ACD6
+
+; Labels other banks may use (they are auto-imported there).
 
 .segment "BANK0F"
 
@@ -181,9 +181,9 @@ LE13A:  dex
         rts
 
 LE148:  jsr     ResetUpdateQueues
-        farcall $A3BE, $00, $FA
+        farcall InitNewGame, $00, $FA
         jsr     InitThreads
-        farcall $8000, $FC, $FD
+        farcall MainModeStep, $FC, $FD
         rts
 
 ; 'ISHI' + $FF; compared with boot_tag to tell a warm boot from a cold one

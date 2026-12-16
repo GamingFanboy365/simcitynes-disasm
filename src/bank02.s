@@ -4,13 +4,13 @@
 .include "hardware.inc"
 .include "ram.inc"
 .include "macros.inc"
+.export SetBannerChrBanks, BannerChr0, BannerChr1, BannerChr2, BannerChr3
+.export DrawDisasterIcons
 
 ; Addresses in other banks
 L8BF9 = $8BF9
 
 ; Labels other banks may use (they are auto-imported there).
-.export SetBannerChrBanks, BannerChr0, BannerChr1, BannerChr2, BannerChr3
-.export DrawDisasterIcons
 
 .segment "BANK02"
 

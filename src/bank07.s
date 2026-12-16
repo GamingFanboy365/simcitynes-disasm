@@ -4,12 +4,12 @@
 .include "hardware.inc"
 .include "ram.inc"
 .include "macros.inc"
+.export Bank07Start, TitleScreen, Bank07Leftover
 
 ; Addresses in other banks
 LB040 = $B040
 
 ; Labels other banks may use (they are auto-imported there).
-.export Bank07Start, TitleScreen, Bank07Leftover
 
 .segment "BANK07"
 
@@ -713,7 +713,7 @@ L8514:  jsr     WaitForNmi
         and     #$CA
         cmp     #$CA
         bne     L8526
-        farcall $BBD0, $00, $F3
+        farcall EraseSaveAndReset, $00, $F3
 L8526:  jsr     L8540
         bit     $0142
         bmi     L8534

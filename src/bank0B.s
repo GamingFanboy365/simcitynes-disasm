@@ -4,22 +4,32 @@
 .include "hardware.inc"
 .include "ram.inc"
 .include "macros.inc"
+.export SimThreadStart, SimLoop, SpeedSkipMask, SpeedPhaseMask, SpeedPhaseA
+.export SpeedPhaseB, SpeedPhaseC, YieldToMainThread, ScanWholeMap
+.export SnapToBuildingCorner, BuildingCornerDX, BuildingCornerDY, GetMapTile
+.export SetMapTile, StepCursor, StepCursorOpposite, CursorUp, CursorRight
+.export CursorDown, CursorLeft, CursorBlocked, SaveCursor, RestoreCursor
+.export ClearScanTotals, AdvanceTileAnimation, TileAnimationNext
+.export UnusedBlockDistance, ReadMap19_816A, ReadMap19_82D4, ReadMap19_821F
+.export ReadMap19_80B5, ReadMap19_8000, ReadMap19_83ED, ReadMap19
+.export ReadMap38_7962, ReadMap10, ReadMapNibble, BlockDistance
+.export BitMasksMsbFirst, TileFlags
 
 .segment "BANK0B"
 
 SimThreadStart:
-        farcall_xy $A034, $00, $FA
+        farcall_xy UpdateDemand, $00, $FA
         jsr     ClearScanTotals
         jsr     ScanWholeMap
         jsr     LAD97
-        farcall_xy $A1FD, $00, $FA
+        farcall_xy SpreadPower, $00, $FA
         jsr     LAAD8
         jsr     LADAD
         jsr     LAC93
         lda     #$FF
         sta     $0108
         sta     $0109
-        farcall_xy $A961, $00, $FA
+        farcall_xy EvaluateCity, $00, $FA
         lda     #$00
         sta     sim_pass
 ; One pass of the simulation; loops forever
@@ -29,7 +39,7 @@ SimLoop:
         lda     sim_pass
         lsr     a
         bcc     LA047
-        farcall_xy $A034, $00, $FA
+        farcall_xy UpdateDemand, $00, $FA
 LA047:  jsr     AdvanceTileAnimation
         lda     frame_counter
         sta     rng_state
@@ -72,19 +82,19 @@ LA05D:  lda     #$00
 LA0A9:  inc     sim_year
         bne     LA0B1
         inc     sim_year+1
-LA0B1:  farcall_xy $A550, $00, $FA
-        farcall_xy $A6CC, $00, $FA
-        farcall_xy $A961, $00, $FA
+LA0B1:  farcall_xy ShiftHistory10, $00, $FA
+        farcall_xy YearlyBudget, $00, $FA
+        farcall_xy EvaluateCity, $00, $FA
         jsr     AdvanceTileAnimation
-        farcall_xy $A000, $00, $FA
+        farcall_xy YearLastDigit, $00, $FA
         lda     $E6
         bne     LA0DB
-        farcall_xy $A65C, $00, $FA
+        farcall_xy ShiftHistory100, $00, $FA
 LA0DB:  jsr     LB278
         jsr     AdvanceTileAnimation
 LA0E1:  jsr     LB2AB
         jsr     AdvanceTileAnimation
-        farcall_xy $AEA1, $00, $FA
+        farcall_xy CheckMessages, $00, $FA
 LA0EE:  ldy     game_speed
         cpy     #$03
         bne     LA0FB
@@ -96,7 +106,7 @@ LA0FB:  lda     SpeedSkipMask,y
         bne     LA117
         lda     #$02
         jsr     LB2F6
-        farcall_xy $A1FD, $00, $FA
+        farcall_xy SpreadPower, $00, $FA
         lda     #$02
         jsr     LB2E5
         jsr     AdvanceTileAnimation
@@ -908,7 +918,7 @@ LA7B8:  cmp     #$60
         lda     $0686
         bmi     LA7C4
         inc     $0686
-LA7C4:  farcall_xy $A32F, $00, $FA
+LA7C4:  farcall_xy PushPowerTile, $00, $FA
         rts
 
 LA7CC:  cmp     #$61
@@ -916,7 +926,7 @@ LA7CC:  cmp     #$61
         lda     $0687
         bmi     LA7D8
         inc     $0687
-LA7D8:  farcall_xy $A32F, $00, $FA
+LA7D8:  farcall_xy PushPowerTile, $00, $FA
         rts
 
 LA7E0:  cmp     #$50
@@ -3336,7 +3346,7 @@ LBB73:  pla
         and     #$FE
         sta     $33
         ldy     #$06
-        farcall_xy $B072, $00, $FA
+        farcall_xy LogEvent, $00, $FA
         lda     #$20
         sta     $D8
         lda     #$01
@@ -3403,7 +3413,7 @@ LBC04:  pla
         dey
         bne     LBB9A
 LBC0E:  ldy     #$07
-        farcall_xy $B072, $00, $FA
+        farcall_xy LogEvent, $00, $FA
         lda     #$21
         sta     $D8
         lda     #$01
@@ -3444,7 +3454,7 @@ LBC6E:  jsr     YieldToMainThread
         lda     $0674
         bne     LBC6E
         ldy     #$0A
-        farcall_xy $B072, $00, $FA
+        farcall_xy LogEvent, $00, $FA
         lda     #$0A
         sta     $D8
         lda     #$01
@@ -3488,7 +3498,7 @@ LBC9D:  lda     $013E
         and     #$F7
         sta     $33
         ldy     #$09
-        farcall_xy $B072, $00, $FA
+        farcall_xy LogEvent, $00, $FA
         lda     #$23
         sta     $D8
         lda     #$01
@@ -3540,7 +3550,7 @@ LBD40:  lda     $013E
         lda     #$01
         sta     $06CA
         ldy     #$0B
-        farcall_xy $B072, $00, $FA
+        farcall_xy LogEvent, $00, $FA
         lda     #$09
         sta     $D8
         lda     #$01
@@ -3748,7 +3758,7 @@ LBEEA:  pla
         cpx     #$50
         bne     LBEB9
         ldy     #$0C
-        farcall_xy $B072, $00, $FA
+        farcall_xy LogEvent, $00, $FA
 LBF02:  lda     map_x
         sta     $0636
         lda     map_y

@@ -4,8 +4,6 @@
 .include "hardware.inc"
 .include "ram.inc"
 .include "macros.inc"
-
-; Labels other banks may use (they are auto-imported there).
 .export SoundInitEntry, SoundFrame, SoundInit, MusicStop, ApuRestart
 .export UpdateMusic, StartSong, FindSongStart, NextPattern, MusicStep
 .export NoteDecay, GetEnvelope, PitchWobble, PitchSlide, ApplyFade
@@ -16,6 +14,8 @@
 .export SongOrder, SoundFiller2, PatternHeaders, PatternData, SoundFiller3
 .export DrawBanner, BannerPosition, QueueBannerRow, BannerColumn
 .export BannerLength, BannerRowLo, BannerRowHi, BannerText, Bank00Filler
+
+; Labels other banks may use (they are auto-imported there).
 
 .segment "BANK00"
 

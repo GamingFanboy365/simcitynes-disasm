@@ -4,14 +4,14 @@
 .include "hardware.inc"
 .include "ram.inc"
 .include "macros.inc"
+.export ShowBannerScreen, BannerMusic, LoadCity, EraseSaveAndReset
+.export StoreSaveChecksum, CheckSaveRam, ClearSaveRam, SaveChecksum
 
 ; Addresses in other banks
 L8017 = $8017
 L81C9 = $81C9
 
 ; Labels other banks may use (they are auto-imported there).
-.export ShowBannerScreen, BannerMusic, LoadCity, EraseSaveAndReset
-.export StoreSaveChecksum, CheckSaveRam, ClearSaveRam, SaveChecksum
 
 .segment "BANK03"
 
@@ -204,7 +204,7 @@ LA144:  sta     $70,x
         jsr     LAA9F
         jsr     HideAllSprites
         jsr     WaitForNmi
-        farcall $A000, $F2, $F2
+        farcall SetBannerChrBanks, $F2, $F2
         lda     #$00
         sta     tmp0
         jsr     LA28F
@@ -339,7 +339,7 @@ LA29C:  lda     tmp0
         jsr     L81C9
         rts
 
-LA2CE:  farcall $BB80, $F0, $F0
+LA2CE:  farcall DrawBanner, $F0, $F0
         rts
 
 LA2D6:  lda     $3E

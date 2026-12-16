@@ -4,11 +4,11 @@
 .include "hardware.inc"
 .include "ram.inc"
 .include "macros.inc"
+.export UpdateMovers, QueueAirCrash, MoverBit1, MoverBit0, MoverBit2
+.export MoverBit3, MoverBit4, MoverBit5, UnusedMoverCode, UpdateCursorSprite
+.export UnusedRts, SetEraChrBanks, EraChrBanks
 
 ; Labels other banks may use (they are auto-imported there).
-.export UpdateMovers, QueueAirCrash, MoverBit1, MoverBit0, MoverBit2
-.export MoverBit3, MoverBit4, MoverBit5, UnusedMoverCode
-.export UpdateCursorSprite, UnusedRts, SetEraChrBanks, EraChrBanks
 
 .segment "BANK05"
 
@@ -94,7 +94,7 @@ QueueAirCrash:
         lda     tmp4+1
         pha
         ldy     #$08
-        farcall $B072, $00, $FA
+        farcall LogEvent, $00, $FA
         pla
         sta     tmp4+1
         pla

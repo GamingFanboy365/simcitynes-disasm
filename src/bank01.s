@@ -4,10 +4,10 @@
 .include "hardware.inc"
 .include "ram.inc"
 .include "macros.inc"
-
-; Labels other banks may use (they are auto-imported there).
 .export FrontEndLoop, RunFrontEndState, FrontEndStateLo, FrontEndStateHi
 .export UnusedIncTmp0, KeyboardText
+
+; Labels other banks may use (they are auto-imported there).
 
 .segment "BANK01"
 
@@ -1327,7 +1327,7 @@ LAB49:  lda     $059E
         ora     LAB98,y
         sta     $05EB
         sta     $9FA6
-        farcall $BBDC, $00, $F3
+        farcall StoreSaveChecksum, $00, $F3
         jsr     WramWriteDisable
 LAB6C:  ldy     $059E
         dey
@@ -1399,7 +1399,7 @@ LABC2:  jsr     ResetUpdateQueues
         lda     #$01
         sta     $05EC
         sta     $9FA7
-        farcall $BBDC, $00, $F3
+        farcall StoreSaveChecksum, $00, $F3
         jsr     WramWriteDisable
         jsr     RenderingOn
         inc     bankswitch_lock

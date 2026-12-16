@@ -4,6 +4,7 @@
 #                               a line '# title: ...' sets the source file's title)
 #   tools/trace/bankNN.entries  entry points
 #   tools/trace/bankNN.names    our names and comments (optional)
+# Then tools/link_names.py syncs its .export block and names its far calls.
 # Usage: tools/reimport_bank.sh NN
 # This overwrites src/bankNN.s. Banks that use each other's names may need
 # two runs, with a `make` in between, so build/simcity.lbl has the names.
@@ -23,3 +24,4 @@ python3 tools/trace6502.py --quiet --bank "$bank" $args --farcall E797 --farcall
 da65 -i "build/b$bank.info" -o "build/b$bank.s"
 python3 tools/import_bank.py --bank "$bank" --base "$base" --listing "build/b$bank.s" \
     --out "src/bank$bank.s" --title "$title" --export
+python3 tools/link_names.py "src/bank$bank.s"
