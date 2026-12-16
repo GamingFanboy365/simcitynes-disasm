@@ -11,6 +11,32 @@ made by the assistant carry a `Co-Authored-By` trailer that says so. All labels,
 comments and documentation are written fresh for this project, and nothing
 is copied from any other disassembly.
 
+### Naming in parallel
+
+Most label names were first proposed by several instances of the assistant
+working at the same time, each on a few banks. Each one:
+
+- read only this project's own source, includes, docs and names files, and
+  never the third-party reference disassembly;
+- named what the code shows, using a name that says what a routine *does*
+  when its purpose wasn't clear, and marking guesses **Tentative**;
+- wrote its proposals to a scratch file instead of the repository.
+
+The proposals were then merged into the repository with these steps:
+
+1. A merge script rejects any proposal whose name is already used anywhere in
+   the ROM, or that doesn't match an automatic label at that address. It also
+   rejects two different names for one RAM address.
+2. Clashes between groups were settled by reading the code. For example,
+   `$06CC` turned out to be scratch shared by unrelated code, so it got a
+   neutral name rather than either group's.
+3. Every bank is regenerated and the ROM must still match.
+4. A sample of names was checked against the code by hand.
+5. Findings that go into the wiki (bugs, hidden codes, unused code) were each
+   checked again before being written up.
+
+Leads that haven't had that second check are kept in [leads.md](leads.md).
+
 ## Inputs
 
 | Input | Where it came from | Committed? |

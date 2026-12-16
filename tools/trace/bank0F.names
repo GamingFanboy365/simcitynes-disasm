@@ -136,8 +136,8 @@ EA00 ClearWram ; Fills $6000-$768F with $90 (on cold boot, and from one call in 
 EA2B ResetScroll
 EA37 CopyNametableToWram
 EB13 CopyExramToWram
-EBB3 InitTable0744
-EBBF Table0744Init 12
+EBB3 InitWindowPositions
+EBBF DefaultWindowPositions 12
 EBCB SetDefaultChrBanks
 EBE4 InitThreads ; Sets up the second thread to start at $A000 in bank $0B
 EC23 SoundSuspend

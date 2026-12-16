@@ -12,7 +12,7 @@ otherwise.
 
 `$8000`, `$806B`, `$80B9`, `$80F6`, `$8183`, `$81BF`, `$8215`, `$821E`,
 `$8251`, `$8316`, `$834E` and `$8A69`. Not described yet. `$8215` is called
-by bank `$09`'s `WithRamBank0`, which maps PRG RAM bank 0 at `$6000` around
+by bank `$09`'s `GraphScreenSetup`, which maps PRG RAM bank 0 at `$6000` around
 the call.
 
 ## Data

@@ -16,14 +16,29 @@ never returns to its caller. Banks `$06` and `$07` use it too.
 
 | Table | Entries | Index |
 |-------|---------|-------|
-| `Bank09StateTable` (`$A09A`) | 16 | `$0117` |
-| `Bank09Table2` (`$A73D`) | 10 | `$0113` |
+| `MenuStateTable` (`$A09A`) | 16 | `$0117` |
+| `MapCellHandlers` (`$A73D`) | 10 | `$0113` |
 
-**Tentative:** `$0117` is the current menu screen.
+`InitMenuScreen` (bank `$06`) doubles `$0117`, so screen *n* starts at
+state 2*n*. The screens, from a first reading of their handlers:
+
+| Screen | What it is |
+|--------|------------|
+| 0 | The map, with menu items that pick a layer: plain, power, and the nibble maps the simulation keeps (bank `$0B`) |
+| 1 | Graphs (`GraphScreenSetup` is its setup state) |
+| 2 | Budget |
+| 3 | Evaluation |
+| 4 | Statistics |
+| 5 | Event log ("Become Town", "Fire", "Monster Attack", "Melt Down" and others, stored as plain ASCII) |
+| 6 | Loan |
+| 7 | Map-number select, used by the front end |
+
+`MapCellHandlers` has one handler per map layer; each returns the tile and
+ExRAM byte for one map cell.
 
 ## PRG RAM bank switch
 
-`WithRamBank0` (`$AEB6`) and `$AED2` map PRG RAM bank 0 at `$6000` (writing
+`GraphScreenSetup` (`$AEB6`) and `$AED2` map PRG RAM bank 0 at `$6000` (writing
 `MMC5_PRG_RAM_BANK`), far-call into banks `$06` and `$07`, then map bank 4
 back. It's the only code outside bank `$0F` that changes the PRG RAM bank.
 

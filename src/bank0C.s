@@ -37,12 +37,12 @@
 .export RecolorToolbar, NextToolStateBits, RecolorToolIconNormal
 .export RecolorToolIconAlt, RecolorToolIconDisabled, ToolIconExramAddress
 .export TimesFourToY, QueueToolIconExram, QueueTwoIconBytes
-.export QueueOneIconByte, RedrawMapRectRow, UnusedClear53, QueuesBusy
-.export ClipMapRect, UnusedSecRts, MapRectRowAddress, QueueMapRowHeaders
-.export QueueCellGfx, NextMapRectCell, GetCellGfx, LookupPartAnchorTile
-.export PartAnchorOffsets, LookupTileGfx, NextMapRectRow, FinishMapRect
-.export AutoCenterOnEvent, CenterViewOnEvent, InitMapScreen
-.export LoadMonthPalette, MonthPalettes
+.export QueueOneIconByte, RedrawMapRectRow, UnusedCancelMapRedraw
+.export QueuesBusy, ClipMapRect, UnusedSecRts, MapRectRowAddress
+.export QueueMapRowHeaders, QueueCellGfx, NextMapRectCell, GetCellGfx
+.export LookupPartAnchorTile, PartAnchorOffsets, LookupTileGfx
+.export NextMapRectRow, FinishMapRect, AutoCenterOnEvent, CenterViewOnEvent
+.export InitMapScreen, LoadMonthPalette, MonthPalettes
 
 ; Labels other banks may use (they are auto-imported there).
 
@@ -3940,8 +3940,8 @@ L9CEF:  jsr     GetCellGfx
         sta     ram_queue_write
 L9D0A:  rts
 
-; lda #0 / sta $53 / rts. Nothing refers to it
-UnusedClear53:
+; lda #0 / sta $53 / rts: would clear the redraw_rect flag. Nothing refers to it
+UnusedCancelMapRedraw:
         lda     #$00
         sta     redraw_rect
         rts

@@ -20,6 +20,17 @@ Unless `$0102` is set, this runs one handler for each bit set in `$013E`:
 | 4 | `MoverBit4` (`$8594`) |
 | 5 | `MoverBit5` (`$8783`) |
 
+Each mover's start code is in bank `$0B`, together with a banner and an
+event-log entry, which tells us what most of them are:
+
+| Bit | Mover | How we know |
+|-----|-------|-------------|
+| 0, 1 | **Tentative:** helicopter and plane | Both start next to the last tile `$64` the map scan found (probably the airport), and they can collide |
+| 2 | Never runs | No code anywhere sets bit 2 (**Verified**). Its handler would also loop forever, because nothing in its loop changes the result it waits for. |
+| 3 | **Tentative:** the train | Follows rail tiles (`$9C`–`$A6` and the crossings) |
+| 4 | Monster | Started with banner `$09`, "Monster attack"; sets off a blast on each tile it reaches |
+| 5 | Tornado | Started with banner `$23`, "Tornade" |
+
 When bits 0 and 1 are both set and the two objects' positions (`$054C`/`$054D`
 and `$054E`/`$054F`) are equal, `QueueAirCrash` shows banner `$22`, "Air
 crash" (see [bank00.md](bank00.md)). **Tentative:** bits 0 and 1 are the

@@ -120,7 +120,7 @@
 9CC5 QueueTwoIconBytes ; Copies ($B2),y and the next byte to ram_queue,x
 9CCC QueueOneIconByte ; Copies ($B2),y to ram_queue,x
 9CD4 RedrawMapRectRow ; While $53 is set and the queues are free: queues one row of the map rectangle $54-$57 (tiles and ExRAM); after the last row swaps in the waiting rectangle (bank $0D $A11A)
-9D0B UnusedClear53 ; lda #0 / sta $53 / rts. Nothing refers to it
+9D0B UnusedCancelMapRedraw ; lda #0 / sta $53 / rts: would clear the redraw_rect flag. Nothing refers to it
 9D10 QueuesBusy ; Carry set if the PPU queue or the RAM queue still holds data
 9D20 ClipMapRect ; Clips $54-$57 to the map view and works out its screen column $58 and row $59; $64 = rows this call (at most 1), $65 = $FF if more remain
 9D80 UnusedSecRts ; sec / rts. Nothing refers to it

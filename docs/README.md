@@ -13,6 +13,7 @@ structure. Articles about the game itself are in [../wiki/](../wiki/README.md).
 
 ## ROM and hardware
 
+- [leads.md](leads.md): things noticed in the code that still need checking
 - [rom-layout.md](rom-layout.md): iNES header, MMC5 setup, vectors, RAM
   signature, far calls, PRG bank windows
 

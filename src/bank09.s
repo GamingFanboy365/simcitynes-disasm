@@ -4,7 +4,7 @@
 .include "hardware.inc"
 .include "ram.inc"
 .include "macros.inc"
-.export RunMenuScreen, MenuStartFlags, CallMenuState, Bank09StateTable
+.export RunMenuScreen, MenuStartFlags, CallMenuState, MenuStateTable
 .export MapSelectInit, MapSelectFrame, MapSelectReadDpad, MapSelectDigitWrap
 .export PlaceMapSelectCursor, MapSelectCursorY, MapSelectAccept
 .export MapSelectStepDigit, MapSelectNewPreview, TimesHundredLo, TimesTen
@@ -13,7 +13,7 @@
 .export RollDigitMask, PutDigitSprite, PutNextDigitSprite, MapScreenInit
 .export MapScreenFrame, BeginMapRedraw, StoreViewFromFrame
 .export MapIconUnderCursor, NextMapDrawRow, StartMapRowQueue, GetMapCell
-.export Bank09Table2, MapCellFromTiles, MapCellPower, MapCellFromMap19
+.export MapCellHandlers, MapCellFromTiles, MapCellPower, MapCellFromMap19
 .export Map19LevelTile, Map19LevelAttr, Map19Layer3Tile, Map19Layer3Attr
 .export MapCellFromMap38, MapCellFromMap10, CountPoweredInBlock
 .export AddLowNibbleBits, AddHighNibbleBits, SumNibbles2x2, AddBothNibbles
@@ -24,7 +24,7 @@
 .export ClearMapArea, UpdateDateIfTicked, DrawMenuDate, DrawMenuPopulation
 .export DrawMapFrameSprites, ClearSprites8To19, MoveMapFrame, StepMapFrame
 .export DrawCityName, QuadrantCountStep, QuadrantOffset, TileKindLimits
-.export TileKindCodes, WithRamBank0, GraphScreenFrame, SetupBudgetScreen
+.export TileKindCodes, GraphScreenSetup, GraphScreenFrame, SetupBudgetScreen
 .export BudgetScreenFrame, FlushQueuesNow, DrawEvaluationScreen, ExitOnB
 .export StatsScreenInit, StatsScreenFrame, DrawStatLine, DrawStatPercent
 .export ReadStatWord, StatPtrs, SetupEventLogScreen, DrawNextLogYear
@@ -101,12 +101,12 @@ LA089:  jmp     LA050
 ; Starting $0116 for each pair of states ($0117 / 2)
 MenuStartFlags:
         .byte   $00,$00,$20,$08,$08,$08,$08,$A8
-; Jumps to the Bank09StateTable handler for $0117
+; Jumps to the MenuStateTable handler for $0117
 CallMenuState:
         lda     menu_screen
         jsr     JumpTableBigEndian
-; 16 big-endian handler addresses, indexed by $0117
-Bank09StateTable:
+; 16 big-endian handler addresses, indexed by $0117 (screen number times 2, plus a step)
+MenuStateTable:
         .byte   $A5,$10,$A5,$40,$AE,$B6,$AE,$D2
         .byte   $B0,$38,$B0,$38,$B1,$16,$B1,$16
         .byte   $B1,$20,$B1,$3C,$B2,$B5,$B2,$B5
@@ -875,12 +875,12 @@ LA702:  adc     map_draw_col
         sty     tmp2+1
         rts
 
-; Jumps through Bank09Table2 by layer $0113; each handler returns the tile in tmp4 and the ExRAM byte in tmp4+1 for cell row $010D, column $010E
+; Jumps through MapCellHandlers by layer $0113; each handler returns the tile in tmp4 and the ExRAM byte in tmp4+1 for cell row $010D, column $010E
 GetMapCell:
         lda     menu_item
         jsr     JumpTableBigEndian
-; 10 big-endian handler addresses, indexed by $0113
-Bank09Table2:
+; 10 big-endian handlers, one per map layer (menu_item $0113): each returns a map cell's tile and ExRAM byte
+MapCellHandlers:
         .byte   $A7,$51,$A7,$6D,$A7,$CD,$A7,$CD
         .byte   $A8,$5D,$A7,$CD,$A7,$CD,$A7,$CD
         .byte   $A8,$94,$A8,$94
@@ -1842,8 +1842,8 @@ TileKindCodes:
         .byte   $84,$86,$85,$80,$0E,$01,$00,$80
         .byte   $02,$01,$03,$00,$80,$03,$02,$00
         .byte   $03,$01
-; Maps PRG RAM bank 0 at $6000 while calling banks $06 and $07, then bank 4 again
-WithRamBank0:
+; Menu state 2 (graphs screen setup): maps PRG RAM bank 0 at $6000 while far-calling banks $06 and $07, then bank 4 again; moves to state 3
+GraphScreenSetup:
         lda     #$00
         sta     MMC5_PRG_RAM_BANK
         inc     menu_screen

@@ -17,15 +17,16 @@
 .export DarkenPaletteBuffer, FadeInStep, BrightenTowards, FadeOut
 .export FadeOutStep, RenderingOff, RenderingOn, PpuIncrementBy1
 .export PpuIncrementBy32, ClearWram, ResetScroll, CopyNametableToWram
-.export CopyExramToWram, InitTable0744, Table0744Init, SetDefaultChrBanks
-.export InitThreads, SoundSuspend, SoundResume, UnpackToVram, UnpackStream
-.export UnpackNextCommand, UnpackAdvance, UnpackVramCopy, VramCopyChunkSize
-.export ReadVramChunk, WriteVramChunk, ReverseChunkBits
-.export ReadVramChunkBackward, DrawIndicator0634, MetaspritePtrLo
-.export MetaspritePtrHi, MetaspriteData, NextRandom, FillNametable
-.export SetPpuIncrement, WritePpuStrings, AddYToTmp0, AddYToTmp2, BgPalettes
-.export SpritePalettes, RandomBelow, Divide16, Multiply8x8, Multiply16x8
-.export Multiply32x8, Multiply16x16, Unused_FFA2, UnknownWords_FFE0, Vectors
+.export CopyExramToWram, InitWindowPositions, DefaultWindowPositions
+.export SetDefaultChrBanks, InitThreads, SoundSuspend, SoundResume
+.export UnpackToVram, UnpackStream, UnpackNextCommand, UnpackAdvance
+.export UnpackVramCopy, VramCopyChunkSize, ReadVramChunk, WriteVramChunk
+.export ReverseChunkBits, ReadVramChunkBackward, DrawIndicator0634
+.export MetaspritePtrLo, MetaspritePtrHi, MetaspriteData, NextRandom
+.export FillNametable, SetPpuIncrement, WritePpuStrings, AddYToTmp0
+.export AddYToTmp2, BgPalettes, SpritePalettes, RandomBelow, Divide16
+.export Multiply8x8, Multiply16x8, Multiply32x8, Multiply16x16, Unused_FFA2
+.export UnknownWords_FFE0, Vectors
 
 ; Addresses in other banks
 Bank05_8000 = $8000
@@ -83,7 +84,7 @@ LE053:  jsr     ReadControllers
         and     #$F0
         cmp     #$F0
         beq     LE053
-        jsr     InitTable0744
+        jsr     InitWindowPositions
         lda     #$03
         sta     MMC5_PRG_MODE
         lda     #$04
@@ -1590,15 +1591,15 @@ LEB98:  dec     $9F
         sta     $9C
         jmp     LEB7B
 
-InitTable0744:
+InitWindowPositions:
         ldx     #$0B
-LEBB5:  lda     Table0744Init,x
+LEBB5:  lda     DefaultWindowPositions,x
         sta     window_positions,x
         dex
         bpl     LEBB5
         rts
 
-Table0744Init:
+DefaultWindowPositions:
         .byte   $02,$07,$04,$07,$06,$07,$08,$07
         .byte   $0A,$07,$0C,$07
 SetDefaultChrBanks:

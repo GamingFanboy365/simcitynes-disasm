@@ -4,8 +4,8 @@
 
 A000 RunMenuScreen ; Far-call entry: InitMenuScreen doubles screen $0117 into a state, the setup routines draw it, then runs its state handler once a frame until the handler sets bit 6 of $0116; $0116 = $10 runs the setup again
 A08C MenuStartFlags 8 ; Starting $0116 for each pair of states ($0117 / 2)
-A094 CallMenuState ; Jumps to the Bank09StateTable handler for $0117
-A09A Bank09StateTable 32 ; 16 big-endian handler addresses, indexed by $0117
+A094 CallMenuState ; Jumps to the MenuStateTable handler for $0117
+A09A MenuStateTable 32 ; 16 big-endian handler addresses, indexed by $0117 (screen number times 2, plus a step)
 A0BA MapSelectInit ; State 14: clears the map-select variables ($0140, $0141, $0113, $012E ...), moves to state 15 and starts the preview of map $012B
 A0DC MapSelectFrame ; State 15: map-number screen. D-pad moves the cursor, A acts on the item, B leaves with $0142 = 2; redraws the preview while bit 7 of $0116 is set
 A13E MapSelectReadDpad ; Up/Down step $0140 through 0-3; on the arrow rows (2, 3) Left/Right step $0141 through 0-2. Carry set if a direction was pressed
@@ -34,8 +34,8 @@ A5F2 StoreViewFromFrame ; Sets the view from the frame: $52 = ($0138 - $3C) / 2,
 A662 MapIconUnderCursor ; Finds the icon under the cursor ($BA, $BB) and sets $0116 from MapIconFlags; carry set with X = layer, carry clear for no icon or a leave icon
 A6A4 NextMapDrawRow ; Moves map drawing to the next of the 19 rows; after the last row clears $0116, $010D and $010E
 A6EF StartMapRowQueue ; Starts ppu_queue and ram_queue (ExRAM, PPU address + $3800) entries of A bytes at map cell ($010D, $010E); leaves the write indexes in tmp2 and tmp2+1
-A737 GetMapCell ; Jumps through Bank09Table2 by layer $0113; each handler returns the tile in tmp4 and the ExRAM byte in tmp4+1 for cell row $010D, column $010E
-A73D Bank09Table2 20 ; 10 big-endian handler addresses, indexed by $0113
+A737 GetMapCell ; Jumps through MapCellHandlers by layer $0113; each handler returns the tile in tmp4 and the ExRAM byte in tmp4+1 for cell row $010D, column $010E
+A73D MapCellHandlers 20 ; 10 big-endian handlers, one per map layer (menu_item $0113): each returns a map cell's tile and ExRAM byte
 A751 MapCellFromTiles ; Layer 0, and the fallback for the others: classifies the 4x4 city_map tiles under the cell and picks a tile from the two commonest kinds
 A76D MapCellPower ; Layer 1: as MapCellFromTiles, but for kinds $5C-$5E uses ExRAM $90 when every conducting tile of the block is set in power_bitmap, else $10
 A7CD MapCellFromMap19 ; Layers 2, 3, 5, 6, 7: reads the cell's value from a 19x19 nibble map (LayerMapPtr); half-value 0 (layer 3: 4) shows the plain cell, else Map19LevelTile/Attr (layer 3: Map19Layer3Tile/Attr)
@@ -75,7 +75,7 @@ AE86 QuadrantCountStep 4 ; Added to a quadrant count byte for kind & 3: $10 (hig
 AE8A QuadrantOffset 8 ; Offset of a quadrant's count bytes in $011F-$0126, by (tile offset & $0F) / 2
 AE92 TileKindLimits 18 ; Upper limits of city_map tile ranges; a tile gets the TileKindCodes entry of the first limit it is below
 AEA4 TileKindCodes 18 ; Kind of each range: low nibble = count slot, bit 7 = also count in $0131, $0E = building piece (look up its corner)
-AEB6 WithRamBank0 ; Maps PRG RAM bank 0 at $6000 while calling banks $06 and $07, then bank 4 again
+AEB6 GraphScreenSetup ; Menu state 2 (graphs screen setup): maps PRG RAM bank 0 at $6000 while far-calling banks $06 and $07, then bank 4 again; moves to state 3
 AED2 GraphScreenFrame ; State 3: far-calls GraphScreenStep (bank $07) with PRG RAM bank 0 at $6000, then maps bank 4 back
 AEE4 SetupBudgetScreen ; For state 4 only: draws income, funds and the four requested amounts, the loan text if loan_flags bit 7, works out allocations from the percentages, draws each budget item and moves to state 5
 B038 BudgetScreenFrame ; States 4 and 5: far-calls BudgetScreenStep (bank $07)

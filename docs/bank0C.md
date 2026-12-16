@@ -26,6 +26,46 @@ by jumping to `FinishModeStep` (`$8050`).
 Many handlers first call `QueuesBusy`, which sets carry while the PPU or RAM
 update queue still holds data, and do nothing that frame if it does.
 
+## Modes
+
+The handler for each number is **Verified** from the table. The one-line
+descriptions come from a first reading of each handler.
+`ChooseMode` checks the requests in a fixed order and picks the first one set:
+`$10`, `$02`, `$0B`, `$04`, `$00`, `$01`, `$05`, `$0A`, `$12`, `$14`, `$13`,
+`$15`, `$16`, `$0F`, `$0D`, `$11`, `$09`, `$03`, `$07`, `$08`, `$04`, `$0C`,
+`$06`, `$0E`, then `$17`.
+
+| Mode | Handler | What it does |
+|------|---------|--------------|
+| `$00` | `$80C5` | Draws the top panel frame, then asks for every readout |
+| `$01` | `$A000` (bank `$0D`) | Draws the left panel: tool icons and demand meter |
+| `$02` | `$80E0` | Scrolling with B: hides the panels and scrolls half a tile a frame |
+| `$03` | `$8256` | B held: enters scroll mode |
+| `$04` | `$8433` | Redraws one row of the map area waiting to be redrawn |
+| `$05` | `$8439` | Recolours the tool icons |
+| `$06` | `$843F` | Answers the simulation thread's handshake: redraws the view, the readouts and the month's palette |
+| `$07` | `$825D` | A on a panel icon: opens a top-panel menu or picks a tool |
+| `$08` | `$831E` | A (with auto-repeat) on the map: uses the selected tool |
+| `$09` | `$A01C` (bank `$0D`) | Redraws the tool label |
+| `$0A` | `$8475` | Variant window for tool `$0B` |
+| `$0B` | `$8485` | Runs the top-panel menu (bank `$09`) |
+| `$0C` | `$853B` | Demand meter |
+| `$0D` | `$854B` | Date readout |
+| `$0E` | `$855F` | Advances the tile animation and redraws the view |
+| `$0F` | `$8585` | Funds readout |
+| `$10` | `$8598` | Full-screen bank `$09` screen 1 (graphs) |
+| `$11` | `$85CB` | Population readout |
+| `$12` | `$85DF` | Variant window for tool `$0C` |
+| `$13` | `$8509` | Banner screen (`ShowBannerScreen`, bank `$03`) |
+| `$14` | `$A02B` (bank `$0D`) | Choosing which waiting present to place (tool `$0D`) |
+| `$15` | `$A058` (bank `$0D`) | Select or Start: moves the cursor between the map and the panels |
+| `$16` | `$85EF` | A text row drawn by bank `$07` |
+| `$17` | `$8603` | Nothing |
+
+The screen is a 32×7 top panel, a 7×21 left panel and the scrolled map view.
+Menu windows can be dragged by their top-left corner; their positions are kept
+at `$0744` (`InitWindowPositions` in bank `$0F` sets the defaults).
+
 ## Bank switching
 
 Apart from bank `$0F`, this is the only bank that writes the PRG ROM bank registers
@@ -45,7 +85,7 @@ disassemble cleanly:
 | Address | Size | What it does |
 |---------|------|--------------|
 | `UnusedWindowPosition` (`$8E36`) | 421 bytes | works out a nametable address from the scroll position (`$3D`, `$3E`) for a window 10 tiles wide, like the banner code in bank `$00` |
-| `UnusedClear53` (`$9D0B`) | 5 bytes | `lda #0` / `sta $53` / `rts` |
+| `UnusedCancelMapRedraw` (`$9D0B`) | 5 bytes | `lda #0` / `sta $53` / `rts` |
 | `UnusedSecRts` (`$9D80`) | 2 bytes | `sec` / `rts` |
 
 ## Rebuilding
