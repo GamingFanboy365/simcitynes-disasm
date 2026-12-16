@@ -118,18 +118,26 @@ menu_request       = $0102        ; Nonzero: mode $0B runs menu menu_number
 sim_busy           = $0103        ; 2 bytes, One bit per map or total the second thread is rebuilding (BeginMapUpdate/EndMapUpdate)
 main_thread_busy   = $0106        ; OR of every main-thread request, computed by FinishModeStep; nonzero makes the NMI run the main thread
 sim_updated        = $0108        ; 2 bytes, Bits of maps that EndMapUpdate finished; the main thread clears them
+map_draw_row       = $010D        ; Map cell row being drawn on the menu map (0-18)
+map_draw_col       = $010E        ; Map cell column being drawn (0-18)
 menu_item          = $0113        ; Item picked on menu screen 0; $0114 holds the previous one
+menu_item_prev     = $0114        ; menu_item before the last change; HighlightMenuItem puts it back to normal, cancelling an option window restores it
 menu_flags         = $0116        ; Menu screens: $40 leave, $10 redraw the screen, $20 freeze the cursor, $08 hide it
 menu_screen        = $0117        ; Menu screen 0-7 when set; InitMenuScreen doubles it into the Bank09StateTable index
 map_number         = $012B        ; 2 bytes, Terrain number chosen in the bank $09 menu (0-999); GenerateMap seeds rng_state from it
 hold_count         = $0132        ; Frames of A repeat while held (0-$3F); picks the budget step size
+map_frame_y        = $0138        ; Y in pixels of the frame sprites on the screen-0 map ($3C-$AA); view_y = ($0138 - $3C) / 2
+map_frame_x        = $0139        ; X in pixels of the frame sprites ($45-$AB); view_x = ($0139 - $45) / 2
 movers_active      = $013E        ; One bit per mover 0-5; UpdateMovers runs the handler for each bit set
 frame_mod16        = $013F        ; Counts 0-15, one step per frame (bank $0F)
+map_select_item    = $0140        ; Map-number screen cursor: 0 NEXT, 1 accept, 2 up arrows, 3 down arrows
+map_select_digit   = $0141        ; Digit under the map-number cursor: 0 ones, 1 tens, 2 hundreds
 menu_state         = $0142        ; Title-screen state (0-3, $80 done); bank $09 and $01 also use it
 mover_index        = $0143        ; Mover being updated (0-5)
 mover5_step        = $0145        ; Step 0-26 of mover 5's frame cycle (Mover5Frames)
 tile64_pos         = $0148        ; 2 bytes, Map X,Y of the last tile $64 (a 4x4 block) the map scan found (bank $0B); movers 0 and 1 start near it. Tentative: the airport
 mover_fine         = $014F        ; 12 bytes, Pixel offset 0-7 within the tile, X and Y, of each mover
+digit_roll_flags   = $015E        ; Bits 0-2: map-number digits to roll (and SetDigitArrowTile's sprite); bit 7: direction
 oam_buffer         = $0200      ; 256 bytes, sprite buffer sent with OAMDMA
 ppu_queue          = $0300      ; 256 bytes, queued VRAM writes (see FlushPpuQueue)
 ram_queue          = $0400      ; 256 bytes, queued memory writes (see FlushRamQueue)
@@ -175,6 +183,7 @@ gen_dir            = $057E        ; GenerateMap: current walk direction (0-7)
 gen_base_dir       = $057F        ; GenerateMap: direction a walk sometimes snaps back to
 budget_cursor      = $0584        ; Budget row*2 + side (even = less, odd = more); $0A/$0B is the loan entry
 budget_values      = $0585        ; 10 bytes, Five 16-bit values edited on the budget screen; the first is the tax rate
+budget_percent     = $0591        ; 5 bytes, Funding percentage of budget rows 1-4 (bank $0F sets all five to 100)
 budget_idle        = $0596        ; 2 bytes, Frames (mod 128) and 128-frame periods with no button held on the budget screen
 graph_series       = $0598        ; 2 bytes, Graph series selected now and before; $FF = none
 graph_range        = $059A        ; 0 = 10-year graphs, 1 = 100-year graphs
@@ -200,6 +209,7 @@ difficulty         = $05FE        ; 0-2, chosen on the front end's difficulty sc
 option_flags       = $060A        ; Bits toggled by a menu (bank $0C $9304): bit 3 music on, bit 4 free building (bank $07 $8461), bit 0 read by bank $07
 slot_due_year      = $0610        ; 2 bytes, sim_year + 5 when a type $0F slot building is placed; bank $0A $AF30 acts once sim_year reaches it
 building_slots     = $0616        ; 4 bytes, Types (1-15, 0 = empty) of buildings waiting to be placed with tool $0D; bank $03 fills the first free one
+event_log          = $061A        ; 21 bytes, 7 entries of (event, year word), added by LogEvent (bank $0A), listed on screen 5
 loan_flags         = $062F        ; Bit 6: loan being repaid; bit 7: loan offered on the budget screen (Tentative)
 tax_rate_total     = $0630        ; 2 bytes, tax_rate added every pass; YearlyBudget reads and clears it
 loan_payments_left = $0632        ; Set to 21 by a loan; bank $0A takes 500 from funds and counts it down
@@ -207,6 +217,11 @@ event_pending      = $0634        ; Set with event_x/event_y when a disaster hit
 event_x            = $0636        ; Map X of the latest event; bank $0C centres the view on it
 event_y            = $0637        ; Map Y of the latest event
 air_crash_request  = $0638        ; Nonzero: bank $05 queues an air crash
+budget_due         = $0639        ; Bank $0A sets it when the year's budget is due and waits until it is clear; the screen-0 map then switches to screen 2 (budget)
+budget_income      = $063A        ; 3 bytes, Income for the year; bank $0A adds it to funds once budget_due is clear
+budget_total       = $0647        ; 3 bytes, Sum of the values of budget rows 1-4
+budget_outgoings   = $064A        ; 3 bytes, budget_total, plus 500 while a loan is repaid (loan_flags bit 6)
+budget_available   = $064D        ; 3 bytes, budget_income + funds
 traffic_level      = $0656        ; 2 bytes, From MeasureTraffic
 road_funding       = $0658        ; Under 30, roads and rails decay
 police_funding     = $0659        ; Strength a police station adds to its coverage map. Tentative
@@ -240,8 +255,8 @@ block_y            = $06C2
 land_class         = $06C3        ; 0-3, from GetLandClass; picks the building style
 map_select         = $06C4        ; Which map ReadMap19Selected, ReadMap10 and their writers use
 flood_timer        = $06C9        ; Passes left for flood water to spread
-frontend_cursor_x  = $06CC        ; Sprite X of DrawBlinkingCursor's cursor
-frontend_cursor_y  = $06CE        ; Sprite Y of DrawBlinkingCursor's cursor
+shared_tmp_a       = $06CC        ; Scratch shared by unrelated code: the front end's blinking-cursor X; the simulation's zone type and trip state
+shared_tmp_b       = $06CE        ; Scratch shared by unrelated code: the front end's blinking-cursor Y; simulation scratch
 menu_cursor_timer  = $06D0        ; Frames left until the cursor blinks again
 menu_cursor_shown  = $06D1        ; Nonzero: cursor drawn; $FF after a button press (stops blinking)
 menu_col           = $06D2        ; Cursor column on the scenario and keyboard screens

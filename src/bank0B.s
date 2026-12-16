@@ -303,7 +303,7 @@ LA24F:  lda     res_zones
         lda     nuclear_plant_count
         clc
         adc     coal_plant_count
-        sta     frontend_cursor_x
+        sta     shared_tmp_a
         lda     com_pop
         clc
         adc     ind_pop
@@ -1145,7 +1145,7 @@ GetPowerBit:  lda     map_y
         rts
 
 ; A = 0/1/2 (res/com/ind): carry set if a road touches the zone and a random drive reaches a destination; then adds traffic on the route
-TryTrip:  sta     frontend_cursor_x
+TryTrip:  sta     shared_tmp_a
         ldx     #$01
         jsr     SaveCursor
         lda     #$00
@@ -1200,19 +1200,19 @@ DriveOneStep:  lda     #$04
         bcc     LA97E
 LA97B:  jmp     LA97B
 
-LA97E:  sta     frontend_cursor_y
+LA97E:  sta     shared_tmp_b
         cmp     $06CD
         beq     LA9B4
-        lda     frontend_cursor_y
+        lda     shared_tmp_b
         jsr     PeekNeighbour
         bcs     LA9B4
         ldy     sim_cursor_tile
         lda     TileFlags,y
         and     #$30
         beq     LA9B4
-        ldx     frontend_cursor_y
+        ldx     shared_tmp_b
         jsr     StepCursorOpposite
-        lda     frontend_cursor_y
+        lda     shared_tmp_b
         clc
         adc     #$02
         and     #$03
@@ -1229,8 +1229,8 @@ LA9B4:  lda     $06CF
         bcc     LA9BE
 LA9BB:  jmp     LA9BB
 
-LA9BE:  inc     frontend_cursor_y
-        lda     frontend_cursor_y
+LA9BE:  inc     shared_tmp_b
+        lda     shared_tmp_b
         and     #$03
         cmp     $06CF
         bne     LA97E
@@ -1285,7 +1285,7 @@ LAA1E:  stx     menu_cursor_timer
         txa
         jsr     PeekNeighbour
         lda     sim_cursor_tile
-        ldx     frontend_cursor_x
+        ldx     shared_tmp_a
         bne     LAA37
         cmp     #$20
         bcc     LAA46
@@ -1377,9 +1377,9 @@ ZoneEdgeDY:  .byte   $00,$01,$FF,$02,$FF,$02,$00,$01
 ; Builds the 19x19 maps $8000 (land value) and $816A (pollution, smoothed); averages in $05F8 and $05FC. Tentative stat names
 UpdateLandValue:  jsr     ClearScratchMap
         lda     #$00
-        sta     frontend_cursor_x
+        sta     shared_tmp_a
         sta     $06CD
-        sta     frontend_cursor_y
+        sta     shared_tmp_b
         sta     $06CF
         sta     block_y
 LAAEC:  lda     #$00
@@ -1441,11 +1441,11 @@ LAB48:  lsr     a
         lda     #$01
 LAB57:  pha
         clc
-        adc     frontend_cursor_x
-        sta     frontend_cursor_x
+        adc     shared_tmp_a
+        sta     shared_tmp_a
         bcc     LAB64
         inc     $06CD
-LAB64:  inc     frontend_cursor_y
+LAB64:  inc     shared_tmp_b
         bne     LAB6C
         inc     $06CF
 LAB6C:  pla
@@ -1462,7 +1462,7 @@ LAB7D:  inc     block_y
         beq     LAB8A
         jmp     LAAEC
 
-LAB8A:  lda     frontend_cursor_y
+LAB8A:  lda     shared_tmp_b
         ora     $06CF
         bne     LAB9A
         lda     #$00
@@ -1472,11 +1472,11 @@ LAB8A:  lda     frontend_cursor_y
 LAB9A:  lda     #$00
         sta     sim_tmp
         sta     sim_tmp+3
-        lda     frontend_cursor_x
+        lda     shared_tmp_a
         sta     sim_tmp+1
         lda     $06CD
         sta     sim_tmp+2
-        lda     frontend_cursor_y
+        lda     shared_tmp_b
         sta     sim_tmp+4
         lda     $06CF
         sta     sim_tmp+5
@@ -1583,9 +1583,9 @@ LAC7C:  sta     sim_tmp+1
 ; Builds the 19x19 map $821F from zone sizes, and the zones' mean position in $06BF/$06C0 (38,38 if none)
 UpdateDensityMap:  jsr     ClearScratchMap
         ldy     #$00
-        sty     frontend_cursor_x
+        sty     shared_tmp_a
         sty     $06CD
-        sty     frontend_cursor_y
+        sty     shared_tmp_b
         sty     $06CF
         sty     menu_cursor_timer
         sty     menu_cursor_shown
@@ -1604,16 +1604,16 @@ LACAF:  sty     map_x
         clc
         adc     sim_tmp+1
         jsr     WriteMap19_83ED
-        lda     frontend_cursor_x
+        lda     shared_tmp_a
         clc
         adc     map_x
-        sta     frontend_cursor_x
+        sta     shared_tmp_a
         bcc     LACDD
         inc     $06CD
-LACDD:  lda     frontend_cursor_y
+LACDD:  lda     shared_tmp_b
         clc
         adc     map_y
-        sta     frontend_cursor_y
+        sta     shared_tmp_b
         bcc     LACEC
         inc     $06CF
 LACEC:  inc     menu_cursor_timer
@@ -1637,7 +1637,7 @@ LACF4:  ldy     map_x
         lda     menu_cursor_timer
         ora     menu_cursor_shown
         beq     LAD64
-        lda     frontend_cursor_x
+        lda     shared_tmp_a
         sta     sim_tmp+1
         lda     $06CD
         sta     sim_tmp+2
@@ -1651,7 +1651,7 @@ LACF4:  ldy     map_x
         jsr     Divide16
         lda     sim_tmp+1
         sta     city_centre_x
-        lda     frontend_cursor_y
+        lda     shared_tmp_b
         sta     sim_tmp+1
         lda     $06CF
         sta     sim_tmp+2
@@ -1714,7 +1714,7 @@ BlurCoverageMaps:  lda     #$00
 
 ; Builds the 19x19 map $80B5: 15 - $8000 + $821F - 4 x $8389, where $8000 is nonzero; average in $05FA. Tentative: crime
 UpdateCrimeMap:  lda     #$00
-        sta     frontend_cursor_x
+        sta     shared_tmp_a
         sta     $06CD
         sta     menu_cursor_timer
         sta     menu_cursor_shown
@@ -1748,8 +1748,8 @@ LADF1:  pha
         jsr     WriteMap19_80B5
         pla
         clc
-        adc     frontend_cursor_x
-        sta     frontend_cursor_x
+        adc     shared_tmp_a
+        sta     shared_tmp_a
         bcc     LAE02
         inc     $06CD
 LAE02:  lda     map_x
@@ -1762,7 +1762,7 @@ LAE02:  lda     map_x
         adc     #$04
         cmp     #$4C
         bcc     LADBB
-        lda     frontend_cursor_x
+        lda     shared_tmp_a
         sta     sim_tmp+1
         lda     $06CD
         sta     sim_tmp+2
@@ -3481,7 +3481,7 @@ LBB73:  pla
 
 ; Finds a tile $BE-$CD next to a floodable tile and floods it; $06C9 = 30; event 7, banner $21 (Flood)
 DisasterFlood:  lda     #$00
-        sta     frontend_cursor_x
+        sta     shared_tmp_a
         ldy     #$FA
 LBB9A:  tya
         pha
@@ -3520,7 +3520,7 @@ LBBB9:  tya
         lda     disaster_request
         and     #$FD
         sta     disaster_request
-        inc     frontend_cursor_x
+        inc     shared_tmp_a
         lda     #$1E
         sta     flood_timer
 LBBF2:  pla
@@ -3529,13 +3529,13 @@ LBBF2:  pla
         sta     map_x
         pla
         tay
-        lda     frontend_cursor_x
+        lda     shared_tmp_a
         bne     LBC04
         dey
         bpl     LBBB9
 LBC04:  pla
         tay
-        lda     frontend_cursor_x
+        lda     shared_tmp_a
         bne     LBC0E
         dey
         bne     LBB9A
@@ -3557,7 +3557,7 @@ DisasterEarthquake:  jsr     NextRandom
         adc     #$64
         bcc     LBC38
         lda     #$FF
-LBC38:  sta     frontend_cursor_y
+LBC38:  sta     shared_tmp_b
         sta     quake_timer
 LBC3E:  lda     #$4C
         jsr     RandomBelow
@@ -3570,14 +3570,14 @@ LBC3E:  lda     #$4C
         lda     TileFlags,y
         and     #$08
         beq     LBC69
-        lda     frontend_cursor_y
+        lda     shared_tmp_b
         and     #$03
         beq     LBC64
         lda     #$E7
         bne     LBC66
 LBC64:  lda     #$E6
 LBC66:  jsr     DamageTile
-LBC69:  dec     frontend_cursor_y
+LBC69:  dec     shared_tmp_b
         bne     LBC3E
 LBC6E:  jsr     YieldToMainThread
         lda     quake_timer
@@ -3965,7 +3965,7 @@ LBF87:  rts
 
 ; Far-called by SurveyProblems: averages the 38x38 map where $8000 is nonzero, x 614, into $0656/$0657
 MeasureTraffic:  ldy     #$00
-        sty     frontend_cursor_x
+        sty     shared_tmp_a
         sty     $06CD
         sty     sim_tmp+4
         iny
@@ -3979,8 +3979,8 @@ LBF9C:  sta     map_x
         beq     LBFBB
         jsr     ReadMap38_7962
         clc
-        adc     frontend_cursor_x
-        sta     frontend_cursor_x
+        adc     shared_tmp_a
+        sta     shared_tmp_a
         bcc     LBFB5
         inc     $06CD
 LBFB5:  inc     sim_tmp+4
@@ -3999,7 +3999,7 @@ LBFBB:  lda     map_x
         lda     #$00
         sta     sim_tmp
         sta     sim_tmp+3
-        lda     frontend_cursor_x
+        lda     shared_tmp_a
         sta     sim_tmp+1
         lda     $06CD
         sta     sim_tmp+2

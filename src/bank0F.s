@@ -145,7 +145,7 @@ LE09D:  sta     palette_buffer,x
         jsr     InitThreads
         ldx     #$04
         lda     #$64
-LE0F0:  sta     $0591,x
+LE0F0:  sta     budget_percent,x
         dex
         bpl     LE0F0
         jsr     WramWriteEnable

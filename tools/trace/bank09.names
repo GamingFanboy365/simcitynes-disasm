@@ -2,7 +2,165 @@
 # Format: ADDR NAME [SIZE] [; comment]
 # All names and comments here are this project's own.
 
-B503 JumpTableBigEndian ; A = index; jumps through the big-endian words after the JSR (never returns)
+A000 RunMenuScreen ; Far-call entry: InitMenuScreen doubles screen $0117 into a state, the setup routines draw it, then runs its state handler once a frame until the handler sets bit 6 of $0116; $0116 = $10 runs the setup again
+A08C MenuStartFlags 8 ; Starting $0116 for each pair of states ($0117 / 2)
+A094 CallMenuState ; Jumps to the Bank09StateTable handler for $0117
 A09A Bank09StateTable 32 ; 16 big-endian handler addresses, indexed by $0117
+A0BA MapSelectInit ; State 14: clears the map-select variables ($0140, $0141, $0113, $012E ...), moves to state 15 and starts the preview of map $012B
+A0DC MapSelectFrame ; State 15: map-number screen. D-pad moves the cursor, A acts on the item, B leaves with $0142 = 2; redraws the preview while bit 7 of $0116 is set
+A13E MapSelectReadDpad ; Up/Down step $0140 through 0-3; on the arrow rows (2, 3) Left/Right step $0141 through 0-2. Carry set if a direction was pressed
+A18B MapSelectDigitWrap 4 ; Wraps $0141 after a step: 0-2 stay, 3 becomes 0 (the code turns -1 into 2)
+A18F PlaceMapSelectCursor ; Sets the blinking cursor position ($06CE, $06CC) for item $0140 / digit $0141 and far-calls bank $00 $A60B
+A1B5 MapSelectCursorY 16 ; Interleaved pairs (read as +0 and +1). 8 (Y, X) pairs: NEXT, accept, three up arrows, three down arrows
+A1C5 MapSelectAccept ; Item 1: unless a preview is pending ($015B), shows the text at $A3D8/$A3EE, waits 8 frames and leaves ($0116 = $40)
+A1F4 MapSelectStepDigit ; Items 2/3: steps digit $0141 of $012B up (item 2) or down (item 3), wrapping 0-9, rolls its sprite, sets the arrow tiles (SetDigitArrowTile) and schedules a new preview ($015B, $015C)
+A29D MapSelectNewPreview ; Redraws the number, clears the map area, far-calls DrawFixedSprites (bank $07) and GenerateMap (bank $03), then sets $0116 = $80 so MapSelectFrame draws the new map
+A2C4 TimesHundredLo 20 ; Interleaved pairs (read as +0 and +1). Words 0, 100 ... 900, used to rebuild the map number from its digits
+A2D8 TimesTen 10 ; 0, 10 ... 90
+A2E2 MapSelectDigitMask 3 ; $015E bit for digit 0, 1, 2
+A2E5 MapSelectNext ; Item 0: adds 1 to $012B (999 wraps to 0), rolls the digits that change and starts a new preview; swaps the button text ($A392, then $A3B5 "NEXT MAP")
+A366 QueueStringPair ; Copies bytes from (tmp0) to ppu_queue and from (tmp2) to ram_queue, each up to the terminator byte in A
+A405 ShowMapNumber ; Loads the map-select sprites and draws $012B as three digit sprites at Y $BE
+A422 CopyMapSelectSprites ; Copies MapSelectSprites (reversed) to oam_buffer+$10 and sets oam_used
+A433 RollMapNumberDigits ; Animates the digits flagged in $015E rolling up or down (bit 7 picks which) until they settle
+A4C8 RollDigitOamOffset 3 ; oam_buffer offset of each digit's sprite pair while rolling
+A4CB RollDigitMask 3 ; $015E bit for digit 0, 1, 2
+A4CE PutDigitSprite ; Writes a sprite at oam_buffer+X: Y = A, tile = $E0 + digit tmp0+Y, X from DigitSpriteX; advances X by 4
+A4EA PutNextDigitSprite ; Steps digit tmp0+Y by one (direction from $015E bit 7, wrapping 0-9) and draws it at Y $015D; the caller restores the digit
+A510 MapScreenInit ; State 0: sets the frame ($0138, $0139) from the view ($52, $51), draws city name, date and population, moves to state 1 and starts drawing the map
+A540 MapScreenFrame ; State 1: map screen. Updates date and population, handles the layer icons (A), moving the frame (B held + D-pad), and switches to screen 2 (budget) when $0639 is set
+A5BF BeginMapRedraw ; Shared tail: far-calls HighlightMenuItem (bank $06), posts the layer request, runs the option window if $0116 is 0, then clears the map area and draws the first cells
+A5F2 StoreViewFromFrame ; Sets the view from the frame: $52 = ($0138 - $3C) / 2, $51 = ($0139 - $45) / 2
+A662 MapIconUnderCursor ; Finds the icon under the cursor ($BA, $BB) and sets $0116 from MapIconFlags; carry set with X = layer, carry clear for no icon or a leave icon
+A6A4 NextMapDrawRow ; Moves map drawing to the next of the 19 rows; after the last row clears $0116, $010D and $010E
+A6EF StartMapRowQueue ; Starts ppu_queue and ram_queue (ExRAM, PPU address + $3800) entries of A bytes at map cell ($010D, $010E); leaves the write indexes in tmp2 and tmp2+1
+A737 GetMapCell ; Jumps through Bank09Table2 by layer $0113; each handler returns the tile in tmp4 and the ExRAM byte in tmp4+1 for cell row $010D, column $010E
 A73D Bank09Table2 20 ; 10 big-endian handler addresses, indexed by $0113
+A751 MapCellFromTiles ; Layer 0, and the fallback for the others: classifies the 4x4 city_map tiles under the cell and picks a tile from the two commonest kinds
+A76D MapCellPower ; Layer 1: as MapCellFromTiles, but for kinds $5C-$5E uses ExRAM $90 when every conducting tile of the block is set in power_bitmap, else $10
+A7CD MapCellFromMap19 ; Layers 2, 3, 5, 6, 7: reads the cell's value from a 19x19 nibble map (LayerMapPtr); half-value 0 (layer 3: 4) shows the plain cell, else Map19LevelTile/Attr (layer 3: Map19Layer3Tile/Attr)
+A83D Map19LevelTile 8 ; Tile for each half-value of the 19x19 and 38x38 maps
+A845 Map19LevelAttr 8 ; ExRAM byte for each half-value
+A84D Map19Layer3Tile 8 ; Layer 3's tile for each half-value
+A855 Map19Layer3Attr 8 ; Layer 3's ExRAM byte for each half-value
+A85D MapCellFromMap38 ; Layer 4: averages the 2x2 values of the 38x38 nibble map at $7962 under the cell; below 2 shows the plain cell, else Map19LevelTile/Attr
+A894 MapCellFromMap10 ; Layers 8, 9: reads the cell's value from a 10x10 nibble map; 0 shows the plain cell, else Map10LevelTile/Attr
+A8DF CountPoweredInBlock ; tmp4+1 = number of power_bitmap bits set for the 4x4 tiles under the cell (row pointer in tmp0)
+A8FB AddLowNibbleBits ; tmp4+1 += number of set bits in the low nibble of (tmp0),Y
+A91A AddHighNibbleBits ; tmp4+1 += number of set bits in the high nibble of (tmp0),Y
+A92A SumNibbles2x2 ; tmp4+1 = sum of both nibbles of (tmp0),0 and (tmp0),$13
+A935 AddBothNibbles ; tmp4+1 += both nibbles of (tmp0),Y
+A9D9 QuadrantCountsToIndex ; Builds a base-3 number in tmp0 from the per-quadrant kind counts at $011F-$0126 (weights in QuadrantIndexWeights); sets $0118 = 2
+AA41 QuadrantIndexWeights 8 ; 27, 54, 9, 18, 3, 6, 1, 2
+AA49 ReadKindPairTable ; A = table high byte, tmp0 = low byte: returns entry $0129 * 4 + $012A (+16 when $0113 is not 0)
+AA5E TakeLargestKindCount ; Finds the largest of the counts $0118-$011B, stores it at $0127+Y and its index at $0129+Y, then zeroes that count
+AA8B CountBlockTileKinds ; Sorts the 16 city_map tiles of the 4x4 block at tmp0 into kinds (TileKindLimits, TileKindCodes): counts in $0118-$011E, per quadrant in $011F-$0126, flagged kinds in $0131
+AB64 ReadBuildingCornerTile ; Returns the tile at the corner of the building that tile (tmp0),Y is part of, stepping back by BuildingCornerOffset for its low nibble (address in tmp4)
+AB7A DrawMapCells ; Queues the next few cells of the current map row (up to MapChunkEnd); at the row's end moves on with NextMapDrawRow
+ABC3 RunLayerOptionWindow ; If $0116 is 0: opens the option window for layer $0113 and loops until A (accept) or B (cancel); the D-pad changes the option in $012E+
+AC56 CloseLayerOptionWindow ; Plays a sound, far-calls CloseWindow (bank $0C) to close the window and puts the cursor ($BA, $BB) back on the layer's icon
+AC79 DpadOptionStep 9 ; Option change by D-pad bits: Right +1, Left -1, Down +2, Up -2
+AC82 OpenLayerOptionWindow ; Saves the current option in $013A, sets the window ($8A, $93, $95) from LayerWindowId/LayerWindowPos and far-calls OpenWindow (bank $0C)
+ACD9 ClearMapAreaUnlessKept ; If $0107 is set, clears it; otherwise ClearMapArea
+ACE4 ClearMapArea ; Fills the 19x19 map area with tile $DF (ExRAM $01), one row a frame; from state $0D on also far-calls DrawFixedSprites (bank $07) for rows 8 and later
+AD6B UpdateDateIfTicked ; If sim_handshake is set, clears it and runs DrawMenuDate
+AD75 DrawMenuDate ; Draws sim_year (field $15) and the month name from MenuMonthNames at $247B
+ADB2 DrawMenuPopulation ; Draws population as 8 digits (field $16)
+ADC9 DrawMapFrameSprites ; Sets oam_used = $10 and far-calls DrawCornerSprites (bank $07)
+ADD5 ClearSprites8To19 ; Zeroes oam_buffer+$20 to +$4F
+ADE0 MoveMapFrame ; B held on the map screen: moves the frame with the D-pad (auto-repeat through $46), sets $0116 = $28 and far-calls DrawMarkerSprites (bank $07)
+AE0D StepMapFrame ; A = D-pad bits: moves $0138 (Up/Down) or $0139 (Left/Right) by 2 within MapFrameMin/MapFrameMax
+AE37 DrawCityName ; Queues the $05B4 - 1 bytes from $05B5 at $2462 with ExRAM $59. Tentative: the city name
+AE86 QuadrantCountStep 4 ; Added to a quadrant count byte for kind & 3: $10 (high nibble) or $01 (low nibble)
+AE8A QuadrantOffset 8 ; Offset of a quadrant's count bytes in $011F-$0126, by (tile offset & $0F) / 2
+AE92 TileKindLimits 18 ; Upper limits of city_map tile ranges; a tile gets the TileKindCodes entry of the first limit it is below
+AEA4 TileKindCodes 18 ; Kind of each range: low nibble = count slot, bit 7 = also count in $0131, $0E = building piece (look up its corner)
 AEB6 WithRamBank0 ; Maps PRG RAM bank 0 at $6000 while calling banks $06 and $07, then bank 4 again
+AED2 GraphScreenFrame ; State 3: far-calls GraphScreenStep (bank $07) with PRG RAM bank 0 at $6000, then maps bank 4 back
+AEE4 SetupBudgetScreen ; For state 4 only: draws income, funds and the four requested amounts, the loan text if loan_flags bit 7, works out allocations from the percentages, draws each budget item and moves to state 5
+B038 BudgetScreenFrame ; States 4 and 5: far-calls BudgetScreenStep (bank $07)
+B040 FlushQueuesNow ; Calls FlushPpuQueue and FlushRamQueue until both queues are empty
+B053 DrawEvaluationScreen ; For state 6 only: draws city class, game level, the values in EvalValuePtrs and up to four problems with their percentages, then moves to state 7
+B116 ExitOnB ; States 6 and 7: sets $0116 = $40 (leave) when B is pressed
+B120 StatsScreenInit ; State 8: posts layer request $0B, increments $0106, clears $011C and moves to state 9
+B13C StatsScreenFrame ; State 9: draws one statistic a frame ($011C = 0-$20) with DrawStatLine, then leaves on B
+B162 DrawStatLine ; A = item: draws one statistic (values through StatPtrs, $0686 + $0687, or $0698 words as /8 or as a percentage of 5776 tiles or of $0696)
+B226 DrawStatPercent ; Draws round(tmp0 * 100 / divisor) in item $011C's field; divisor low byte in A, high in Y (0 gives 0)
+B253 ReadStatWord ; A = item: tmp0 = the 16-bit value its StatPtrs entry points to
+B26C StatPtrs 38 ; Interleaved pairs (read as +0 and +1). Address of each statistic's value (19 words)
+B292 SetupEventLogScreen ; Far-calls DrawValueList (bank $07), which draws the event log ($061A) when $0117 is $0A
+B29A DrawNextLogYear ; Far-called by bank $07: draws the word at $061A+$0120 in field $011F and advances $0120 by 2. Tentative: an event's year
+B2B5 ExitOnBCopy ; States 10 and 11: same code as ExitOnB
+B2BF SetupLoanScreen ; For state $0C only: far-calls LoanScreenInit (bank $07) and moves to state $0D
+B2D1 LoanScreenFrame ; State $0D: far-calls LoanScreenStep (bank $07)
+B2D9 ChangeBudgetItem ; Far-called by bank $07 when A is pressed on budget entry $0584: far-calls AdjustBudgetValue (bank $06), re-totals, trims if over (TrimBudget), then DrawBudgetItem
+B2F4 DrawBudgetItem ; Draws the value of budget row $0584 / 2; for rows 1-4 also its percentage and the totals; then far-calls StoreBudgetValues (bank $07)
+B330 BudgetFits ; Carry set if $064D (money available) >= $0647 (total), 3-byte compare
+B340 TrimBudget ; A = $0584: takes the overspend ($0647 - $064D) out of the values from that row down until it fits (hangs if it cannot)
+B39D SumBudgetAmounts ; Adds the values of budget rows 1-4 into $0647 and $064A; $064A gets 500 more while a loan is repaid (loan_flags bit 6)
+B3E8 BudgetExtra 3 ; 500 as a 3-byte number
+B3EB RecomputeBudgetPercents ; Budget rows 1-4: ComputeBudgetPercent for each, one a frame
+B404 DrawBudgetTotals ; Draws |$063A - $0647| with a sign tile (field $11) and $064D - $064A (field $13); increments $06CB if the latter is negative
+B430 WaitQueuesDrained ; Waits for NMIs until ppu_queue and ram_queue are both empty
+B433 WaitQueuesDrainedCheckFirst ; As WaitQueuesDrained, but returns at once if they already are
+B440 PostLayerRequest ; Sets $0105 = $0113 | $80 and waits for NMI. Tentative: the NMI thread switch then waits for that layer's data to be ready
+B44B ComputeBudgetAmounts ; Budget rows 1-4: amount = round(requested * percentage / 100), one a frame
+B4AE ComputeBudgetPercent ; Row $0584 / 2: percentage ($0591) = round(amount * 100 / requested), or 100 when nothing is requested
+B503 JumpTableBigEndian ; A = index; jumps through the big-endian words after the JSR (never returns)
+B521 AddAToTmp0 ; tmp0 (16-bit) += A
+B52B StatIsWord 14 ; For statistics 0-13: 1 = draw all 16 bits, 0 = low byte only
+B539 StatField 33 ; Number field for each statistic
+B55A Map10LevelTile 16 ; Tile for each value of a 10x10 map
+B56A Map10LevelAttr 16 ; ExRAM byte for each value of a 10x10 map
+B57A MapRowTimes38 38 ; Interleaved pairs (read as +0 and +1). Words row * 38: a map row's offset in power_bitmap and in the $7962 map
+B5A0 LayerMapPtr 20 ; Interleaved pairs (read as +0 and +1). Address of each layer's data, by $0113: power_bitmap, the $7962 map and the nibble maps at $8000-$83ED
+B5B4 BuildingCornerOffset 15 ; Bytes to step back from a building piece (by its low nibble) to the building's corner tile
+B623 CityMapBandPtr 38 ; Interleaved pairs (read as +0 and +1). city_map address of each map row: $6000 + row * 304 (4 tile rows)
+B649 MapRowPpuAddr 38 ; Interleaved pairs (read as +0 and +1). PPU address of each of the 19 map rows ($2509 + row * $20); 6 less when $0117 >= $0A
+B66F Map19RowOffset 19 ; Byte offset of each row in a 19x19 nibble map (9.5 bytes a row)
+B682 Map10RowOffset 19 ; Byte offset in a 10x10 nibble map for each map row (two map rows per map10 row)
+B695 LayerWindowId 10 ; Interleaved pairs (read as +0 and +1). Window number ($8A) for each layer's option window; the next byte is read as its LayerWindowPos index
+B69F LayerIconPos 10 ; Interleaved pairs (read as +0 and +1). Cursor (X, Y) on the icon of layers 0, 2, 4, 6, 8 (index $0113 & $FE)
+B6A9 LayerOptionSlot 9 ; Which $012E byte holds each layer's option ($FF = none)
+B6B2 LayerWindowPos 6 ; Interleaved pairs (read as +0 and +1). Window position pairs ($93, $95)
+B6B8 MenuMonthNames 48 ; 12 three-letter month names, each ended by $80
+B733 NibbleBitCount 16 ; Number of set bits in 0-15
+B743 MapIconFlags 12 ; $0116 for each layer icon: 0 opens the option window first, $80 draws at once, $40 leaves
+B74F MapFrameMin 2 ; Smallest $0138, $0139
+B751 MapFrameMax 2 ; Largest $0138, $0139
+B753 MapChunkLength 5 ; Cells queued by one DrawMapCells call, by column / 4
+B758 MapChunkEnd 20 ; Column where DrawMapCells stops, by column
+B76C BudgetAmountField 12 ; Number field for each budget row's value (index $0584)
+B778 BudgetPercentField 12 ; Number field for each budget row's percentage
+B784 DigitSpriteX 3 ; X of the three map-number digit sprites
+B787 MapSelectSprites 60 ; 15 sprites, stored reversed, for the map-number screen
+B855 DrawTextItem ; A = slot (0-12), X = item: queues text X of that slot at the slot's PPU address (TextSlot tables); slots 0-5 also queue ExRAM bytes, with bit 7 set when $013D is $0B
+B8F4 DrawNumberField ; A = field (0-78): queues the digits in tmp0 (lowest first) at the field's PPU address with leading zeros blanked, and ExRAM bytes for fields below $22; fields 6, $0B and $10 draw nothing
+B980 MakeFieldAttrs ; Replaces the field's characters in tmp0 with ExRAM bytes from FieldDigitAttr or FieldBlankAttr ($0B for a leading $24 or $2D)
+B9BF BlankLeadingZeros ; Replaces leading zero digits in tmp0 with X (keeps the last), then puts tile $24 in front for field $1B, or $2D for fields $1A/$1D when $0662/$0667 is negative
+B9FF BudgetAmountToDecimal ; Loads the value of budget row $0584 / 2 into tmp0 and falls into ToDecimal5
+BA0F ToDecimal5 ; tmp0 (16-bit) to 5 decimal digits, lowest first, in tmp0-tmp4
+BA17 ToDecimal6 ; tmp0-tmp2 (24-bit) to 6 decimal digits, lowest first
+BA1B ToDecimal8 ; tmp0-tmp2 (24-bit) to 8 decimal digits, lowest first
+BA1F ToDecimal7 ; tmp0-tmp2 (24-bit) to 7 decimal digits, lowest first
+BA69 DecimalPlaceHi 7 ; Bits 16-23 of 10, 100 ... 10,000,000
+BA70 DecimalPlaceMid 7 ; Bits 8-15 of the same
+BA77 DecimalPlaceLo 7 ; Bits 0-7 of the same
+BA7E MultiplyByX ; tmp0-tmp2 = tmp0 (16-bit) * X, using the MMC5 multiplier
+BAAB DrawBudgetSign ; tmp0-tmp2 = |$063A - $0647|; queues tile $DC at $26AF if $063A is the larger or equal, else $7F
+BAF6 DivideRounded ; X (low) and tmp6 (high) = round(tmp2+1..tmp4+1 / tmp0..tmp2), 24-bit, by repeated subtraction
+BB02 Divide24 ; X (low) and tmp6 (high) = tmp2+1..tmp4+1 / tmp0..tmp2 (24-bit); the remainder stays in tmp2+1..tmp4+1
+BB2F TextSlotPpuAddr 26 ; Interleaved pairs (read as +0 and +1). PPU address of each DrawTextItem slot (13 words)
+BB49 TextSlotLength 13 ; Characters per text, by slot
+BB56 TextSlotStride 13 ; Bytes from one text to the next, by slot
+BB63 TextSlotText 26 ; Interleaved pairs (read as +0 and +1). Address of each slot's texts: problem names (0-3), city classes (4), levels (5), event names in ASCII (6-12)
+BB7D TextSlotAttr 12 ; Interleaved pairs (read as +0 and +1). Address of the ExRAM bytes for slots 0-5
+BCEC FieldBlankTile 79 ; Tile for a blanked leading zero, by field
+BD3B FieldDigitBase 79 ; Added to each digit to make its tile, by field
+BD8A FieldPpuAddr 158 ; Interleaved pairs (read as +0 and +1). PPU address of each field (79 words)
+BE28 FieldDigitCount 79 ; Digits drawn, by field
+BE77 FieldDigitAttr 40 ; ExRAM byte for a digit, by field
+BE9F FieldBlankAttr 40 ; ExRAM byte for a character with bit 7 set, by field
+BEC7 EvalValueSize 12 ; Size in bytes of each EvalValuePtrs value
+BED3 EvalValuePtrs 22 ; Interleaved pairs (read as +0 and +1). Address of each of the 11 evaluation values: $065B, $065C, population, $0660, $0663, city_score, $0666, $066E-$0671
+BEE9 BudgetRequestPtrs 10 ; Interleaved pairs (read as +0 and +1). Address of the requested amount for budget rows 1-4 (index $0584 & $FE) ($0652, $0650, $063D, $0654); row 0 (tax rate) has 0

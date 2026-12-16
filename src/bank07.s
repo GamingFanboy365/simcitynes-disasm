@@ -34,9 +34,6 @@
 .export QueueRamData, ToDecimalCopy, DecPowersHiCopy, DecPowersMidCopy
 .export DecPowersLoCopy, HideFirstFourSprites, Bank07Leftover
 
-; Addresses in other banks
-LB040 = $B040
-
 ; Labels other banks may use (they are auto-imported there).
 
 .segment "BANK07"
@@ -2067,7 +2064,7 @@ L9221:  bit     pad1_repeat
         lda     budget_cursor
         cmp     #$0A
         bcs     L9238
-        farcall $B2D9, $F7, $F9
+        farcall ChangeBudgetItem, $F7, $F9
         rts
 
 L9238:  bne     L9243
@@ -2086,7 +2083,7 @@ L9243:  lda     #$00
         jsr     FadeOut
         lda     #$00
         sta     menu_screen
-        sta     $0639
+        sta     budget_due
         sta     $013B
         lda     #$48
         sta     cursor_y
@@ -2097,7 +2094,7 @@ L9243:  lda     #$00
         rts
 
 L9271:  lda     #$00
-        sta     $0639
+        sta     budget_due
         lda     #$40
         sta     menu_flags
         rts
@@ -2120,8 +2117,8 @@ CompareBudgetTotals:
         ldy     #$00
         ldx     #$03
         sec
-L9298:  lda     $064D,y
-        sbc     $0647,y
+L9298:  lda     budget_available,y
+        sbc     budget_total,y
         iny
         dex
         bne     L9298
@@ -2375,9 +2372,9 @@ BlinkPalettes:
 DrawCornerSprites:
         lda     #$00
         sta     tmp2+1
-        lda     $0138
+        lda     map_frame_y
         sta     tmp2
-        lda     $0139
+        lda     map_frame_x
         sta     tmp4
         lda     #$2D
         sta     tmp0
@@ -2387,9 +2384,9 @@ DrawCornerSprites:
 
 ; Draws the 12-sprite list at $953E at X $0139, Y $0138
 DrawMarkerSprites:
-        lda     $0138
+        lda     map_frame_y
         sta     tmp2
-        lda     $0139
+        lda     map_frame_x
         sta     tmp4
         lda     #$00
         sta     tmp2+1
@@ -2453,7 +2450,7 @@ DrawValueList:
 L958B:  ldx     $0120
         cpx     #$15
         bcs     L95E1
-        lda     $061A,x
+        lda     event_log,x
         beq     L95E1
         inc     $0120
         tax
@@ -2461,9 +2458,9 @@ L958B:  ldx     $0120
         lda     $0122
         clc
         adc     #$06
-        farcall $B855, $F7, $F9
-        farcall $B29A, $F7, $F9
-        jsr     LB040
+        farcall DrawTextItem, $F7, $F9
+        farcall DrawNextLogYear, $F7, $F9
+        jsr     FlushQueuesNow
         ldx     ppu_queue_write
         ldy     $0121
         lda     ValueListRows,y
@@ -2486,7 +2483,7 @@ L958B:  ldx     $0120
         inc     $0122
         bne     L958B
 L95E1:  inc     menu_screen
-        jsr     LB040
+        jsr     FlushQueuesNow
         lda     #$01
         sta     MMC5_EXRAM_MODE
 L95EC:  rts
@@ -2571,10 +2568,10 @@ FixedSprites:
 SetDigitArrowTile:
         pha
         ldy     #$FF
-        bit     $015E
+        bit     digit_roll_flags
         bpl     L96AB
         ldy     #$02
-L96AB:  lda     $015E
+L96AB:  lda     digit_roll_flags
 L96AE:  lsr     a
         iny
         bcc     L96AE

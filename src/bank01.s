@@ -292,12 +292,12 @@ LA233:  and     #$03
 LA23F:  stx     menu_col
         ldy     menu_row
         lda     ScenarioCursorY,y
-        sta     frontend_cursor_y
+        sta     shared_tmp_b
         lda     ScenarioCursorX,x
         ldy     bonus_unlocked
         beq     LA256
         lda     ScenarioCursorXBonus,x
-LA256:  sta     frontend_cursor_x
+LA256:  sta     shared_tmp_a
         lda     pad1_pressed
         bpl     LA273
         lda     menu_row
@@ -678,9 +678,9 @@ LA549:  jsr     FlushPpuQueue
         inc     bankswitch_lock
         jsr     RenderingOn
         lda     #$CD
-        sta     frontend_cursor_x
+        sta     shared_tmp_a
         lda     #$A6
-        sta     frontend_cursor_y
+        sta     shared_tmp_b
         lda     #$00
         sta     menu_cursor_shown
         sta     menu_cursor_timer
@@ -782,9 +782,9 @@ LA632:  lda     #$00
         sta     oam_used
         lda     menu_cursor_shown
         beq     LA64A
-        lda     frontend_cursor_x
+        lda     shared_tmp_a
         sta     sprite_x
-        lda     frontend_cursor_y
+        lda     shared_tmp_b
         sta     sprite_y
         jmp     DrawMetaspriteFlip
 
@@ -930,14 +930,14 @@ LA746:  stx     menu_col
         asl     a
         asl     a
         adc     #$25
-        sta     frontend_cursor_x
+        sta     shared_tmp_a
         tya
         asl     a
         asl     a
         asl     a
         asl     a
         adc     #$8D
-        sta     frontend_cursor_y
+        sta     shared_tmp_b
         rts
 
 ; A: reads the key under the cursor from KeyboardText into $06DD; $FF (END) runs NameEntryDone
@@ -971,11 +971,11 @@ PressKeyboardKey:
         jsr     FrontEndWaitQueues
         jmp     NameEntryDone
 
-LA7A1:  lda     frontend_cursor_x
+LA7A1:  lda     shared_tmp_a
         sec
         sbc     #$04
         sta     $06E0
-        lda     frontend_cursor_y
+        lda     shared_tmp_b
         sec
         sbc     #$04
         sta     $06E1
@@ -1227,9 +1227,9 @@ LA991:  sta     ram_queue,x
         stx     ram_queue_write
         ldy     difficulty
         lda     DifficultyCursorY,y
-        sta     frontend_cursor_y
+        sta     shared_tmp_b
         lda     #$50
-        sta     frontend_cursor_x
+        sta     shared_tmp_a
         jsr     DrawBlinkingCursor
         rts
 
@@ -1268,7 +1268,7 @@ StateNewCity:
         sta     menu_screen
         lda     #$00
         sta     menu_flags
-        farcall $A000, $00, $F9
+        farcall RunMenuScreen, $00, $F9
         lda     menu_state
         beq     LA9F4
         dec     $0583

@@ -107,7 +107,7 @@ FinishModeStep:
         ora     $5C
         ora     sim_handshake
         ora     menu_request
-        ora     $0639
+        ora     budget_due
         sta     main_thread_busy
         jmp     MainModeLoop
 
@@ -656,7 +656,7 @@ L84DA:  sta     menu_screen
         lda     #$02
         sta     display_mode
         jsr     FadeOut
-        farcall $A000, $00, $F9
+        farcall RunMenuScreen, $00, $F9
         lda     #$00
         sta     menu_request
         jsr     SetDefaultChrBanks
@@ -747,7 +747,7 @@ ModeBank09Screen:
         sta     menu_screen
         sta     display_mode
         jsr     FadeOut
-        farcall $A000, $00, $F9
+        farcall RunMenuScreen, $00, $F9
         jsr     RebuildScreen
         lda     #$00
         sta     display_mode
@@ -756,7 +756,7 @@ ModeBank09Screen:
         jsr     FadeIn
         jsr     ResetState0539
         lda     #$00
-        sta     $0639
+        sta     budget_due
         sta     cursor_on_map
 L85C8:  jmp     FinishModeStep
 
@@ -793,7 +793,7 @@ ModeIdle:
 
 ; Picks this frame's mode from the request flags and buttons, in a fixed priority order, and stores it in $38
 ChooseMode:
-        lda     $0639
+        lda     budget_due
         beq     L8610
         lda     #$10
         jmp     StoreMode

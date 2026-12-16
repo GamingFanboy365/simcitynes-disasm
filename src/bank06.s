@@ -18,9 +18,6 @@
 .export DrawBudgetScreen, DrawScreen3, DrawScreen4, DrawScreen5, DrawScreen7
 .export DrawLoanScreen
 
-; Addresses in other banks
-LB430 = $B430
-
 ; Labels other banks may use (they are auto-imported there).
 
 .segment "BANK06"
@@ -47,8 +44,8 @@ L8024:  inx
         cpy     #$04
         bne     L801C
         lda     #$00
-        sta     $010D
-        sta     $010E
+        sta     map_draw_row
+        sta     map_draw_col
         sta     $0134
         sta     menu_request
         lda     #$14
@@ -129,7 +126,7 @@ LeaveMenuScreen:
         sta     cursor_x
         lda     #$30
         sta     cursor_y
-        jsr     LB430
+        jsr     WaitQueuesDrained
         jsr     FadeOut
         lda     ppuctrl_shadow
         and     #$FC
@@ -226,7 +223,7 @@ HighlightMenuItem:
         tay
         cmp     #$08
         beq     L8199
-        ldy     $0114
+        ldy     menu_item_prev
         lda     MenuItemIcon,y
         jsr     UnhighlightIcon
 L8199:  ldy     menu_item
@@ -348,7 +345,7 @@ L8245:  sta     ram_queue,x
 
 ; Queues the screen title (MapTitleText) and its attributes for menu item $0113, then the two strings picked by LegendIndex
 QueueMapTitle:
-        jsr     LB430
+        jsr     WaitQueuesDrained
         lda     menu_item
         beq     L8262
         cmp     #$0D
@@ -388,7 +385,7 @@ L8266:  asl     a
         sta     tmp4
         jsr     CopyStringToQueue
         stx     ram_queue_write
-        jsr     LB430
+        jsr     WaitQueuesDrained
         lda     #$6F
         sta     tmp0
         lda     #$84
@@ -411,7 +408,7 @@ L8266:  asl     a
         lda     ram_queue_write
         jsr     QueueIndexedString
         stx     ram_queue_write
-        jsr     LB430
+        jsr     WaitQueuesDrained
         rts
 
 ; A = queue index, tmp0 = table of big-endian pointers, tmp2 = queue: copies the $FF-ended string picked by LegendIndex[$0113]

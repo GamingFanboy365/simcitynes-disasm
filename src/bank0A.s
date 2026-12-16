@@ -343,11 +343,11 @@ LA20F:  sta     power_bitmap+512,y
         sta     sim_tmp
         sta     sim_tmp+1
 LA253:  lda     sim_tmp
-        sta     frontend_cursor_x
+        sta     shared_tmp_a
         lda     sim_tmp+1
         sta     $06CD
         lda     #$00
-        sta     frontend_cursor_y
+        sta     shared_tmp_b
         sta     $06CF
 LA265:  lda     $06C5
         ora     $06C6
@@ -372,11 +372,11 @@ LA285:  stx     map_x
         dec     $06C6
 LA296:  lda     #$04
         sta     menu_cursor_timer
-LA29B:  inc     frontend_cursor_y
+LA29B:  inc     shared_tmp_b
         bne     LA2A3
         inc     $06CF
-LA2A3:  lda     frontend_cursor_y
-        cmp     frontend_cursor_x
+LA2A3:  lda     shared_tmp_b
+        cmp     shared_tmp_a
         lda     $06CF
         sbc     $06CD
         bcs     LA2F9
@@ -862,13 +862,13 @@ YearlyBudget:
         lda     #$00
         sta     $0135
         lda     tax_rate_total
-        sta     frontend_cursor_x
+        sta     shared_tmp_a
         lda     tax_rate_total+1
         sta     $06CD
         lda     #$00
         sta     tax_rate_total
         sta     tax_rate_total+1
-        lda     $0639
+        lda     budget_due
         beq     LA6EB
         rts
 
@@ -968,16 +968,16 @@ LA6EB:  lda     rail_count+1
         pla
         lda     $06CD
         pha
-        lda     frontend_cursor_x
+        lda     shared_tmp_a
         pha
         jsr     Multiply16x16
         pla
         pla
-        sta     $063A
+        sta     budget_income
         pla
-        sta     $063B
+        sta     budget_income+1
         pla
-        sta     $063C
+        sta     budget_income+2
         lda     $0672
         ora     $0673
         bne     LA7BF
@@ -987,16 +987,16 @@ LA6EB:  lda     rail_count+1
         rts
 
 LA7BF:  lda     #$01
-        sta     $0639
+        sta     budget_due
         sta     main_thread_busy
-LA7C7:  lda     $0639
+LA7C7:  lda     budget_due
         bne     LA7C7
         lda     funds
         clc
-        adc     $063A
+        adc     budget_income
         sta     funds
         lda     funds+1
-        adc     $063B
+        adc     budget_income+1
         sta     funds+1
         bcc     LA7E4
         inc     funds+2
@@ -1052,11 +1052,11 @@ LA856:  lda     funds
         sta     funds+1
         bcs     LA86C
         dec     funds+2
-LA86C:  lda     $063A
+LA86C:  lda     budget_income
         sec
         sbc     $063D
         sta     sim_tmp
-        lda     $063B
+        lda     budget_income+1
         sbc     $063E
         sta     sim_tmp+1
         lda     sim_tmp
@@ -1403,7 +1403,7 @@ ClassThresholdLo:
 ; Ranks seven problems by a random survey; top four go to $066A/$066E
 SurveyProblems:
         lda     avg_crime
-        sta     frontend_cursor_y
+        sta     shared_tmp_b
         lda     avg_crime+1
         and     #$7F
         sta     $06CF
@@ -1506,7 +1506,7 @@ LABE1:  lda     #$01
         asl     a
         tax
         lda     sim_tmp
-        cmp     frontend_cursor_y,x
+        cmp     shared_tmp_b,x
         lda     sim_tmp+1
         sbc     $06CF,x
         bcs     LAC0C
@@ -1587,7 +1587,7 @@ UpdateCityScore:
         sty     sim_tmp+2
         sty     sim_tmp+3
         sty     sim_tmp+4
-LAC8E:  lda     frontend_cursor_y,y
+LAC8E:  lda     shared_tmp_b,y
         clc
         adc     sim_tmp
         sta     sim_tmp
@@ -2102,7 +2102,7 @@ LogEvent:
         tya
         pha
         ldy     #$00
-LB076:  lda     $061A,y
+LB076:  lda     event_log,y
         beq     LB08F
         iny
         iny
@@ -2110,17 +2110,17 @@ LB076:  lda     $061A,y
         cpy     #$15
         bne     LB076
         ldy     #$00
-LB084:  lda     $061D,y
-        sta     $061A,y
+LB084:  lda     event_log+3,y
+        sta     event_log,y
         iny
         cpy     #$12
         bne     LB084
 LB08F:  pla
-        sta     $061A,y
+        sta     event_log,y
         lda     sim_year
-        sta     $061B,y
+        sta     event_log+1,y
         lda     sim_year+1
-        sta     $061C,y
+        sta     event_log+2,y
         rts
 
 ; Carry set if population >= threshold X
@@ -2388,7 +2388,7 @@ LB2DE:  lda     $0676
         lda     $0675
         cmp     #$0A
         bcc     LB2C0
-LB2EA:  lda     frontend_cursor_x
+LB2EA:  lda     shared_tmp_a
         bne     LB2C0
         jmp     AdvisorRequest
 
