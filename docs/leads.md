@@ -23,6 +23,12 @@ confirmed it moves to the bank page or to
   holds a pointer in `nmi_ptr` (`$15`) would overwrite it. The timing hasn't
   been checked.
 
+- **Bank `$03`, `RunYesNoPrompt` (`$B02A`):** `lda #$80` / `sta $E8AF`
+  writes into the code of `LoadPalette` in bank `$0F`, which is ROM, so the
+  write does nothing. `$80` is the argument `LoadPalette` takes for sprite
+  palette set 0, so this was probably meant as `jsr LoadPalette`. The prompt
+  then uploads whatever sprite palette is already in the buffer.
+
 ## Dead code inside routines
 
 - Bank `$03`: `$A75C`–`$A75F` (after a `jmp`) and `$BA01`–`$BA06` (after an
@@ -63,6 +69,10 @@ confirmed it moves to the bank page or to
   two `$E1` at (16, 63)–(16, 64)) are drawn as ordinary grey road over the
   water, so the entries read past the end give usable road tiles. Whether
   that layout was planned isn't known.
+- Bank `$05`, `DrawMoverMetasprite`: accepts `mover_index` 0–7 (it hangs
+  on 8 or more), but `MoverFrameTablePtrs` has six entries. Entries 6 and 7
+  would be read from the start of the helicopter's frame list. Only movers
+  0–5 exist, so this can't happen in play.
 
 ## Meanings still to confirm
 

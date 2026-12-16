@@ -3,7 +3,8 @@
 
     tools/assets/extract.py [--rom FILE] [--out DIR] [what ...]
 
-`what` is any of: chr, palettes, metasprites, samples, maps (default: all).
+`what` is any of: chr, palettes, metasprites, movers, samples, maps
+(default: all).
 
   chr          CHR ROM as 4 KiB pages (256 tiles each, 128x128 PNG, 4 greys),
                which tools/assets/build_chr.py turns back into CHR ROM; the
@@ -13,6 +14,9 @@
   metasprites  Every metasprite in MetaspritePtrLo/Hi, built from its CHR
                tiles piece by piece (tile, attributes, offsets) with the CHR
                banks and sprite palette recorded in metasprite_context.txt.
+  movers       The moving objects' frames (helicopter, plane, train, monster,
+               tornado and the boat that never sails) from bank $05's own frame
+               lists, with the CHR banks bank $05 sets; vehicles once per era.
   samples      The three DMC samples (four ways the game plays them) as WAV.
   maps         The nine packed scenario maps decoded as the game decodes them:
                raw 76x76 tile numbers (.bin), and a schematic preview PNG.
@@ -364,6 +368,112 @@ def extract_maps(rom, out):
     print("maps: " + "; ".join(lines))
 
 
+# ---------------------------------------------------------------- movers
+
+# The moving objects (bank $05) have their own frame lists: MoverFrameTablePtrs
+# points at one list of piece-list pointers per mover, in the same 4-byte piece
+# format as the metasprites. DrawMoverMetasprite draws them with the city's
+# sprite palette (set 0) and these CHR banks, all set by bank $05's code:
+#   slots 0-1  $34 $35, as on the city screen
+#   slots 2-3  EraChrBanks by year (SetEraChrBanks): one image per era
+#   mover 4    slot 1 from Mover4ChrBanks/Alt/TurnChrBanks, see mover4_banks()
+#   mover 5    slot 1 = $4C (MoverBit5)
+# Mover 2 (the boat) draws frames 8-15 before 1950 and 0-7 from 1950 on, so
+# each of its frames is drawn only in the eras that use it.
+MOVER_NAMES = ("helicopter", "plane", "boat", "train", "monster", "tornado")
+ERA_NAMES = ("1900", "1950", "2000", "2050")
+
+
+def mover_tables(rom):
+    """[(table address, [piece-list pointer per frame])] for movers 0-5."""
+    w = lambda a: rom.read(0x05, a, 2)[0] | rom.read(0x05, a, 2)[1] << 8
+    ptrs = rom.table("MoverFrameTablePtrs")
+    starts = [ptrs[2 * i] | ptrs[2 * i + 1] << 8 for i in range(6)]
+    # The frame lists sit end to end; the last one ends where the piece lists
+    # begin, which is the lowest piece-list pointer read so far.
+    out = []
+    for s in starts:
+        end = min([x for x in starts if x > s] + [0x10000])
+        frames, a = [], s
+        while a < end and a < min(frames + [0x10000]):
+            frames.append(w(a))
+            a += 2
+        out.append((s, frames))
+    return out
+
+
+def mover_pieces(rom, addr):
+    pieces = []
+    while True:
+        y = rom.read(0x05, addr, 1)[0]
+        if y == 0x80:
+            return pieces
+        tile, attr, x = rom.read(0x05, addr + 1, 3)
+        pieces.append((y - 256 if y >= 128 else y, tile, attr, x - 256 if x >= 128 else x))
+        addr += 4
+
+
+def mover4_banks(rom, frames):
+    """CHR slot 1 for each monster frame, following SetMover4Chr and
+    SetMover4TurnChr: script d (Mover4FramePtrs, 0-3 normal, 4-7 when $06CA is
+    set) uses Mover4ChrBanks[d & 3], except at script position $20, which uses
+    Mover4ChrBanksAlt; turn frames $14+i use Mover4TurnChrBanks[i]. A frame no
+    script reaches takes the bank of a reached frame with the same pieces."""
+    normal, alt = rom.table("Mover4ChrBanks"), rom.table("Mover4ChrBanksAlt")
+    turn = rom.table("Mover4TurnChrBanks")
+    fp = rom.table("Mover4FramePtrs")
+    starts = [fp[2 * i] << 8 | fp[2 * i + 1] for i in range(8)]
+    ends = starts[1:] + [starts[-1] + 32]
+    bank = {}
+    for d, (s, e) in enumerate(zip(starts, ends)):
+        for pos, f in enumerate(rom.read(0x05, s, e - s)):
+            bank.setdefault(f, alt[d & 3] if pos == 0x20 and d < 4 else normal[d & 3])
+    for i, b in enumerate(turn):
+        bank.setdefault(0x14 + i, b)
+    for f in range(len(frames)):
+        if f not in bank:
+            same = [g for g in bank if frames[g] == frames[f]]
+            if same:
+                bank[f] = bank[same[0]]
+    return bank
+
+
+def extract_movers(rom, out):
+    d = out / "movers"
+    d.mkdir(parents=True, exist_ok=True)
+    _, sp_sets = palette_sets(rom)
+    palette16 = sp_sets[0]
+    eras = rom.table("EraChrBanks")
+    tables = mover_tables(rom)
+    lines = ["# mover frame  data   chr banks   pieces (y, tile, attributes, x)"]
+    count = 0
+    for m, (table, frames) in enumerate(tables):
+        m4 = mover4_banks(rom, frames) if m == 4 else {}
+        for f, addr in enumerate(frames):
+            pieces = mover_pieces(rom, addr)
+            slots = {t >> 6 for _, t, _, _ in pieces}
+            if m == 4:
+                variants = [("", (0x34, m4.get(f, 0x35), eras[0], eras[0] + 1))]
+            elif m == 5:
+                variants = [("", (0x34, 0x4C, eras[0], eras[0] + 1))]
+            elif slots & {2, 3}:
+                variants = [(f"_{n}", (0x34, 0x35, e, e + 1)) for n, e in zip(ERA_NAMES, eras)]
+                if m == 2:
+                    variants = variants[:1] if f >= 8 else variants[1:]
+            else:
+                variants = [("", (0x34, 0x35, eras[0], eras[0] + 1))]
+            for suffix, banks in variants:
+                if pieces:
+                    pixels, _ = render_metasprite(rom, pieces, banks, palette16)
+                    png.write_rgba(d / f"{MOVER_NAMES[m]}_{f:02X}{suffix}.png", pixels)
+                    count += 1
+                desc = " ".join(f"({y:+d},{t:02X},{a:02X},{x:+d})" for y, t, a, x in pieces)
+                lines.append(f"{m} {f:02X}{suffix:5s}  $05:{addr:04X}  "
+                             + " ".join(f"{b:02X}" for b in banks) + f"  {desc}")
+    (d / "movers.txt").write_text("\n".join(lines) + "\n")
+    print(f"movers: {count} images ({', '.join(f'{n} {len(t[1])}' for n, t in zip(MOVER_NAMES, tables))} frames)")
+
+
 # ---------------------------------------------------------------- label check
 
 def check_labels(path):
@@ -381,7 +491,8 @@ def check_labels(path):
 
 
 EXTRACTORS = {"chr": extract_chr, "palettes": extract_palettes,
-              "metasprites": extract_metasprites, "samples": extract_samples,
+              "metasprites": extract_metasprites, "movers": extract_movers,
+              "samples": extract_samples,
               "maps": extract_maps}
 
 

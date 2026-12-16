@@ -1,4 +1,4 @@
-# Assets: graphics, palettes, metasprites, samples and maps
+# Assets: graphics, palettes, metasprites, moving objects, samples and maps
 
 The game's graphics and sound are not in this repository. They are the
 original artwork, so like the ROM itself they stay out of a CC0 project.
@@ -86,9 +86,68 @@ drawing routines, noted the banks and the game's palette buffer
 (`$07D0`–`$07DF`). It played each scenario, the practice game and a new city
 with random input, and showed every banner. `metasprite_context.txt` keeps,
 for each metasprite seen, the banks and the palette set it was drawn with
-most often. Metasprites never seen in those runs are drawn with the banks
-`InitThreads` sets (`$34 $35 $3A $37`) and sprite palette 0, so they may look
-wrong; `metasprites.txt` marks which context each one used.
+most often. Banners with long animations were shown for 2,500 frames
+each, and city-name entry was played through, so late frames are seen too.
+
+The power-off screen (`PowerOffScreen`, bank `$03`, reached only after
+choosing to quit) was reached by jumping to it from a Lua hook at the main
+thread's `WaitForNmi`. The frame interrupt then kept rewriting CHR bank 3, so
+that run logged `$03` there; the code itself writes `$53`
+(`sta MMC5_CHR_BANK3`), and `$53` is what the file records for `$A2`–`$A8`
+(a sleeping crescent moon in a nightcap, with "Z z" letters).
+
+Some metasprites can't be seen in play at all, because only the unused
+banner scripts 6–11 draw them (see
+[../wiki/unused-content.md](../wiki/unused-content.md)). For those the
+context is **inferred** and marked `# inferred` in the file:
+
+- CHR banks 0–2 are `$30 $31 $32`, as `SetBannerChrBanks` (bank `$02`) sets
+  for every banner.
+- Bank 3 changes from banner to banner. Each frame that uses bank 3 was
+  drawn with every bank 3 a banner uses (`$33 $35 $3B $3D $57 $20`), and the
+  one that gives a whole picture was kept: `$33` for the door and the
+  bandaged frames, `$3B` for the cloud frames.
+- The palette is the banner sprite palette seen with that bank 3.
+- The yes/no marks `$0C`–`$0E` use only bank 3, which `RunYesNoPrompt` sets
+  to `$37` every frame; banks 0–2 and the palette are the city screen's.
+
+Metasprites with neither recorded nor inferred context are drawn with the
+banks `InitThreads` sets (`$34 $35 $3A $37`) and sprite palette 0, so they
+may look wrong; `metasprites.txt` marks which context each one used.
+
+## Moving objects
+
+The six moving objects (bank `$05`) don't use the metasprite list. Each has
+its own list of frames, found through `MoverFrameTablePtrs` (`$8D35`), in the
+same 4-byte piece format, drawn by `DrawMoverMetasprite`.
+`assets/movers/NAME_FF.png` is frame `FF` of each:
+
+| Mover | Name | Frames | CHR banks |
+|-------|------|--------|-----------|
+| 0 | helicopter | 32 (8 directions × 4 rotor frames) | `$34` (bank 0 only) |
+| 1 | plane | 16 | era banks, one image per era |
+| 2 | boat | 16: 8–15 before 1950, 0–7 from 1950 | era banks, only the eras that use each frame |
+| 3 | train | 8 | era banks, one image per era |
+| 4 | monster | 44 | bank 1 per frame, see below |
+| 5 | tornado | 9 | bank 1 = `$4C`, which `MoverBit5` writes |
+
+The palette is sprite set 0, the city's. Banks 0 and 1 are `$34 $35`, as on
+the city screen. Banks 2 and 3 come from `EraChrBanks` (`SetEraChrBanks`):
+`$38`/`$39` before 1950, then `$3A`, `$3C`, `$3E` for each 50 years; the
+file names end in `_1900`, `_1950`, `_2000`, `_2050`.
+
+All of this is read from bank `$05`'s code and tables, not recorded. The
+monster's bank 1 changes with its direction. Its frames come from eight
+scripts (`Mover4FramePtrs`): scripts 0–3 for normal ground, 4–7 when
+`$06CA` is set. Script `d` uses `Mover4ChrBanks[d & 3]`; the frame at
+script position `$20` (`$10`–`$13`) uses `Mover4ChrBanksAlt` instead; turn
+frames `$14`–`$1B` use `Mover4TurnChrBanks`. Eight frames (`$1E`, `$1F`,
+`$22`, `$23`, `$26`, `$27`, `$2A`, `$2B`) are in no script, but each points
+at the same pieces as a frame that is, so it takes that frame's bank. An
+FCEUX run that forced a monster and a tornado through the disaster request
+byte `$33` logged banks that agree with these rules for every frame it saw.
+
+`movers.txt` lists each frame's address, banks and pieces.
 
 ## Samples
 

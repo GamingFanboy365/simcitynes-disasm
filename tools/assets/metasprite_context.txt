@@ -8,63 +8,82 @@
 # id  bank0 bank1 bank2 bank3  palette  [attr]   # drawer, how it was seen
 # palette is spr:NN (SpritePalettes set NN) or raw: plus 16 bytes when no
 # set matched (for example during a fade). attr: palette bits the drawer ORs in.
-00  34 35 3A 36  spr:00  00   # flip; 9 context(s) seen; 0, 1, 2, 3, 4, 5, 6, banners, new, practice
+00  34 35 3A 36  spr:00  00   # flip; 9 context(s) seen; 0, 1, 2, 3, 4, 5, 6, banners, banners_long, name, new, practice, yesno_no, yesno_yes
 01  34 35 3A 37  spr:00  00   # cursor; 7 context(s) seen; 0, 1, 2, 3, 4, 5, 6, new, practice
 02  34 35 3A 37  spr:00  00   # cursor; 7 context(s) seen; 0, 1, 2, 3, 4, 5, 6, new, practice
 03  34 35 3A 37  spr:00  00   # cursor; 7 context(s) seen; 0, 1, 2, 3, 4, 5, 6, new, practice
 04  34 35 3A 37  spr:00  00   # cursor; 7 context(s) seen; 0, 1, 2, 3, 5, 6, practice
 05  34 35 3A 36  spr:00  00   # flip; 2 context(s) seen; 0, 1, 2, 3, 4, 5, 6, new, practice
-06  34 35 36 37  spr:00  00   # flip; 3 context(s) seen; 0, 1, 2, 3, 4, 5, 6, banners, new, practice
-07  34 35 36 37  spr:00  00   # flip; 3 context(s) seen; 0, 1, 2, 3, 4, 5, 6, banners, new, practice
-08  34 35 36 37  spr:00  00   # flip; 3 context(s) seen; 0, 1, 2, 3, 4, 5, 6, banners, new, practice
-09  34 35 36 37  spr:00  00   # flip; 3 context(s) seen; 0, 1, 2, 3, 4, 5, 6, banners, new, practice
-0A  34 35 36 37  spr:00  00   # flip; 3 context(s) seen; 0, 1, 2, 3, 4, 5, 6, banners, new, practice
-0B  34 35 36 37  spr:00  00   # flip; 3 context(s) seen; 0, 1, 2, 3, 4, 5, 6, banners, new, practice
-10  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners
-11  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners
-12  30 31 32 57  spr:01  00   # clip; 3 context(s) seen; banners
-13  30 31 32 33  spr:01  00   # clip; 4 context(s) seen; banners
-14  30 31 32 33  spr:01  00   # clip; 4 context(s) seen; 0, banners, practice
-15  30 31 32 33  spr:01  00   # clip; 4 context(s) seen; banners
-16  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners
-17  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners
-18  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners
-19  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners
+06  34 35 36 37  spr:00  00   # flip; 3 context(s) seen; 0, 1, 2, 3, 4, 5, 6, banners, banners_long, new, practice
+07  34 35 36 37  spr:00  00   # flip; 3 context(s) seen; 0, 1, 2, 3, 4, 5, 6, banners, banners_long, new, practice
+08  34 35 36 37  spr:00  00   # flip; 3 context(s) seen; 0, 1, 2, 3, 4, 5, 6, banners, banners_long, new, practice
+09  34 35 36 37  spr:00  00   # flip; 3 context(s) seen; 0, 1, 2, 3, 4, 5, 6, banners, banners_long, new, practice
+0A  34 35 36 37  spr:00  00   # flip; 3 context(s) seen; 0, 1, 2, 3, 4, 5, 6, banners, banners_long, new, practice
+0B  34 35 36 37  spr:00  00   # flip; 3 context(s) seen; 0, 1, 2, 3, 4, 5, 6, banners, banners_long, new, practice
+10  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners, banners_long
+11  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners, banners_long
+12  30 31 32 57  spr:01  00   # clip; 3 context(s) seen; banners, banners_long
+13  30 31 32 33  spr:01  00   # clip; 4 context(s) seen; banners, banners_long
+14  30 31 32 33  spr:01  00   # clip; 4 context(s) seen; 0, banners, banners_long, practice
+15  30 31 32 33  spr:01  00   # clip; 4 context(s) seen; banners, banners_long
+16  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners, banners_long
+17  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners, banners_long
+18  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners, banners_long
+19  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners, banners_long
 1A  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners
-1B  30 31 32 33  spr:01  00   # clip; 1 context(s) seen; banners
-1C  30 31 32 33  spr:01  00   # clip; 1 context(s) seen; banners
-1E  30 31 32 33  spr:01  00   # clip; 1 context(s) seen; banners
-1F  30 31 32 57  spr:01  00   # clip; 2 context(s) seen; banners
-20  30 31 32 57  spr:01  00   # clip; 2 context(s) seen; banners
-25  30 31 32 33  spr:01  00   # clip; 1 context(s) seen; banners
-26  30 31 32 33  spr:01  00   # clip; 4 context(s) seen; 0, 1, 2, banners, new, practice
-27  30 31 32 33  spr:01  00   # clip; 3 context(s) seen; 0, 1, 2, banners, new, practice
-28  30 31 32 33  spr:01  00   # clip; 3 context(s) seen; 0, 1, 2, banners, new, practice
-29  30 31 32 33  spr:01  00   # clip; 4 context(s) seen; 0, 1, 2, banners, new, practice
-2A  30 31 32 33  spr:01  00   # clip; 4 context(s) seen; 0, banners, practice
+1B  30 31 32 33  spr:01  00   # clip; 1 context(s) seen; banners, banners_long
+1C  30 31 32 33  spr:01  00   # clip; 1 context(s) seen; banners, banners_long
+1D  30 31 32 33  spr:01  00   # clip; 1 context(s) seen; banners_long
+1E  30 31 32 33  spr:01  00   # clip; 1 context(s) seen; banners, banners_long
+1F  30 31 32 57  spr:01  00   # clip; 2 context(s) seen; banners, banners_long
+20  30 31 32 57  spr:01  00   # clip; 2 context(s) seen; banners, banners_long
+21  30 31 32 33  spr:01  00   # clip; 1 context(s) seen; banners_long
+22  30 31 32 33  spr:01  00   # clip; 1 context(s) seen; banners_long
+23  30 31 32 33  spr:01  00   # clip; 1 context(s) seen; banners_long
+24  30 31 32 33  spr:01  00   # clip; 1 context(s) seen; banners_long
+25  30 31 32 33  spr:01  00   # clip; 1 context(s) seen; banners, banners_long
+26  30 31 32 33  spr:01  00   # clip; 4 context(s) seen; 0, 1, 2, banners, banners_long, new, practice
+27  30 31 32 33  spr:01  00   # clip; 3 context(s) seen; 0, 1, 2, banners, banners_long, new, practice
+28  30 31 32 33  spr:01  00   # clip; 3 context(s) seen; 0, 1, 2, banners, banners_long, new, practice
+29  30 31 32 33  spr:01  00   # clip; 4 context(s) seen; 0, 1, 2, banners, banners_long, new, practice
+2A  30 31 32 33  spr:01  00   # clip; 4 context(s) seen; 0, banners, banners_long, practice
 2B  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners
-2E  30 31 32 57  spr:01  00   # clip; 3 context(s) seen; banners
-2F  30 31 32 57  spr:01  00   # clip; 2 context(s) seen; banners
+2E  30 31 32 57  spr:01  00   # clip; 3 context(s) seen; banners, banners_long
+2F  30 31 32 57  spr:01  00   # clip; 2 context(s) seen; banners, banners_long
 30  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners
-48  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners
-49  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners
-4A  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners
-4B  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners
-5A  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
-5B  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
-5C  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
-5D  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
-5E  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
-5F  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
-60  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
-61  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
-62  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
-63  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
-64  30 31 32 33  spr:01  00   # clip; 3 context(s) seen; banners
-65  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
-66  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
-67  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
-69  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
+48  30 31 32 33  spr:01  00   # clip; 3 context(s) seen; banners, banners_long
+49  30 31 32 33  spr:01  00   # clip; 3 context(s) seen; banners, banners_long
+4A  30 31 32 33  spr:01  00   # clip; 3 context(s) seen; banners, banners_long
+4B  30 31 32 57  spr:01  00   # clip; 3 context(s) seen; banners, banners_long
+5A  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners, banners_long
+5B  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners, banners_long
+5C  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners, banners_long
+5D  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners, banners_long
+5E  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners, banners_long
+5F  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners, banners_long
+60  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners, banners_long
+61  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners, banners_long
+62  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners, banners_long
+63  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners, banners_long
+64  30 31 32 3D  spr:0A  00   # clip; 3 context(s) seen; banners, banners_long
+65  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners, banners_long
+66  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners, banners_long
+67  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners, banners_long
+68  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners_long
+69  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners, banners_long
+6A  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners_long
+6B  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners_long
+6C  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners_long
+6D  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners_long
+6E  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners_long
+6F  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners_long
+70  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners_long
+71  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners_long
+72  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners_long
+73  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners_long
+74  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners_long
+75  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners_long
+76  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners_long
 77  30 31 32 35  spr:09  00   # clip; 1 context(s) seen; banners
 78  30 31 32 35  spr:09  00   # clip; 1 context(s) seen; banners
 79  30 31 32 35  spr:09  00   # clip; 1 context(s) seen; banners
@@ -81,18 +100,74 @@
 86  30 31 32 35  spr:09  00   # clip; 1 context(s) seen; banners
 87  30 31 32 35  spr:09  00   # clip; 1 context(s) seen; banners
 88  30 31 32 35  spr:09  00   # clip; 1 context(s) seen; banners
-90  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
-91  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
-92  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
-93  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
-94  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
-95  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
-96  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
-97  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
-98  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
-99  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
-9A  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
-9B  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
-9C  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
-9D  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
-9E  31 32 33 20  spr:01  00   # flip; 2 context(s) seen; banners
+90  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners, banners_long
+91  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners, banners_long
+92  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners, banners_long
+93  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners, banners_long
+94  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners, banners_long
+95  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners, banners_long
+96  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners, banners_long
+97  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners, banners_long
+98  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners, banners_long
+99  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners, banners_long
+9A  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners, banners_long
+9B  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners, banners_long
+9C  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners, banners_long
+9D  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners, banners_long
+9E  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners, banners_long
+9F  30 31 32 57  spr:01  00   # flip; 1 context(s) seen; banners_long
+A0  34 35 2C 2D  spr:07  00   # flip; 1 context(s) seen; name
+A1  30 31 32 57  spr:01  00   # flip; 1 context(s) seen; banners_long
+A2  34 35 3A 53  spr:0B  00   # flip; 1 context(s) seen; poweroff
+A3  34 35 3A 53  spr:0B  00   # flip; 1 context(s) seen; poweroff
+A4  34 35 3A 53  spr:0B  00   # flip; 1 context(s) seen; poweroff
+A5  34 35 3A 53  spr:0B  00   # flip; 1 context(s) seen; poweroff
+A6  34 35 3A 53  spr:0B  00   # flip; 1 context(s) seen; poweroff
+A7  34 35 3A 53  spr:0B  00   # flip; 1 context(s) seen; poweroff
+A8  34 35 3A 53  spr:0B  00   # flip; 1 context(s) seen; poweroff
+#
+# Not seen in play: banks and palette inferred from the code, see docs/assets.md
+0C  34 35 3A 37  spr:00  00   # inferred; yes/no marks; RunYesNoPrompt sets bank 3 to $37 each frame
+0D  34 35 3A 37  spr:00  00   # inferred; yes/no marks; RunYesNoPrompt sets bank 3 to $37 each frame
+0E  34 35 3A 37  spr:00  00   # inferred; yes/no marks; RunYesNoPrompt sets bank 3 to $37 each frame
+2C  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; in no script; drawn with banner banks, no bank 3 tiles
+2D  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; in no script; drawn with banner banks, no bank 3 tiles
+31  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; script 6; no bank 3 tiles
+32  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; script 6; no bank 3 tiles
+33  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; script 6; no bank 3 tiles
+34  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; script 6; no bank 3 tiles
+35  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; in no script; drawn with banner banks, no bank 3 tiles
+36  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; in no script; drawn with banner banks, no bank 3 tiles
+37  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; script 6; no bank 3 tiles
+38  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; scripts 7/9; bank 3 = $33 gives a door and a man
+39  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; scripts 7/9; bank 3 = $33 gives a door and a man
+3A  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; scripts 7/9; bank 3 = $33 gives a door and a man
+3B  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; scripts 7/9; bank 3 = $33 gives a door and a man
+3C  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; script 8; no bank 3 tiles
+3D  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; script 8; no bank 3 tiles
+3E  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; scripts 7/9; bank 3 = $33 gives a door and a man
+3F  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; scripts 7/9; bank 3 = $33 gives a door and a man
+40  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; scripts 7/9; bank 3 = $33 gives a door and a man
+41  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; scripts 7/9; bank 3 = $33 gives a door and a man
+42  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; script 10; no bank 3 tiles
+43  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; script 10; no bank 3 tiles
+44  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; script 10; no bank 3 tiles
+45  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; script 10; no bank 3 tiles
+46  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; script 10; no bank 3 tiles
+47  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; script 10; no bank 3 tiles
+4C  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; script 10; no bank 3 tiles
+4D  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; script 10; no bank 3 tiles
+4E  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; script 10; no bank 3 tiles
+4F  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; script 10; no bank 3 tiles
+50  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; script 10; no bank 3 tiles
+51  30 31 32 3B  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; script 10; bank 3 as for $52/$53
+52  30 31 32 3B  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; scripts 10/11; bank 3 = $3B gives smoke clouds
+53  30 31 32 3B  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; scripts 10/11; bank 3 = $3B gives smoke clouds
+54  30 31 32 3B  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; script 10; bank 3 as for $52/$53
+55  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; script 10; no bank 3 tiles
+56  30 31 32 3B  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; scripts 10/11; bank 3 = $3B gives smoke clouds
+57  30 31 32 3B  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; scripts 10/11; bank 3 = $3B gives smoke clouds
+58  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; script 10; no bank 3 tiles
+59  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; script 10; no bank 3 tiles
+7B  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; in no script; bank 3 unknown
+7C  30 31 32 33  raw:0F15350F0F1A350F0F15270F0F36160F  00   # inferred; in no script; bank 3 unknown

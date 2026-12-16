@@ -25,17 +25,19 @@ event-log entry, which tells us what most of them are:
 
 | Bit | Mover | How we know |
 |-----|-------|-------------|
-| 0, 1 | **Tentative:** helicopter and plane | Both start next to the last tile `$64` the map scan found (probably the airport), and they can collide |
-| 2 | Never runs | No code anywhere sets bit 2 (**Verified**). Its handler would also loop forever, because nothing in its loop changes the result it waits for. |
-| 3 | **Tentative:** the train | Follows rail tiles (`$9C`–`$A6` and the crossings) |
+| 0 | Helicopter | Its frames are a helicopter seen from above, rotor turning (8 directions × 4 frames). Starts next to the last tile `$64` the map scan found (probably the airport) |
+| 1 | Plane | Its frames are a plane in 8 directions, large and small; a propeller plane before 1950 and a jet after (era banks). Starts like the helicopter; the two can collide |
+| 2 | Boat, never runs | Its frames are boats: a sailing ship before 1950, a steamship after. No code anywhere sets bit 2 (**Verified**). Its handler would also loop forever, because nothing in its loop changes the result it waits for. |
+| 3 | Train | Follows rail tiles (`$9C`–`$A6` and the crossings); its frames are train cars |
 | 4 | Monster | Started with banner `$09`, "Monster attack"; sets off a blast on each tile it reaches |
 | 5 | Tornado | Started with banner `$23`, "Tornade" |
 
+The identities come from the frames each mover draws, which
+`tools/assets/extract.py movers` renders (see [assets.md](assets.md#moving-objects)).
+
 When bits 0 and 1 are both set and the two objects' positions (`$054C`/`$054D`
 and `$054E`/`$054F`) are equal, `QueueAirCrash` shows banner `$22`, "Air
-crash" (see [bank00.md](bank00.md)). **Tentative:** bits 0 and 1 are the
-plane and the helicopter, and the others are further moving objects such as
-the train or disasters.
+crash" (see [bank00.md](bank00.md)).
 
 Each frame it also calls `SetEraChrBanks`.
 
@@ -50,8 +52,9 @@ Each frame it also calls `SetEraChrBanks`.
 | 2000–2049 | `$3C` |
 | 2050 on | `$3E` |
 
-So some of the graphics change as the city's calendar moves on.
-**Tentative:** these are the vehicle sprites.
+So some of the graphics change as the city's calendar moves on. These are
+the plane's, the boat's and the train's frames (the helicopter uses only CHR
+bank 0).
 
 ## `UpdateCursorSprite` (`$8CC8`)
 
