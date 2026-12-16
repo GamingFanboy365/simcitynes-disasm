@@ -18,32 +18,36 @@
 BannerPalette:
         lda     banner_number
         cmp     #$08
-        beq     @L800E
+        beq     @banner_8
         cmp     #$09
-        beq     @L8012
+        beq     @banner_9
         lda     #$81
-        bne     @L8014
-@L800E:  lda     #$89
-        bne     @L8014
-@L8012:  lda     #$8A
-@L8014:  jmp     LoadPalette
+        bne     @load
+@banner_8:
+        lda     #$89
+        bne     @load
+@banner_9:
+        lda     #$8A
+@load:  jmp     LoadPalette
 
 ; Called from DrawBannerPage. Only for banner $1C: on page 0 draws strips 0-3, on later pages strips 4-5
 DrawBanner1CExtras:
         lda     banner_number
         cmp     #$1C
-        beq     @L801E
+        beq     @is_banner_1c
         rts
 
-@L801E:  lda     tmp0
-        bne     @L802F
+@is_banner_1c:
+        lda     tmp0
+        bne     @later_page
         jsr     DrawBanner1CStrip0
         jsr     DrawBanner1CStrip1
         jsr     DrawBanner1CStrip2
         jsr     DrawBanner1CStrip3
         rts
 
-@L802F:  jsr     DrawBanner1CStrip4
+@later_page:
+        jsr     DrawBanner1CStrip4
         jsr     DrawBanner1CStrip5
         rts
 
@@ -126,33 +130,35 @@ StripVramOffset:
         clc
         adc     tmp0+1
         cmp     #$1E
-        bcc     @L80B9
+        bcc     @row_ok
         sbc     #$1E
-@L80B9:  sta     tmp0+1
+@row_ok:sta     tmp0+1
         lda     scroll_x
         lsr     a
         clc
         adc     tmp2
         cmp     #$20
-        bcc     @L80C7
+        bcc     @col_ok
         sbc     #$20
-@L80C7:  sta     tmp2
+@col_ok:sta     tmp2
         lda     #$20
         sec
         sbc     tmp2
         cmp     tmp2+1
-        bcs     @L80DD
+        bcs     @no_wrap
         sta     tmp4
         lda     tmp2+1
         sec
         sbc     tmp4
         sta     tmp4+1
-        bne     @L80E5
-@L80DD:  lda     tmp2+1
+        bne     @calc_offset
+@no_wrap:
+        lda     tmp2+1
         sta     tmp4
         lda     #$00
         sta     tmp4+1
-@L80E5:  lda     tmp0+1
+@calc_offset:
+        lda     tmp0+1
         ldx     #$20
         stx     MMC5_MUL_B
         sta     MMC5_MUL_A
@@ -183,14 +189,15 @@ QueueBanner1CStrip:
         lda     tmp4+1
         sta     tmp6+1
         inx
-@L811E:  lda     Banner1CStripAttrs,y
+@attr_loop:
+        lda     Banner1CStripAttrs,y
         sta     ram_queue,x
         inx
         iny
         dec     tmp6
-        bne     @L811E
+        bne     @attr_loop
         lda     tmp6+1
-        beq     @L814D
+        beq     @attrs_done
         sta     tmp6
         lda     #$00
         sta     tmp6+1
@@ -205,9 +212,10 @@ QueueBanner1CStrip:
         lda     tmp6
         sta     ram_queue,x
         inx
-        jmp     @L811E
+        jmp     @attr_loop
 
-@L814D:  stx     ram_queue_write
+@attrs_done:
+        stx     ram_queue_write
         ldy     tmp0+1
         ldx     ppu_queue_write
         lda     tmp2
@@ -220,14 +228,15 @@ QueueBanner1CStrip:
         lda     tmp4
         sta     ppu_queue,x
         inx
-@L8167:  lda     Banner1CStripTiles,y
+@tile_loop:
+        lda     Banner1CStripTiles,y
         sta     ppu_queue,x
         inx
         iny
         dec     tmp4
-        bne     @L8167
+        bne     @tile_loop
         lda     tmp4+1
-        beq     @L8196
+        beq     @done
         sta     tmp4
         lda     #$00
         sta     tmp4+1
@@ -242,9 +251,9 @@ QueueBanner1CStrip:
         lda     tmp4
         sta     ppu_queue,x
         inx
-        jmp     @L8167
+        jmp     @tile_loop
 
-@L8196:  stx     ppu_queue_write
+@done:  stx     ppu_queue_write
         rts
 
 ; ExRAM bytes for the six strips (all $8B)
@@ -261,12 +270,14 @@ Banner1CStripTiles:
 DrawBannerPicture:
         ldx     banner_number
         lda     BannerPictureIndex,x
-        bpl     @L81D1
+        bpl     @has_picture
         rts
 
-@L81D1:  ldx     #$02
+@has_picture:
+        ldx     #$02
         stx     tmp0+1
-@L81D5:  pha
+@row_loop:
+        pha
         ldx     #$09
         stx     MMC5_MUL_B
         sta     MMC5_MUL_A
@@ -292,7 +303,7 @@ DrawBannerPicture:
         jsr     QueuePictureRow
         pla
         dec     tmp0+1
-        bpl     @L81D5
+        bpl     @row_loop
         rts
 
 ; Offset of each picture row in its 9 bytes (0, 3, 6)
@@ -323,14 +334,15 @@ QueuePictureRow:
         lda     tmp4+1
         sta     tmp6+1
         inx
-@L8252:  lda     (tool_tiles_ptr),y
+@attr_loop:
+        lda     (tool_tiles_ptr),y
         sta     ram_queue,x
         inx
         iny
         dec     tmp6
-        bne     @L8252
+        bne     @attr_loop
         lda     tmp6+1
-        beq     @L8280
+        beq     @attrs_done
         sta     tmp6
         lda     #$00
         sta     tmp6+1
@@ -345,9 +357,10 @@ QueuePictureRow:
         lda     tmp6
         sta     ram_queue,x
         inx
-        jmp     @L8252
+        jmp     @attr_loop
 
-@L8280:  stx     ram_queue_write
+@attrs_done:
+        stx     ram_queue_write
         pla
         tay
         ldx     ppu_queue_write
@@ -361,14 +374,15 @@ QueuePictureRow:
         lda     tmp4
         sta     ppu_queue,x
         inx
-@L829A:  lda     (cursor_map_ptr),y
+@tile_loop:
+        lda     (cursor_map_ptr),y
         sta     ppu_queue,x
         inx
         iny
         dec     tmp4
-        bne     @L829A
+        bne     @tile_loop
         lda     tmp4+1
-        beq     @L82C8
+        beq     @done
         sta     tmp4
         lda     #$00
         sta     tmp4+1
@@ -383,9 +397,9 @@ QueuePictureRow:
         lda     tmp4
         sta     ppu_queue,x
         inx
-        jmp     @L829A
+        jmp     @tile_loop
 
-@L82C8:  stx     ppu_queue_write
+@done:  stx     ppu_queue_write
         rts
 
 ; Screen and tile data for the banner screens; not decoded yet

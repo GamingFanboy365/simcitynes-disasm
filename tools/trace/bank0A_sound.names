@@ -7,7 +7,10 @@
 9833 Sfx9800TriNotes ; The RTS before Sfx9800Sq2Notes; read with Y = 1-10, so the triangle notes are that table one byte earlier
 9834 Sfx9800Sq2Notes 12
 9840 Sfx9840 ; Never reached: its jump pair in bank $00 ($A4A9) is past the last request bit
+984D @have_timer
 9857 Sfx9857 ; Never reached (see Sfx9840)
+9861 @no_flip
+9876 @still_playing
 9877 Sfx9877
 9880 Sfx9880
 9898 Sfx9877TriNotes ; The RTS before 20 triangle notes; read with Y = 1-20
@@ -15,30 +18,55 @@
 98BB Sfx98BB
 98CE Sfx98ADTriNotes ; The RTS before 20 triangle notes; read with Y = 1-20
 98E3 SfxDispatch ; Starts or continues the effect whose bit is set in $F2
+9929 @start_01
+992C @step_01
+992F @start_04
+9932 @step_04
+9935 @start_08
+9938 @step_08
+993B @start_10
+993E @step_10
+9941 @start_20
+9944 @step_20
+9947 @start_40
+994A @step_40
+994D @start_80
+9950 @step_80
+9953 @start_30
+9956 @step_30
 9959 Sfx2_02Start ; sfx2 bit 1: plays the DMC sample at $C000. Not in the candidate list (branch target)
+9978 @samples_off
 997B Sfx2_02Step ; Not in the candidate list (branch target)
+998E @still_playing
 998F Sfx2_01Start ; sfx2 bit 0: plays the DMC sample at $D000
+99AE @samples_off
 99B1 Sfx2_01Step ; Waits for the sample to end, then restores the channels
+99C4 @still_playing
 99C5 Sfx2_04Start ; sfx2 bit 2: falling noise, 122 frames
 99CE Sfx2_04Step
 99F9 Sfx2_04Periods ; The RTS before Sfx2_30Noise; read with Y = 1-122, so it runs on into Sfx2_30Start's code
 99FA Sfx2_30Noise 41 ; Per 4 frames: high nibble = noise period, low nibble = volume
 9A23 Sfx2_30Start ; Request exactly $30 (bits 4 and 5): 160-frame noise effect (tornado)
 9A29 Sfx2_30Step
+9A4A @still_playing
 9A4B Sfx2_08Start ; sfx2 bit 3: 10-frame noise burst
 9A54 Sfx2_08Step
 9A72 Sfx2_08Vols ; The RTS before the noise volumes; read with Y = 1-10
 9A7C Sfx2_08Periods 11 ; Noise periods, read with Y = 1-10
 9A87 Sfx2_10Start ; sfx2 bit 4: 64-frame triangle and pulse 2 tone
 9A95 Sfx2_10Step ; Pauses while a bank $00 effect plays (sfx_timer)
+9AB1 @paused
 9ABC Sfx2_10TriLinear ; The RTS before the TRI_LINEAR values; read with Y = 1-64
 9AFC Sfx2_10Sq2Vol 65 ; SQ2_VOL values, read with Y = 1-64
 9B3D Sfx2_20Start ; sfx2 bit 5: 20-frame pulse 2 and triangle sweep
 9B65 Sfx2_20Step
+9B70 @still_playing
 9B71 Sfx2_40Start ; sfx2 bit 6: like Sfx2_20Start, 10 frames, lower pitch
 9B99 Sfx2_40Step
+9BA4 @still_playing
 9BA5 Sfx2_80Start ; sfx2 bit 7: 21-frame pulse 2 and triangle note
 9BC7 Sfx2_80Step
+9BD2 @still_playing
 9BD3 SoundFiller 45
 9C00 EnvelopesShort 168 ; Seven 24-step volume envelopes for short notes (bank $00, GetEnvelope)
 9CA8 EnvelopesLong 448 ; Seven 64-step volume envelopes for long notes

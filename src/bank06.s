@@ -7,16 +7,16 @@
 .export InitMenuScreen, MenuChrBanks, LoadMenuBgPalette
 .export SetMenuSpritePalette, Unused8097, MenuSpritePalettes
 .export LeaveMenuScreen, AdjustBudgetValue, HighlightMenuItem, HighlightIcon
-.export HighlightGraphButton, UnhighlightIcon, QueueIconAttrs
-.export QueueIconAttrRow, ClearGraphSeries, HighlightGraphRange
-.export QueueAttrTemplate, QueueMapTitle, QueueIndexedString
-.export CopyStringToQueue, LegendIndex, MoveCursorInMenu, DrawMenuCursor
-.export DrawCursorAtOamStart, CursorSteps, CursorMin, CursorMax
-.export BudgetLimitPtrs, BudgetSteps, MenuBgPalettes, MapBgPalettes
-.export MenuItemIcon, IconAttrs, RangeButtonAttrs, RangeButtonTemplates
-.export MapTitleText, MapTitleAttrs, DrawMenuScreen, DrawGraphScreen
-.export DrawBudgetScreen, DrawScreen3, DrawScreen4, DrawScreen5, DrawScreen7
-.export DrawLoanScreen
+.export HighlightIconDone, HighlightGraphButton, UnhighlightIcon
+.export QueueIconAttrs, QueueIconAttrRow, ClearGraphSeries
+.export HighlightGraphRange, QueueAttrTemplate, QueueMapTitle
+.export QueueIndexedString, CopyStringToQueue, LegendIndex, MoveCursorInMenu
+.export DrawMenuCursor, DrawCursorAtOamStart, DrawCursorAtSlotA, CursorSteps
+.export CursorMin, CursorMax, BudgetLimitPtrs, BudgetSteps, MenuBgPalettes
+.export MapBgPalettes, MenuItemIcon, IconAttrs, RangeButtonAttrs
+.export RangeButtonTemplates, MapTitleText, MapTitleAttrs, DrawMenuScreen
+.export DrawGraphScreen, DrawBudgetScreen, DrawScreen3, DrawScreen4
+.export DrawScreen5, DrawScreen7, DrawLoanScreen
 
 ; Labels other banks may use (they are auto-imported there).
 
@@ -36,13 +36,15 @@ InitMenuScreen:
         asl     a
         tax
         ldy     #$00
-@L801C:  lda     MenuChrBanks,x
-        beq     @L8024
+@chr_loop:
+        lda     MenuChrBanks,x
+        beq     @keep_bank
         sta     MMC5_CHR_BANK0,y
-@L8024:  inx
+@keep_bank:
+        inx
         iny
         cpy     #$04
-        bne     @L801C
+        bne     @chr_loop
         lda     #$00
         sta     map_draw_row
         sta     map_draw_col
@@ -68,15 +70,17 @@ LoadMenuBgPalette:
         sta     palette_upload_request
         lda     menu_screen
         and     #$FE
-        bne     @L8080
+        bne     @menu_palette
         ldy     menu_item
         lda     MapBgPalettes,y
-        jmp     @L8085
+        jmp     @set_palette
 
-@L8080:  lsr     a
+@menu_palette:
+        lsr     a
         tay
         lda     MenuBgPalettes,y
-@L8085:  sta     bg_palette
+@set_palette:
+        sta     bg_palette
         jmp     LoadPalette
 
 ; Sets $050B from MenuSpritePalettes by $0117/2
@@ -92,15 +96,17 @@ SetMenuSpritePalette:
 Unused8097:
         lda     menu_screen
         and     #$FE
-        bne     @L80A7
+        bne     @menu_palette
         ldy     menu_item
         lda     MapBgPalettes,y
-        jmp     @L80AC
+        jmp     @set_palette
 
-@L80A7:  lsr     a
+@menu_palette:
+        lsr     a
         tay
         lda     MenuBgPalettes,y
-@L80AC:  sta     bg_palette
+@set_palette:
+        sta     bg_palette
         rts
 
 ; Sprite palette per screen; the 9th byte is not read
@@ -153,12 +159,13 @@ AdjustBudgetValue:
         iny
         lda     (tmp0),y
         sta     tmp2+1
-        bne     @L8118
+        bne     @has_limit
         lda     tmp2
-        bne     @L8118
+        bne     @has_limit
         rts
 
-@L8118:  lda     hold_count
+@has_limit:
+        lda     hold_count
         lsr     a
         lsr     a
         lsr     a
@@ -167,7 +174,7 @@ AdjustBudgetValue:
         tax
         lda     budget_cursor
         lsr     a
-        bcc     @L815E
+        bcc     @subtract
         asl     a
         tay
         lda     budget_values,y
@@ -178,25 +185,28 @@ AdjustBudgetValue:
         adc     BudgetSteps+1,x
         sta     tmp0+1
         cmp     tmp2+1
-        bcc     @L8153
-        bne     @L8148
+        bcc     @store_sum
+        bne     @clamp_to_limit
         lda     tmp0
         cmp     tmp2
-        bcc     @L8153
-        beq     @L8153
-@L8148:  lda     tmp2
+        bcc     @store_sum
+        beq     @store_sum
+@clamp_to_limit:
+        lda     tmp2
         sta     budget_values,y
         lda     tmp2+1
         sta     budget_values+1,y
         rts
 
-@L8153:  lda     tmp0+1
+@store_sum:
+        lda     tmp0+1
         sta     budget_values+1,y
         lda     tmp0
         sta     budget_values,y
         rts
 
-@L815E:  asl     a
+@subtract:
+        asl     a
         tay
         lda     budget_values,y
         sec
@@ -204,13 +214,14 @@ AdjustBudgetValue:
         sta     tmp0
         lda     budget_values+1,y
         sbc     BudgetSteps+1,x
-        bcs     @L817A
+        bcs     @store_difference
         lda     #$00
         sta     budget_values,y
         sta     budget_values+1,y
         rts
 
-@L817A:  sta     budget_values+1,y
+@store_difference:
+        sta     budget_values+1,y
         lda     tmp0
         sta     budget_values,y
         rts
@@ -222,13 +233,14 @@ HighlightMenuItem:
         lda     MenuItemIcon,y
         tay
         cmp     #$08
-        beq     @L8199
+        beq     @highlight_current
         ldy     menu_item_prev
         lda     MenuItemIcon,y
         jsr     UnhighlightIcon
-@L8199:  ldy     menu_item
+@highlight_current:
+        ldy     menu_item
         cpy     #$0B
-        beq     L81BC
+        beq     HighlightIconDone
         lda     MenuItemIcon,y
 ; A = icon: queues its attributes with the low bits set to 4
 HighlightIcon:
@@ -245,24 +257,28 @@ HighlightIcon:
         sta     tmp2+1
         pla
         jsr     QueueIconAttrs
-L81BC:  stx     ram_queue_write
+; stx ram_queue_write, rts: end of HighlightIcon; HighlightMenuItem jumps here for item $0B (nothing to highlight)
+HighlightIconDone:
+        stx     ram_queue_write
         rts
 
 ; Y = previous series or $FF: unhighlights icon Y+10 and highlights icon $0598+10
 HighlightGraphButton:
         ldx     ram_queue_write
         cpy     #$FF
-        beq     @L81CC
+        beq     @highlight_new
         tya
         clc
         adc     #$0A
         jsr     UnhighlightIcon
-@L81CC:  ldy     graph_series
-        bpl     @L81D4
+@highlight_new:
+        ldy     graph_series
+        bpl     @has_series
         stx     ram_queue_write
         rts
 
-@L81D4:  tya
+@has_series:
+        tya
         clc
         adc     #$0A
         jmp     HighlightIcon
@@ -292,12 +308,13 @@ QueueIconAttrs:
 QueueIconAttrRow:
         lda     #$03
         sta     tmp4+1
-@L81FC:  lda     (tmp0),y
+@header_loop:
+        lda     (tmp0),y
         iny
         sta     ram_queue,x
         inx
         dec     tmp4+1
-        bne     @L81FC
+        bne     @header_loop
         iny
         lda     tmp2
         sta     ram_queue,x
@@ -329,17 +346,18 @@ HighlightGraphRange:
 QueueAttrTemplate:
         sta     tmp2
         ldx     ram_queue_write
-@L8238:  lda     RangeButtonTemplates,y
-        bne     @L8245
+@copy_loop:
+        lda     RangeButtonTemplates,y
+        bne     @store
         lda     tmp2
         sta     ram_queue,x
         inx
         ldy     #$FE
-@L8245:  sta     ram_queue,x
+@store: sta     ram_queue,x
         inx
         iny
         cpy     #$FF
-        bne     @L8238
+        bne     @copy_loop
         stx     ram_queue_write
         rts
 
@@ -347,15 +365,17 @@ QueueAttrTemplate:
 QueueMapTitle:
         jsr     WaitQueuesDrained
         lda     menu_item
-        beq     @L8262
+        beq     @add_choice
         cmp     #$0D
-        beq     @L8266
+        beq     @have_index
         clc
         adc     #$03
-        bpl     @L8266
-@L8262:  clc
+        bpl     @have_index
+@add_choice:
+        clc
         adc     $012E
-@L8266:  asl     a
+@have_index:
+        asl     a
         tax
         lda     MapTitleText,x
         sta     tmp0
@@ -428,17 +448,19 @@ QueueIndexedString:
 CopyStringToQueue:
         ldy     #$00
         sty     tmp4+1
-        beq     @L82FD
-@L82F1:  ldy     tmp4
+        beq     @next_byte
+@store_byte:
+        ldy     tmp4
         sta     (tmp2),y
         inc     tmp4
         inc     tmp4+1
-        bne     @L82FD
+        bne     @next_byte
         inc     tmp0+1
-@L82FD:  ldy     tmp4+1
+@next_byte:
+        ldy     tmp4+1
         lda     (tmp0),y
         cmp     #$FF
-        bne     @L82F1
+        bne     @store_byte
         ldx     tmp4
         rts
 
@@ -450,32 +472,36 @@ LegendIndex:
 MoveCursorInMenu:
         lda     menu_flags
         and     #$20
-        bne     @L8323
+        bne     @done
         lda     pad1_held
         and     #$0F
-        bne     @L8324
-@L8323:  rts
+        bne     @move
+@done:  rts
 
-@L8324:  ldx     #$00
+@move:  ldx     #$00
         ldy     #$03
         lda     pad1_held
-@L832A:  lsr     a
-        bcc     @L8341
+@dir_loop:
+        lsr     a
+        bcc     @check_axis
         pha
         lda     cursor_x,x
         clc
         adc     CursorSteps,y
         cmp     CursorMin,x
-        bcc     @L8340
+        bcc     @restore_pad
         cmp     CursorMax,x
-        bcs     @L8340
+        bcs     @restore_pad
         sta     cursor_x,x
-@L8340:  pla
-@L8341:  cpy     #$02
-        bne     @L8346
+@restore_pad:
+        pla
+@check_axis:
+        cpy     #$02
+        bne     @next_dir
         inx
-@L8346:  dey
-        bpl     @L832A
+@next_dir:
+        dey
+        bpl     @dir_loop
         lda     #$00
         sta     cursor_on_map
         rts
@@ -484,19 +510,21 @@ MoveCursorInMenu:
 DrawMenuCursor:
         lda     menu_flags
         and     #$08
-        bne     @L8360
+        bne     @done
         lda     oam_used
-        beq     L8363
+        beq     DrawCursorAtSlotA
         pha
         jsr     DrawCursorAtOamStart
         pla
         sta     oam_used
-@L8360:  rts
+@done:  rts
 
 ; Draws metasprite 0 at ($BA,$BB) from oam_used = 0
 DrawCursorAtOamStart:
         lda     #$00
-L8363:  sta     oam_used
+; A = first oam_buffer offset: draws metasprite 0 at ($BA,$BB) from there; DrawMenuCursor enters here with A = 0
+DrawCursorAtSlotA:
+        sta     oam_used
         sta     sprite_id
         sta     sprite_attr
         lda     cursor_x
@@ -762,7 +790,7 @@ MapTitleAttrs:
 ; Screen 0: fills the nametables and writes its strings; other screens: unpacks their own nametable at $2400
 DrawMenuScreen:
         lda     menu_screen
-        bne     @L8A9A
+        bne     @check_graph
         ldx     #$24
         lda     #$DF
         jsr     FillNametable
@@ -784,35 +812,42 @@ DrawMenuScreen:
         sta     tmp0+1
         jmp     WritePpuStrings
 
-@L8A9A:  cmp     #$02
-        bne     @L8AA1
+@check_graph:
+        cmp     #$02
+        bne     @check_budget
         jmp     DrawGraphScreen
 
-@L8AA1:  cmp     #$04
-        bne     @L8AA8
+@check_budget:
+        cmp     #$04
+        bne     @check_screen3
         jmp     DrawBudgetScreen
 
-@L8AA8:  cmp     #$06
-        bne     @L8AAF
+@check_screen3:
+        cmp     #$06
+        bne     @check_screen4
         jmp     DrawScreen3
 
-@L8AAF:  cmp     #$08
-        bne     @L8AB6
+@check_screen4:
+        cmp     #$08
+        bne     @check_screen5
         jmp     DrawScreen4
 
-@L8AB6:  cmp     #$0A
-        bne     @L8ABD
+@check_screen5:
+        cmp     #$0A
+        bne     @check_loan
         jmp     DrawScreen5
 
-@L8ABD:  cmp     #$0C
-        bne     @L8AC4
+@check_loan:
+        cmp     #$0C
+        bne     @check_screen7
         jmp     DrawLoanScreen
 
-@L8AC4:  cmp     #$0E
-        bne     @L8ACB
+@check_screen7:
+        cmp     #$0E
+        bne     @done
         jmp     DrawScreen7
 
-@L8ACB:  rts
+@done:  rts
 
 ; Unpacks the screen-1 nametable ($96C4) at $2400
 DrawGraphScreen:
@@ -899,13 +934,14 @@ DrawLoanScreen:
         lda     #$24
         sta     MMC5_NT_MAPPING
         bit     loan_flags
-        bvc     @L8B5E
+        bvc     @no_loan
         ldx     #$3E
         ldy     #$90
-        bne     @L8B62
-@L8B5E:  ldx     #$49
+        bne     @unpack
+@no_loan:
+        ldx     #$49
         ldy     #$93
-@L8B62:  jsr     UnpackToVram
+@unpack:jsr     UnpackToVram
         pla
         sta     MMC5_NT_MAPPING
         rts

@@ -3,56 +3,219 @@
 # All names and comments here are this project's own.
 
 8000 UpdateMovers ; Called by Nmi: runs the handler for each object whose bit is set in $013E
+8006 @not_in_menu
+800F @check_crash_request
+801C @run_movers
+8029 @check_mover0
+8032 @check_mover5
+803C @check_mover4
+8046 @check_mover3
+8050 @check_mover2
+805A @check_collision
+8076 @done
 8077 QueueAirCrash ; Shows banner $22 ('Air crash') at the position in $054E/$054F
 80CC MoverBit1
+80DC @not_in_sequence
+80EB @head_to_target
+80F8 @step
+8101 @draw
+8104 @done
 8105 DrawCurrentMover ; Shared tail of all six MoverBitN handlers: picks the frame for mover $0143 and draws it (a dot when $012D is set), then saves its position (mover 4: calls StartBlastAtXY instead)
+8110 @draw_sprite
+8121 @frame_by_dir
+8124 @draw_frame
+812C @mover0
+8138 @mover4
+8149 @mover2
+815E @mover5
+8167 Mover1RunSequence ; MoverBit1 while $0146 bit 7 is set: steps on its frame, every $20 frames moves to the next Mover1SeqFrames entry (turns to direction 6 at entry 4), ends the sequence at 0, then draws
+8171 @no_step
+8193 @step
+8196 @pick_frame
+81A1 @sequence_over
+81A6 @set_frame
+81B3 @draw_sprite
 81B9 Mover1SeqFrames 9 ; Frame numbers for mover 1's timed sequence, indexed by the low bits of $0146 (0 = sequence over)
 81C2 StepMover ; Moves mover $0143 one pixel in its direction ($0564+index), both axes, through StepFineAxis
 81DA CheckMover1AtBase ; If mover 1 heads in direction 1-3 and stands on tile64_pos, starts its sequence ($0146=$88, $0147=$20) and turns it east
+8202 @done
 8203 MoverBit0
+821A @head_to_target
+8224 @step
+822A @draw
 822D TurnMoverTowardGoal ; Shared tail: turns mover $0143 one step ($056C+index) toward its goal direction ($0568+index), clears the step when there, then draws it
+8246 @draw
 8249 MoverBit2
+8260 @wait_at_target
+826A @draw
 826D Mover2AtTarget ; Returns A=$FF when mover 2 is centred (fine offsets 4,4) on its target tile, else its direction $0566
+828E @not_there
 8292 Mover2FollowPath ; Picks mover 2's next direction along neighbour tiles of value $FE (FindPathDir), sets its turn, and moves its target one tile that way
+82D1 @move_target
 82ED FindPathDir ; From direction X, clockwise, returns in X the first direction whose neighbour tile is $FE and stays on the map, not straight back ($18); else X=$18
+82FB @same_page
+82FD @check_tile
+830B @next_dir
 8318 DirMapOffsets 8 ; city_map offsets to the neighbour tile for directions 0-7 (N clockwise); values $80 and up are negative (high byte decremented)
 8320 MoverBit3
+8337 @check_target
+8344 @step
+8347 @draw
 834A Mover3AtTarget ; Returns A=$FF when mover 3 is at the tile centre on its moving axis and on its target tile ($055E/$055F)
+8357 @check_centre
+836D @done
 836E Mover3ChooseDir ; Reads the tile under mover 3 and chooses its next direction and target tile from the tile type; removes it (clears bit 3 of $013E) when it cannot go on
+8386 @find_tile
+8398 @hidden_keep_axis
+83A1 @found_tile
+83A5 @horizontal
+83AA @not_horizontal
+83AE @vertical
+83B3 @not_vertical
+83BA @not_curve
+83C1 @last_group
+83DE @go_straight
 83E1 Mover3JunctionPicks 16 ; For the last group of Mover3TrackTiles: entry picked by direction*2 + ($0572 and 3); nonzero values go to the curve table, 0 means go straight
 83F1 Mover3TrackTiles 17 ; Map tiles mover 3 can stand on; the index groups them (0-3, 4-7, 8-11, 12-15, 16) and the group decides how it turns
+8402 Mover3StraightTrack ; Y = axis (0 x, 1 y): at a map edge turns to face inward, else keeps its direction or turns back, whichever Mover3CanEnter allows; removes mover 3 if neither
+840D @at_edge
+841E @check_enter
+8425 @not_at_edge
+8434 RemoveMover3 ; clears bit 3 of movers_active and $0571
+8442 Mover3TurnBack ; sets mover 3's direction ($0567/$056B) to the reverse ($18), then Mover3AdvanceTarget
+844A Mover3JmpAdvanceTarget ; jmp Mover3AdvanceTarget (branch trampoline)
 844D EdgeInwardDirs 4 ; Direction pointing into the map at the left, top, right and bottom edges
+8451 Mover3TakeCurve ; X = Mover3TrackTiles index 8-11: new direction and turn step from Mover3CurveDir, swaps the fine X/Y offsets, then Mover3AdvanceTarget
+8461 @read_curve
+8479 Mover3AdvanceTarget ; moves mover 3's target tile ($055E/$055F) one step in direction $056B
 8493 Mover3CurveDir 16 ; Interleaved pairs (read as +0 and +1). Pairs (new direction, turn step) for mover 3 on curve tiles, indexed by (group-8)*4 plus 0 or 2
+84A3 Mover3OnCrossingTile ; Mover3TrackTiles group 12-15: Mover3CrossingPicks picks a curve entry (Mover3TakeCurve) or straight on
+84BA @read_pick
+84C3 @go_straight
 84C6 Mover3CrossingPicks 32 ; For tile group 12-15: indexed by group*8 + direction (+1 on odd $0572); nonzero = curve entry to use, 0 = go straight
 84E6 Mover3CanEnter ; X = direction: carry set if mover 3 can enter the neighbour tile that way; sets $0571 (0 shown, 1-3 hidden or special)
+84F3 @same_page
+84F5 @check_tile
+84FC @not_7d
+8528 @track_tile
+852A @set_hidden
+852F @blocked
+8531 @block_tile
+855B @block_same_page
+8570 @check_corner
+857F @hidden_entry
+858A @can_enter
 858C BlockCornerOffsets 8 ; city_map offsets subtracted from a $80-$87 tile's address (by its low nibble) to reach the corner tile of its block
 8594 MoverBit4
+8596 @spin
+85A9 @running
+85C3 @next_frame
+85C6 @step
+85D5 @draw
+85D8 @done
 85D9 SetMover4Chr ; Sets MMC5 CHR bank 1 for mover 4 from its axis and direction (Mover4ChrBanks, or Mover4ChrBanksAlt when $06CA=0 and $014B=$20)
+85E9 @use_low_nibble
+85EE @pick_bank
+85FB @normal_bank
+8602 @alt_bank
 8609 SetMover4TurnChr ; Sets MMC5 CHR bank 1 from Mover4TurnChrBanks by mover 4's direction bits and axis; returns the index in A
+8613 @check_y_bit
+861C @check_axis
+8628 @set_bank
 8630 NextMover4Frame ; Advances mover 4's animation script ($014B): next duration to $014A and frame to $014E; switches axis at the end of a script; frames $10-$13 play sfx2 bit 0
+8633 @reload
+8645 @use_low_nibble
+864B @set_table
+8657 @read_ptr
+8665 @check_duration
+86A2 @set_frame
+86C5 @done
 86C6 StepMover4 ; Moves mover 4 one pixel along its axis ($014C bit 0); at the target switches axis, and when both match clears bit 4 of $013E and returns carry set
+86ED @move_back
+8705 @check_target
+872E @not_done
+8730 @arrived
 873F Mover4AxisMasks 2 ; $014D bit that means "negative direction" for the X axis ($01) and the Y axis ($10)
 8741 StartMover4 ; First frame of mover 4: random axis, sets direction bits in $014D from target ($0560/$0561) against position ($0554/$0555)
+8754 @set_axis
+876A @check_y
+877A @done
 8783 MoverBit5
+87A3 @store_step
+87B6 @draw
+87B9 @done
 87BA StepMover5 ; Moves mover 5 one pixel along the axis with the larger distance to its target; at the target clears bit 5 of $013E and returns A=$FF
+87CF @target_right
+87D8 @store_dx
+87F1 @target_below
+87FE @move_y
+8806 @move_x
+880C @step_fine
+881F @check_wrap_back
+8827 @move_tile
+8833 @done
+8834 @arrived
 883F LoadMoverPos ; Copies mover $0143's tile position and target ($054C/$0558 + index*2) to $0506-$0509
 885D SaveMoverPos ; Copies $0506/$0507 back to mover $0143's tile position
 886F StepFineAxis ; X = direction*2 (+1 for Y), Y = fine-offset index: adds StepDirDelta to $014F,y and moves $0506/$0507 a tile when it wraps
+8891 @positive
+88A9 @done
 88B2 PickRandomTarget ; Gives mover $0143 a random target tile (0-71 each axis) that differs from its position, and sets its goal direction and turn step
 88E1 MapPtrAtMover ; Sets $15/$16 to the city_map address of tile $0506,$0507
 88F5 MapRowLo 76 ; Low bytes of $6000 + row*76 for rows 0-75
 8941 MapRowHi 76 ; High bytes of $6000 + row*76 for rows 0-75
 898D DirStaysOnMap ; X = direction: carry set if it does not lead off the map from $0506/$0507; otherwise X+1 (wrapped) and carry clear
+899F @stays
+89A1 @next_dir
+89A8 @left_edge
+89AE @right_edge
+89B8 @top_edge
+89C2 @bottom_edge
 89CC DirDeltaX 16 ; Interleaved pairs (read as +0 and +1). (dx, dy) pairs for directions 0-7, N clockwise
 89DC DrawMoverTwoFrames ; A = direction, X = frame counter: frame $4A = A*4 + bit 1 of X, then draws as DrawMoverIfVisible
 89E9 DrawMoverIfVisible ; If mover $0143 is inside the view ($51/$52), sets pixel position $4B/$4C from tile and fine offset and draws frame $4A (not mover 3 while $0571 is set)
+89F7 @check_x_max
+89FB @check_y
+8A09 @check_y_max
+8A0D @visible
+8A42 @draw
+8A45 @done
 8A46 UnusedMoverCode ; 56 bytes; nothing refers to it
+8A5B @check_top
+8A6D @check_bottom
+8A7D @done
 8A7E DrawMoverMetasprite ; Draws frame $4A of mover $0143 at $4B/$4C into oam_buffer, adding edge mask sprites; hangs if $0143 is 8 or more
+8A89 @hang
+8A8C @index_ok
+8AAC @piece_loop
+8ABC @skip_piece
+8ABF @drop_piece
+8AC4 @below_top
+8ACF @check_bottom
+8ADC @store_y
+8B02 @store_x
+8B09 @done
 8B0C PutBottomMaskSprite ; Writes a tile-$AE behind-background sprite at Y=$DF before a sprite near the bottom edge. Tentative: hides the part outside the play area
 8B10 PutTopMaskSprite ; Same as PutBottomMaskSprite but at Y=$2F for a sprite near the top edge
+8B12 PutMaskSpriteAtY ; A = Y: writes a tile-$AE behind-background sprite at that Y, X from the current piece; shared body of PutBottomMaskSprite/PutTopMaskSprite
 8B39 PutLeftMaskSprite ; Turns the current OAM slot into a tile-$AE behind-background sprite at X=$2F and writes the real sprite in the next slot
 8B7A DirToTarget ; Direction 0-7 from $0506/$0507 to $0508/$0509; when equal returns $FF (mover 3 with Y=3: its own direction unless at the tile centre)
+8B91 @east
+8B94 @southeast
+8B97 @same_x
+8BA4 @south
+8BA7 @target_west
+8BB4 @west
+8BB7 @northwest
+8BBA @same_tile
+8BCE @check_y_centre
+8BD5 @keep_dir
+8BD9 @arrived
 8BDC RandomBelow72 ; Returns a pseudo-random number 0-71 in A from frame_counter, $1C and rng_state (updates rng_state)
+8BE9 @set_step
+8BEB @mix_loop
+8BF4 @reduce
+8BFE @done
 8BFF DrawMoverMapDot ; Draws mover $0143 as one sprite at 2 pixels per map tile (origin $45,$3C); sets CHR bank 2 to $36
 8C46 MapDotTiles 6 ; Tile for each mover's map dot
 8C4C MapDotAttrs 6 ; Attribute byte for each mover's map dot
@@ -60,9 +223,16 @@
 8C58 MapDotOffsetX 6 ; X adjustment for each mover's map dot
 8C5E StartBlastAtXY ; Saves tmp0-tmp5 and far-calls bank $0B $BD74 with map X,Y: puts tile $E7 (1 in 4: $E6) there. Tentative: the explosion that turns to rubble
 8C8A DrawCursorMetasprite ; Draws bank $0F metasprite $4E at X=$4F, Y=$50 into oam_buffer (tail of UpdateCursorSprite)
+8C9C @piece_loop
+8CC5 @done
 8CC8 UpdateCursorSprite ; Called by Nmi: sets the sprite position $4E-$50 from $BA/$BB and the tile from $B7
+8CD1 @plain_cursor
+8CE0 @tool_cursor
+8CEC @set_metasprite
 8CFD UnusedRts ; A lone rts between two routines
 8CFE SetEraChrBanks ; Every frame: CHR banks 2-3 by era (before 1950, 1950-1999, 2000-2049, 2050 on)
+8D11 @next_era
+8D25 @set_banks
 8D31 EraChrBanks 4 ; $38, $3A, $3C, $3E; the next bank up goes in CHR bank 3
 8D35 MoverFrameTablePtrs 12 ; Interleaved pairs (read as +0 and +1). Pointer per mover (0-5) to its list of frame metasprite pointers
 98C7 StepDirDelta 16 ; (dx, dy) pairs for directions 0-7, N clockwise; used by StepFineAxis (same values as DirDeltaX)

@@ -55,22 +55,25 @@ BannerChr3:
 DrawPresentIcons:
         jsr     WramWriteEnable
         ldx     #$F0
-@LA0B0:  lda     IconPanelTiles,x
+@copy_panel:
+        lda     IconPanelTiles,x
         sta     $7D2F,x
         lda     IconPanelExram,x
         sta     $7F0F,x
         dex
-        bne     @LA0B0
+        bne     @copy_panel
         ldx     #$03
-@LA0C1:  lda     building_slots,x
-        beq     @LA0CD
+@slot_loop:
+        lda     building_slots,x
+        beq     @next_slot
         txa
         pha
         jsr     DrawPresentIcon
         pla
         tax
-@LA0CD:  dex
-        bpl     @LA0C1
+@next_slot:
+        dex
+        bpl     @slot_loop
         jsr     WramWriteDisable
         rts
 
@@ -95,16 +98,18 @@ DrawPresentIcon:
         lda     PresentIconExramDestHi,x
         sta     tmp6+1
         ldx     #$05
-@LA102:  ldy     #$04
-@LA104:  lda     (tmp0),y
+@row_loop:
+        ldy     #$04
+@byte_loop:
+        lda     (tmp0),y
         sta     (tmp2),y
         lda     (tmp4),y
         sta     (tmp6),y
         dey
-        bpl     @LA104
+        bpl     @byte_loop
         jsr     NextIconRow
         dex
-        bne     @LA102
+        bne     @row_loop
         rts
 
 ; Moves the icon source pointers (tmp0, tmp4) on 5 bytes and the WRAM pointers (tmp2, tmp6) on one 15-byte row
@@ -113,21 +118,24 @@ NextIconRow:
         clc
         adc     #$05
         sta     tmp0
-        bcc     @LA121
+        bcc     @tiles_src_ok
         inc     tmp0+1
-@LA121:  lda     tmp4
+@tiles_src_ok:
+        lda     tmp4
         clc
         adc     #$05
         sta     tmp4
-        bcc     @LA12C
+        bcc     @dest_tiles
         inc     tmp4+1
-@LA12C:  lda     tmp2
+@dest_tiles:
+        lda     tmp2
         clc
         adc     #$0F
         sta     tmp2
-        bcc     @LA137
+        bcc     @dest_exram
         inc     tmp2+1
-@LA137:  lda     tmp6
+@dest_exram:
+        lda     tmp6
         clc
         adc     #$0F
         sta     tmp6
@@ -321,7 +329,8 @@ ChoosePresentLoop:
         lda     #$00
         sta     chosen_slot
         jsr     DrawToolLabel
-@LA64B:  jsr     WaitForNmi
+@input_loop:
+        jsr     WaitForNmi
         jsr     HideAllSprites
         lda     chosen_slot
         and     #$01
@@ -351,42 +360,46 @@ ChoosePresentLoop:
         jsr     DrawMetaspriteFlip
         lda     pad1_pressed
         and     #$0F
-        bne     @LA68B
+        bne     @dpad
         lda     pad1_pressed
         and     #$C0
-        beq     @LA64B
-        bne     @LA6C7
-@LA68B:  and     #$03
-        beq     @LA6A3
+        beq     @input_loop
+        bne     @confirm
+@dpad:  and     #$03
+        beq     @up_down
         lsr     a
         lda     chosen_slot
-        bcs     @LA69E
+        bcs     @right
         sec
         sbc     #$01
-        bcs     @LA6AF
+        bcs     @store_slot
         adc     #$04
-        bne     @LA6AF
-@LA69E:  clc
+        bne     @store_slot
+@right: clc
         adc     #$01
-        bne     @LA6A9
-@LA6A3:  lda     chosen_slot
+        bne     @wrap
+@up_down:
+        lda     chosen_slot
         clc
         adc     #$02
-@LA6A9:  cmp     #$04
-        bcc     @LA6AF
+@wrap:  cmp     #$04
+        bcc     @store_slot
         sbc     #$04
-@LA6AF:  sta     chosen_slot
+@store_slot:
+        sta     chosen_slot
         tax
         lda     building_slots,x
-        bne     @LA6BD
+        bne     @slot_ok
         lda     #$00
         sta     chosen_slot
-@LA6BD:  lda     #$40
+@slot_ok:
+        lda     #$40
         sta     sfx2_request
         jsr     DrawToolLabel
-        jmp     @LA64B
+        jmp     @input_loop
 
-@LA6C7:  lda     #$03
+@confirm:
+        lda     #$03
         sta     tool_size
         jsr     HideAllSprites
         rts

@@ -3,29 +3,59 @@
 # All names and comments here are this project's own.
 
 8000 InitMenuScreen ; Doubles $0117 into a state index, maps nametables, sets CHR banks from MenuChrBanks, clears menu variables, sets the tax limit $0133 to 20, then SetMenuSpritePalette
+801C @chr_loop
+8024 @keep_bank
 804B MenuChrBanks 32 ; 4 CHR bank numbers per screen ($0117/2); 0 keeps the bank
 806B LoadMenuBgPalette ; Sets $050C from MapBgPalettes (screen 0, by $0113) or MenuBgPalettes and loads it; asks for the background palettes to upload
+8080 @menu_palette
+8085 @set_palette
 808B SetMenuSpritePalette ; Sets $050B from MenuSpritePalettes by $0117/2
 8097 Unused8097 ; 25 bytes of code nothing refers to
+80A7 @menu_palette
+80AC @set_palette
 80B0 MenuSpritePalettes 9 ; Sprite palette per screen; the 9th byte is not read
 80B9 LeaveMenuScreen ; Resets the view variables, puts the cursor at $44,$30, fades out and maps nametable 0 again
 80F6 AdjustBudgetValue ; Adds (odd $0584) or subtracts (even) a step of 1/10/100/1000, chosen by $0132, to the 16-bit value at $0585+row, clamped to 0 and to the limit from BudgetLimitPtrs
+8118 @has_limit
+8148 @clamp_to_limit
+8153 @store_sum
+815E @subtract
+817A @store_difference
 8183 HighlightMenuItem ; Queues ExRAM attributes: the previous item $0114 back to normal, the current item $0113 highlighted
+8199 @highlight_current
 81A3 HighlightIcon ; A = icon: queues its attributes with the low bits set to 4
+81BC HighlightIconDone ; stx ram_queue_write, rts: end of HighlightIcon; HighlightMenuItem jumps here for item $0B (nothing to highlight)
 81BF HighlightGraphButton ; Y = previous series or $FF: unhighlights icon Y+10 and highlights icon $0598+10
+81CC @highlight_new
+81D4 @has_series
 81DB UnhighlightIcon ; A = icon: queues its normal attributes from IconAttrs
 81E9 QueueIconAttrs ; A = icon, tmp2/tmp2+1 = attributes: queues the two 2-byte ExRAM writes from the table at $83A5
 81F8 QueueIconAttrRow ; Copies one 3-byte header from ($83A5),y to ram_queue, skips a byte, then adds tmp2 and tmp2+1
+81FC @header_loop
 8215 ClearGraphSeries ; Sets $0598 and $0599 to $FF (no series selected)
 821E HighlightGraphRange ; Queues the attributes of the two range buttons: RangeButtonAttrs by $059A
 8234 QueueAttrTemplate ; A = value, Y = offset into RangeButtonTemplates: copies the header to ram_queue and writes A twice at the 0
+8238 @copy_loop
+8245 @store
 8251 QueueMapTitle ; Queues the screen title (MapTitleText) and its attributes for menu item $0113, then the two strings picked by LegendIndex
+8262 @add_choice
+8266 @have_index
 82D7 QueueIndexedString ; A = queue index, tmp0 = table of big-endian pointers, tmp2 = queue: copies the $FF-ended string picked by LegendIndex[$0113]
 82EB CopyStringToQueue ; Copies (tmp0) to (tmp2) from index tmp4 until $FF; returns the new index in X
+82F1 @store_byte
+82FD @next_byte
 8308 LegendIndex 14 ; String number for each menu item $0113
 8316 MoveCursorInMenu ; Moves the cursor ($BA,$BB) 2 pixels with the D-pad within limits, unless $0116 bit 5 is set; clears $B9
+8323 @done
+8324 @move
+832A @dir_loop
+8340 @restore_pad
+8341 @check_axis
+8346 @next_dir
 834E DrawMenuCursor ; Unless $0116 bit 3 is set, draws the cursor metasprite at ($BA,$BB) in the first sprite slots
+8360 @done
 8361 DrawCursorAtOamStart ; Draws metasprite 0 at ($BA,$BB) from oam_used = 0
+8363 DrawCursorAtSlotA ; A = first oam_buffer offset: draws metasprite 0 at ($BA,$BB) from there; DrawMenuCursor enters here with A = 0
 8374 CursorSteps 4 ; Per-direction step: -2, +2 (X), -2, +2 (Y)
 8378 CursorMin 2 ; Lowest X, Y
 837A CursorMax 2 ; Highest X, Y
@@ -40,6 +70,14 @@
 868D MapTitleText 28 ; 14 pointers to $FF-ended ppu_queue strings ("City Map", "Comprehensive" ...)
 86A9 MapTitleAttrs 28 ; 14 pointers to the matching ram_queue strings
 8A69 DrawMenuScreen ; Screen 0: fills the nametables and writes its strings; other screens: unpacks their own nametable at $2400
+8A9A @check_graph
+8AA1 @check_budget
+8AA8 @check_screen3
+8AAF @check_screen4
+8AB6 @check_screen5
+8ABD @check_loan
+8AC4 @check_screen7
+8ACB @done
 8ACC DrawGraphScreen ; Unpacks the screen-1 nametable ($96C4) at $2400
 8AE1 DrawBudgetScreen ; Unpacks the screen-2 nametable ($8C30) at $2400
 8AF6 DrawScreen3 ; Unpacks the screen-3 nametable ($9A15) at $2400
@@ -47,3 +85,5 @@
 8B20 DrawScreen5 ; Unpacks the screen-5 nametable ($8E19) at $2400
 8B35 DrawScreen7 ; Unpacks the screen-7 nametable ($8ED8) at $2400
 8B4A DrawLoanScreen ; Unpacks the screen-6 nametable at $2400: $903E with a loan out ($062F bit 6), else $9349
+8B5E @no_loan
+8B62 @unpack

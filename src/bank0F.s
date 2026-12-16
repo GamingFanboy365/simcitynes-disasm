@@ -7,26 +7,29 @@
 .export Reset, MainThreadLoop, RunModeStep, BootTagText, Nmi
 .export NmiScrollAndThreads, NmiReleaseBusy, NmiTail, ColorCycleTable
 .export BitMasks, UpdateScroll, ApplyPpuShadows, SetupScanlineIrq
-.export ArmScanlineIrq, Irq, IrqReturn, WasteTime, WasteTimeRts, WaitForNmi
+.export ArmScanlineIrq, DisableScanlineIrq, Irq, IrqReturn, IrqStartTicker
+.export WasteTime, WasteTimeRts, IrqEndTicker, IrqBottomSplit, WaitForNmi
 .export WaitForInFrame, WaitForFlag13, StoreFlag13, ReadControllers
 .export ReadJoypad, DrawMetaspriteFlip, DrawMetaspriteClip, FlushPpuQueue
 .export FlushRamQueue, ResetUpdateQueues, HideUnusedSprites, HideAllSprites
-.export ApplyWramWriteState, WramWriteEnable, WramWriteDisable, FarCall
-.export JumpToTmp0, FarCallXY, JumpToFarcallPtr, AdvanceRamQueuePtr
-.export UploadPalettes, UploadPaletteHalf, LoadPalette, FadeIn
+.export HideSpritesFromX, ApplyWramWriteState, WramWriteEnable
+.export WramWriteDisable, FarCall, JumpToTmp0, FarCallXY, FarCallXYBody
+.export JumpToFarcallPtr, AdvanceRamQueuePtr, UploadPalettes
+.export UploadPaletteHalf, LoadPalette, FadeIn, FadeInLoop, FadeInLoopEnd
 .export DarkenPaletteBuffer, FadeInStep, BrightenTowards, FadeOut
 .export FadeOutStep, RenderingOff, RenderingOn, PpuIncrementBy1
 .export PpuIncrementBy32, ClearWram, ResetScroll, CopyNametableToWram
 .export CopyExramToWram, InitWindowPositions, DefaultWindowPositions
 .export SetDefaultChrBanks, InitThreads, SoundSuspend, SoundResume
 .export UnpackToVram, UnpackStream, UnpackNextCommand, UnpackAdvance
+.export UnpackRepeatByte, UnpackAlternateBytes, UnpackCountUp
 .export UnpackVramCopy, VramCopyChunkSize, ReadVramChunk, WriteVramChunk
 .export ReverseChunkBits, ReadVramChunkBackward, DrawIndicator0634
 .export MetaspritePtrLo, MetaspritePtrHi, MetaspriteData, NextRandom
-.export FillNametable, SetPpuIncrement, WritePpuStrings, AddYToTmp0
-.export AddYToTmp2, BgPalettes, SpritePalettes, RandomBelow, Divide16
-.export Multiply8x8, Multiply16x8, Multiply32x8, Multiply16x16, Unused_FFA2
-.export UnknownWords_FFE0, Vectors
+.export FillNametable, SetPpuIncrement, WriteOnePpuString, WritePpuStrings
+.export AddYToTmp0, AddYToTmp2, BgPalettes, SpritePalettes, RandomBelow
+.export PopProductHigh, Divide16, Multiply8x8, Multiply16x8, Multiply32x8
+.export Multiply16x16, Unused_FFA2, UnknownWords_FFE0, Vectors
 
 ; Addresses in other banks
 Bank05_8000 = $8000
@@ -43,11 +46,11 @@ Reset:  sei
         stx     PPUCTRL
         stx     PPUMASK
         inx
-@LE00B:  inc     frame_counter
+@wait_vblank:  inc     frame_counter
         lda     PPUSTATUS
-        bpl     @LE00B
+        bpl     @wait_vblank
         dex
-        bne     @LE00B
+        bne     @wait_vblank
         dex
         txs
         ldx     #$04
@@ -55,35 +58,35 @@ Reset:  sei
         ldx     #$00
         stx     APUSTATUS
         stx     ppumask_shadow
-@LE023:  lda     BootTagText,x
-        bmi     @LE033
+@check_boot_tag:  lda     BootTagText,x
+        bmi     @clear_ram
         cmp     boot_tag,x
-        bne     @LE030
+        bne     @cold_boot
         inx
-        bne     @LE023
-@LE030:  jsr     ClearWram
-@LE033:  ldy     #$07
+        bne     @check_boot_tag
+@cold_boot:  jsr     ClearWram
+@clear_ram:  ldy     #$07
         sty     tmp0+1
         ldy     #$00
         sty     tmp0
         tya
-@LE03C:  sta     (tmp0),y
+@clear_loop:  sta     (tmp0),y
         dey
-        bne     @LE03C
+        bne     @clear_loop
         dec     tmp0+1
-        bpl     @LE03C
+        bpl     @clear_loop
         ldx     #$00
         ldy     #$04
-@LE049:  lda     BootTagText,x
+@write_boot_tag:  lda     BootTagText,x
         sta     boot_tag,x
         inx
         dey
-        bne     @LE049
-@LE053:  jsr     ReadControllers
+        bne     @write_boot_tag
+@wait_reset_combo_released:  jsr     ReadControllers
         lda     pad1_held
         and     #$F0
         cmp     #$F0
-        beq     @LE053
+        beq     @wait_reset_combo_released
         jsr     InitWindowPositions
         lda     #$03
         sta     MMC5_PRG_MODE
@@ -110,9 +113,9 @@ Reset:  sei
         sta     music_request
         ldx     #$1F
         lda     #$0F
-@LE09D:  sta     palette_buffer,x
+@black_palette_loop:  sta     palette_buffer,x
         dex
-        bpl     @LE09D
+        bpl     @black_palette_loop
         lda     #$03
         sta     MMC5_CHR_MODE
         lda     #$00
@@ -146,9 +149,9 @@ Reset:  sei
         jsr     InitThreads
         ldx     #$04
         lda     #$64
-@LE0F0:  sta     budget_percent,x
+@init_budget_loop:  sta     budget_percent,x
         dex
-        bpl     @LE0F0
+        bpl     @init_budget_loop
         jsr     WramWriteEnable
         farcall CheckSaveRam, $00, $F3
         jsr     WramWriteDisable
@@ -170,7 +173,7 @@ MainThreadLoop:
 
 RunModeStep:
         ldx     $0583
-        bne     @LE13A
+        bne     @not_title
         lda     #$00
         sta     menu_screen
         jsr     ResetUpdateQueues
@@ -178,13 +181,13 @@ RunModeStep:
         inc     $0583
         rts
 
-@LE13A:  dex
-        bne     @LE148
+@not_title:  dex
+        bne     @start_game
         jsr     ResetUpdateQueues
         farcall FrontEndLoop, $00, $F1
         rts
 
-@LE148:  jsr     ResetUpdateQueues
+@start_game:  jsr     ResetUpdateQueues
         farcall InitNewGame, $00, $FA
         jsr     InitThreads
         farcall MainModeStep, $FC, $FD
@@ -199,32 +202,32 @@ Nmi:    pha
         tya
         pha
         lda     nmi_busy
-        beq     @LE178
+        beq     @not_nested
         cli
         jsr     ApplyPpuShadows
         jsr     UpdateScroll
         jsr     SetupScanlineIrq
         jmp     NmiTail
 
-@LE178:  inc     nmi_busy
+@not_nested:  inc     nmi_busy
         lda     bankswitch_lock
-        beq     @LE196
+        beq     @normal_frame
         lda     ppumask_shadow
         and     #$18
-        beq     @LE193
+        beq     @release_busy
         lda     #$02
         sta     OAMDMA
         cli
         jsr     ApplyPpuShadows
         jsr     UpdateScroll
         jsr     SetupScanlineIrq
-@LE193:  jmp     NmiReleaseBusy
+@release_busy:  jmp     NmiReleaseBusy
 
-@LE196:  lda     #$02
+@normal_frame:  lda     #$02
         sta     OAMDMA
         cli
         lda     palette_upload_request
-        beq     @LE1B8
+        beq     @no_palette_upload
         jsr     UploadPalettes
         lda     #$00
         sta     palette_upload_request
@@ -235,8 +238,8 @@ Nmi:    pha
         inc     window_line
         jmp     NmiScrollAndThreads
 
-@LE1B8:  lda     display_mode
-        bne     @LE1DE
+@no_palette_upload:  lda     display_mode
+        bne     @apply_shadows
         ldx     $BE
         lda     ColorCycleTable,x
         ldy     #$11
@@ -250,19 +253,19 @@ Nmi:    pha
         sta     PPUADDR
         sta     PPUADDR
         sta     PPUADDR
-@LE1DE:  jsr     ApplyPpuShadows
+@apply_shadows:  jsr     ApplyPpuShadows
         lda     window_save_request
-        beq     @LE1EA
+        beq     @check_ppu_queue
         jsr     CopyNametableToWram
         inc     window_line
-@LE1EA:  lda     ppu_queue_read
+@check_ppu_queue:  lda     ppu_queue_read
         cmp     ppu_queue_write
         beq     NmiScrollAndThreads
         jsr     FlushPpuQueue
 ; Rest of a normal NMI after the VRAM writes: scroll, title-screen CHR banks, IRQ setup, saves the running thread, reads the pads, then picks the next thread
 NmiScrollAndThreads:  jsr     UpdateScroll
         lda     $0583
-        bne     @LE213
+        bne     @setup_irq
         lda     chr_bank_copy
         sta     MMC5_CHR_BANK0
         lda     chr_bank_copy+1
@@ -271,7 +274,7 @@ NmiScrollAndThreads:  jsr     UpdateScroll
         sta     MMC5_CHR_BANK2
         lda     chr_bank_copy+3
         sta     MMC5_CHR_BANK3
-@LE213:  jsr     SetupScanlineIrq
+@setup_irq:  jsr     SetupScanlineIrq
         tsx
         ldy     current_thread
         txa
@@ -295,13 +298,13 @@ NmiScrollAndThreads:  jsr     UpdateScroll
         lda     #$00
         sta     oam_used
         lda     display_mode
-        beq     @LE258
+        beq     @run_bank05_sprites
         lda     menu_screen
         cmp     #$01
-        bne     @LE2A1
+        bne     @speed_timer
         lda     menu_item
-        bne     @LE2A1
-@LE258:  lda     bank_8000
+        bne     @speed_timer
+@run_bank05_sprites:  lda     bank_8000
         pha
         lda     bank_A000
         pha
@@ -313,90 +316,90 @@ NmiScrollAndThreads:  jsr     UpdateScroll
         sta     MMC5_PRG_BANK_A000
         lda     display_mode
         cmp     #$01
-        beq     @LE284
+        beq     @after_movers
         pha
         jsr     Bank05_8CC8
         pla
-        bne     @LE27C
+        bne     @check_movers
         jsr     DrawIndicator0634
-@LE27C:  lda     movers_active
-        beq     @LE284
+@check_movers:  lda     movers_active
+        beq     @after_movers
         jsr     Bank05_8000
-@LE284:  lda     display_mode
-        beq     @LE28D
+@after_movers:  lda     display_mode
+        beq     @maybe_hide_sprites
         lda     movers_active
-        bne     @LE28D
-@LE28D:  lda     $0115
-        bne     @LE295
+        bne     @maybe_hide_sprites
+@maybe_hide_sprites:  lda     $0115
+        bne     @restore_banks
         jsr     HideUnusedSprites
-@LE295:  pla
+@restore_banks:  pla
         sta     bank_A000
         sta     MMC5_PRG_BANK_A000
         pla
         sta     bank_8000
         sta     MMC5_PRG_BANK_8000
-@LE2A1:  lda     $012D
-        bne     @LE2D6
+@speed_timer:  lda     $012D
+        bne     @pick_thread
         lda     game_speed
         cmp     #$03
-        bne     @LE2B4
+        bne     @not_stopped
         lda     #$00
         sta     $0532
-        beq     @LE2D6
-@LE2B4:  lda     $0532
-        bne     @LE2BC
+        beq     @pick_thread
+@not_stopped:  lda     $0532
+        bne     @check_tick
         inc     $0536
-@LE2BC:  lda     $0536
+@check_tick:  lda     $0536
         ldx     game_speed
-        bne     @LE2CA
+        bne     @fast_speed_mask
         and     #$7F
-        bne     @LE2D6
-        beq     @LE2CE
-@LE2CA:  and     #$1F
-        bne     @LE2D6
-@LE2CE:  lda     #$FF
+        bne     @pick_thread
+        beq     @tick_due
+@fast_speed_mask:  and     #$1F
+        bne     @pick_thread
+@tick_due:  lda     #$FF
         sta     $0532
         sta     main_thread_busy
-@LE2D6:  lda     $0105
-        bpl     @LE2FC
+@pick_thread:  lda     $0105
+        bpl     @no_pending_wait
         and     #$7F
         tay
         ldx     #$00
         cmp     #$08
-        bcc     @LE2E5
+        bcc     @test_sim_busy_bit
         inx
-@LE2E5:  lda     BitMasks,y
+@test_sim_busy_bit:  lda     BitMasks,y
         and     sim_busy,x
-        bne     @LE328
+        bne     @pick_second
         lda     $0105
         and     #$7F
         sta     $0105
         lda     #$01
         sta     main_thread_busy
-        bne     @LE324
-@LE2FC:  lda     main_thread_busy
+        bne     @pick_main
+@no_pending_wait:  lda     main_thread_busy
         ora     pad1_held
-        bne     @LE324
+        bne     @pick_main
         ldx     #$00
         ldy     menu_item
         cpy     #$08
-        bcc     @LE30D
+        bcc     @test_updated_bit
         inx
-@LE30D:  lda     BitMasks,y
+@test_updated_bit:  lda     BitMasks,y
         and     sim_updated,x
-        beq     @LE328
+        beq     @pick_second
         ldy     #$00
         sty     sim_updated
         sty     sim_updated+1
         iny
         sty     $0107
         sty     main_thread_busy
-@LE324:  ldx     #$00
-        beq     @LE32E
-@LE328:  ldx     #$00
+@pick_main:  ldx     #$00
+        beq     @switch_thread
+@pick_second:  ldx     #$00
         stx     main_thread_busy
         inx
-@LE32E:  stx     current_thread
+@switch_thread:  stx     current_thread
         ldy     current_thread
         lda     thread_wram_write,y
         sta     wram_write_enabled
@@ -411,9 +414,9 @@ NmiScrollAndThreads:  jsr     UpdateScroll
         txs
         lda     ppumask_shadow
         and     #$18
-        beq     @LE356
+        beq     @flush_ram_queue
         jsr     WaitForInFrame
-@LE356:  jsr     FlushRamQueue
+@flush_ram_queue:  jsr     FlushRamQueue
 ; dec nmi_busy, then NmiTail
 NmiReleaseBusy:  dec     nmi_busy
 ; End of every NMI: sound (bank $0A/$00), the second thread's multiplier operands, bank $03 $ACD6 when due, color-cycle index $BE, soft reset, $0524/$0525 counters, frame_done
@@ -427,16 +430,16 @@ NmiTail:  lda     #$FA
         lda     bank_A000
         sta     MMC5_PRG_BANK_A000
         lda     current_thread
-        beq     @LE382
+        beq     @check_ticker
         lda     $05A2
         sta     MMC5_MUL_B
         lda     $05A3
         sta     MMC5_MUL_A
-@LE382:  lda     quake_timer
+@check_ticker:  lda     quake_timer
         ora     $0531
-        bne     @LE3A6
+        bne     @advance_color_cycle
         lda     ticker_active
-        beq     @LE3A6
+        beq     @advance_color_cycle
         lda     #$F3
         sta     MMC5_PRG_BANK_A000
         lda     #$F7
@@ -446,26 +449,26 @@ NmiTail:  lda     #$FA
         sta     MMC5_PRG_BANK_A000
         lda     bank_8000
         sta     MMC5_PRG_BANK_8000
-@LE3A6:  inc     $BE
+@advance_color_cycle:  inc     $BE
         lda     $BE
         cmp     #$28
-        bcc     @LE3B2
+        bcc     @check_soft_reset
         lda     #$00
         sta     $BE
-@LE3B2:  lda     pad1_held
+@check_soft_reset:  lda     pad1_held
         and     #$F0
         cmp     #$F0
-        bne     @LE3BD
+        bne     @count_seconds
         jmp     Reset
 
-@LE3BD:  inc     frames_in_second
+@count_seconds:  inc     frames_in_second
         lda     frames_in_second
         cmp     #$3C
-        bcc     @LE3CF
+        bcc     @frame_done
         inc     second_counter
         lda     #$00
         sta     frames_in_second
-@LE3CF:  lda     #$FF
+@frame_done:  lda     #$FF
         sta     frame_done
         pla
         tay
@@ -488,46 +491,46 @@ UpdateScroll:
         lda     $012D
         ldx     #$00
         asl     a
-        bcs     @LE45A
+        bcs     @write_scroll
         lda     display_mode
         cmp     #$03
-        bne     @LE41F
+        bne     @map_scroll
         lda     #$00
         tax
-        beq     @LE45A
-@LE41F:  lda     scroll_x
+        beq     @write_scroll
+@map_scroll:  lda     scroll_x
         asl     a
         asl     a
         ldx     menu_request
-        bne     @LE44B
+        bne     @set_x
         ldx     quake_timer
-        beq     @LE44B
+        beq     @set_x
         sta     $15
         lda     frame_counter
         and     #$03
-        bne     @LE438
+        bne     @no_quake_tick
         dec     quake_timer
-@LE438:  lda     frame_counter
+@no_quake_tick:  lda     frame_counter
         and     #$0F
         cmp     #$08
         lda     $15
-        bcs     @LE448
+        bcs     @shake_right
         sec
         sbc     #$02
-        jmp     @LE44B
+        jmp     @set_x
 
-@LE448:  clc
+@shake_right:  clc
         adc     #$02
-@LE44B:  tax
+@set_x:  tax
         lda     scroll_y
         asl     a
         asl     a
         sec
         sbc     #$38
-        bcs     @LE457
+        bcs     @reset_latch
         adc     #$F0
-@LE457:  ldy     PPUSTATUS
-@LE45A:  stx     PPUSCROLL
+@reset_latch:  ldy     PPUSTATUS
+@write_scroll:  stx     PPUSCROLL
         sta     PPUSCROLL
         rts
 
@@ -541,12 +544,12 @@ ApplyPpuShadows:
 
 SetupScanlineIrq:
         lda     $012D
-        beq     @LE478
+        beq     @check_display_mode
         lda     menu_screen
         and     #$FE
-        bne     LE49E
-@LE478:  lda     display_mode
-        bne     @LE48B
+        bne     DisableScanlineIrq
+@check_display_mode:  lda     display_mode
+        bne     @bottom_split_only
         lda     #$00
         sta     $14
         lda     #$1E
@@ -555,8 +558,8 @@ SetupScanlineIrq:
         sta     MMC5_IRQ_STATUS
         rts
 
-@LE48B:  cmp     #$03
-        beq     LE49E
+@bottom_split_only:  cmp     #$03
+        beq     DisableScanlineIrq
         lda     #$02
         sta     $14
         lda     #$DE
@@ -566,7 +569,8 @@ ArmScanlineIrq:
         sta     MMC5_IRQ_STATUS
         rts
 
-LE49E:  lda     #$00
+; writes 0 to MMC5_IRQ_STATUS (no split on this screen); tail of SetupScanlineIrq
+DisableScanlineIrq:  lda     #$00
         sta     MMC5_IRQ_STATUS
         rts
 
@@ -578,11 +582,11 @@ Irq:    pha
         pha
         lda     MMC5_IRQ_STATUS
         lda     $14
-        beq     LE4BE
+        beq     IrqStartTicker
         cmp     #$01
-        beq     LE4E4
+        beq     IrqEndTicker
         cmp     #$02
-        beq     LE4FB
+        beq     IrqBottomSplit
 ; Restores Y, X, A and does RTI
 IrqReturn:  pla
         tay
@@ -591,7 +595,8 @@ IrqReturn:  pla
         pla
         rti
 
-LE4BE:  jsr     WasteTime
+; IRQ state 0 (scanline 30): sets the ticker line's scroll (ticker_scroll_x), arms the next IRQ at scanline 38
+IrqStartTicker:  jsr     WasteTime
         jsr     WasteTime
         lda     ticker_scroll_x
         ldx     #$00
@@ -611,7 +616,8 @@ WasteTime:
 ; Just RTS; WasteTime JSRs here to burn 12 more cycles
 WasteTimeRts:  rts
 
-LE4E4:  jsr     WasteTime
+; IRQ state 1 (scanline 38): restores the map scroll (UpdateScroll), arms the next IRQ at scanline 222
+IrqEndTicker:  jsr     WasteTime
         jsr     UpdateScroll
         lda     #$02
         sta     $14
@@ -621,30 +627,31 @@ LE4E4:  jsr     WasteTime
         sta     MMC5_IRQ_STATUS
         jmp     IrqReturn
 
-LE4FB:  lda     #$00
+; IRQ state 2 (scanline 222): stops IRQs, waits a fixed time, hides the background (PPUMASK bit 3), then CopyExramToWram if window_save_request
+IrqBottomSplit:  lda     #$00
         sta     MMC5_IRQ_STATUS
         lda     APUSTATUS
         and     #$10
-        bne     @LE50A
+        bne     @delay
         nop
         cmp     ppuctrl_shadow
-@LE50A:  ldx     #$15
-@LE50C:  dex
+@delay:  ldx     #$15
+@delay_loop:  dex
         nop
-        bne     @LE50C
+        bne     @delay_loop
         lda     ppumask_shadow
         and     #$F7
         sta     PPUMASK
         lda     window_save_request
-        beq     @LE51E
+        beq     @done
         jsr     CopyExramToWram
-@LE51E:  jmp     IrqReturn
+@done:  jmp     IrqReturn
 
 WaitForNmi:
         lda     #$00
         sta     frame_done
-@LE525:  lda     frame_done
-        beq     @LE525
+@wait:  lda     frame_done
+        beq     @wait
         rts
 
 ; Spins until MMC5_IRQ_STATUS reports in-frame
@@ -665,75 +672,75 @@ StoreFlag13:
 
 ReadControllers:
         lda     display_mode
-        bne     @LE54E
+        bne     @check_input_lock
         lda     $012D
-        bmi     @LE54E
+        bmi     @check_input_lock
         lda     menu_request
-        bne     @LE54E
+        bne     @check_input_lock
         lda     quake_timer
-        bne     @LE557
-@LE54E:  ldx     $0531
-        beq     @LE560
+        bne     @clear_pads
+@check_input_lock:  ldx     $0531
+        beq     @read_pad2
         dex
         stx     $0531
-@LE557:  lda     #$00
+@clear_pads:  lda     #$00
         sta     pad1_held
         sta     pad1_pressed
         sta     pad1_repeat
         rts
 
-@LE560:  ldx     #$01
+@read_pad2:  ldx     #$01
         jsr     ReadJoypad
         sta     $15
         jsr     ReadJoypad
         cmp     $15
-        bne     @LE560
+        bne     @read_pad2
         sta     pad2_held
         ldx     #$00
         lda     pad1_held
         sta     pad1_previous
         jsr     ReadJoypad
         sta     $15
-@LE57B:  jsr     ReadJoypad
+@read_pad1_again:  jsr     ReadJoypad
         cmp     $15
-        beq     @LE587
+        beq     @pad1_stable
         sta     $15
-        jmp     @LE57B
+        jmp     @read_pad1_again
 
-@LE587:  tax
-        bpl     @LE58E
+@pad1_stable:  tax
+        bpl     @normal_repeat_rate
         ldx     #$08
-        bne     @LE590
-@LE58E:  ldx     #$04
-@LE590:  stx     $0500
+        bne     @set_repeat_rate
+@normal_repeat_rate:  ldx     #$04
+@set_repeat_rate:  stx     $0500
         cmp     #$00
-        beq     @LE5C2
+        beq     @nothing_held
         cmp     pad1_held
-        beq     @LE5AE
+        beq     @same_as_before
         eor     pad1_held
         and     $15
         sta     pad1_pressed
         sta     pad1_repeat
         cmp     #$00
-        beq     @LE5C8
+        beq     @store_held
         lda     #$08
         sta     pad1_repeat_timer
-        jmp     @LE5C8
+        jmp     @store_held
 
-@LE5AE:  lda     #$00
+@same_as_before:  lda     #$00
         sta     pad1_pressed
         dec     pad1_repeat_timer
-        bne     @LE5BD
+        bne     @store_repeat
         lda     $0500
         sta     pad1_repeat_timer
         lda     $15
-@LE5BD:  sta     pad1_repeat
-        jmp     @LE5C8
+@store_repeat:  sta     pad1_repeat
+        jmp     @store_held
 
-@LE5C2:  lda     #$00
+@nothing_held:  lda     #$00
         sta     pad1_pressed
         sta     pad1_repeat
-@LE5C8:  lda     $15
+@store_held:  lda     $15
         sta     pad1_held
         rts
 
@@ -744,7 +751,7 @@ ReadJoypad:
         sta     JOY1
         lda     #$00
         sta     JOY1
-@LE5D9:  pha
+@bit_loop:  pha
         lda     JOY1,x
         sta     $41
         lsr     a
@@ -753,7 +760,7 @@ ReadJoypad:
         pla
         rol     a
         dey
-        bne     @LE5D9
+        bne     @bit_loop
         rts
 
 ; Metasprite from the bank $02 set, with flipping
@@ -770,17 +777,17 @@ DrawMetaspriteFlip:
         dec     sprite_y
         ldx     oam_used
         ldy     #$00
-@LE603:  lda     (tmp0),y
+@piece_loop:  lda     (tmp0),y
         cmp     #$80
-        beq     @LE643
+        beq     @done
         lda     sprite_attr
         asl     a
         lda     (tmp0),y
         iny
-        bcc     @LE615
+        bcc     @add_y
         eor     #$FF
         sbc     #$06
-@LE615:  clc
+@add_y:  clc
         adc     sprite_y
         sta     oam_buffer,x
         inx
@@ -798,16 +805,16 @@ DrawMetaspriteFlip:
         asl     a
         lda     (tmp0),y
         iny
-        bcc     @LE639
+        bcc     @add_x
         eor     #$FF
         sbc     #$06
-@LE639:  clc
+@add_x:  clc
         adc     sprite_x
         sta     oam_buffer,x
         inx
-        jmp     @LE603
+        jmp     @piece_loop
 
-@LE643:  stx     oam_used
+@done:  stx     oam_used
         pla
         sta     bank_A000
         sta     MMC5_PRG_BANK_A000
@@ -827,9 +834,9 @@ DrawMetaspriteClip:
         dec     sprite_y
         ldx     oam_used
         ldy     #$00
-@LE666:  lda     (tmp0),y
+@piece_loop:  lda     (tmp0),y
         cmp     #$80
-        beq     @LE6A4
+        beq     @done
         lda     (tmp0),y
         iny
         clc
@@ -849,21 +856,21 @@ DrawMetaspriteClip:
         clc
         adc     sprite_x
         cmp     #$38
-        bcc     @LE692
+        bcc     @hide_piece
         cmp     #$F8
-        bcc     @LE69D
-@LE692:  lda     #$F4
+        bcc     @store_x
+@hide_piece:  lda     #$F4
         dex
         dex
         dex
         sta     oam_buffer,x
-        jmp     @LE666
+        jmp     @piece_loop
 
-@LE69D:  sta     oam_buffer,x
+@store_x:  sta     oam_buffer,x
         inx
-        jmp     @LE666
+        jmp     @piece_loop
 
-@LE6A4:  stx     oam_used
+@done:  stx     oam_used
         pla
         sta     bank_8000
         sta     MMC5_PRG_BANK_8000
@@ -872,22 +879,22 @@ DrawMetaspriteClip:
 ; Sends up to two queued PPU writes from ppu_queue
 FlushPpuQueue:
         lda     display_mode
-        bne     @LE6C1
+        bne     @start
         lda     $012D
-        bmi     @LE6C1
+        bmi     @start
         lda     menu_request
-        bne     @LE6C1
+        bne     @start
         lda     quake_timer
-        beq     @LE6C1
+        beq     @start
         rts
 
-@LE6C1:  ldx     ppu_queue_read
+@start:  ldx     ppu_queue_read
         lda     #$02
         sta     $15
-@LE6C7:  cpx     ppu_queue_write
-        beq     @LE6FB
+@entry_loop:  cpx     ppu_queue_write
+        beq     @done
         dec     $15
-        bmi     @LE6FB
+        bmi     @done
         lda     ppu_queue,x
         inx
         ldy     ppu_queue,x
@@ -895,42 +902,42 @@ FlushPpuQueue:
         sty     PPUADDR
         sta     PPUADDR
         lda     ppu_queue,x
-        bmi     @LE6E8
+        bmi     @vertical
         jsr     PpuIncrementBy1
-        jmp     @LE6ED
+        jmp     @set_count
 
-@LE6E8:  jsr     PpuIncrementBy32
+@vertical:  jsr     PpuIncrementBy32
         and     #$7F
-@LE6ED:  tay
+@set_count:  tay
         inx
-@LE6EF:  lda     ppu_queue,x
+@byte_loop:  lda     ppu_queue,x
         inx
         sta     PPUDATA
         dey
-        bne     @LE6EF
-        beq     @LE6C7
-@LE6FB:  stx     ppu_queue_read
+        bne     @byte_loop
+        beq     @entry_loop
+@done:  stx     ppu_queue_read
         jmp     ResetScroll
 
 ; Applies up to two queued memory writes from ram_queue
 FlushRamQueue:
         lda     display_mode
-        bne     @LE714
+        bne     @start
         lda     $012D
-        bmi     @LE714
+        bmi     @start
         lda     menu_request
-        bne     @LE714
+        bne     @start
         lda     quake_timer
-        beq     @LE714
+        beq     @start
         rts
 
-@LE714:  ldx     ram_queue_read
+@start:  ldx     ram_queue_read
         lda     #$02
         sta     $17
-@LE71A:  cpx     ram_queue_write
-        beq     @LE74F
+@entry_loop:  cpx     ram_queue_write
+        beq     @done
         dec     $17
-        bmi     @LE74F
+        bmi     @done
         lda     ram_queue,x
         inx
         ldy     ram_queue,x
@@ -939,21 +946,21 @@ FlushRamQueue:
         sty     $16
         ldy     #$00
         lda     ram_queue,x
-        bpl     @LE739
+        bpl     @set_step
         and     #$7F
         ldy     #$FF
-@LE739:  inx
+@set_step:  inx
         sty     $19
         sta     $18
         ldy     #$00
-@LE740:  lda     ram_queue,x
+@byte_loop:  lda     ram_queue,x
         inx
         sta     ($15),y
         jsr     AdvanceRamQueuePtr
         dec     $18
-        bne     @LE740
-        beq     @LE71A
-@LE74F:  stx     ram_queue_read
+        bne     @byte_loop
+        beq     @entry_loop
+@done:  stx     ram_queue_read
         rts
 
 ResetUpdateQueues:
@@ -966,16 +973,17 @@ ResetUpdateQueues:
 
 HideUnusedSprites:
         ldx     oam_used
-        bne     LE763
+        bne     HideSpritesFromX
 HideAllSprites:
         ldx     #$00
-LE763:  lda     #$F4
-@LE765:  sta     oam_buffer,x
+; moves OAM entries from X to the end off screen (Y=$F4); shared tail of HideUnusedSprites/HideAllSprites
+HideSpritesFromX:  lda     #$F4
+@loop:  sta     oam_buffer,x
         inx
         inx
         inx
         inx
-        bne     @LE765
+        bne     @loop
         rts
 
 ApplyWramWriteState:
@@ -1073,7 +1081,8 @@ FarCallXY:
         stx     $EE
         sty     $EF
         dec     bankswitch_lock
-LE807:  pla
+; inside FarCallXY after it saves X/Y and locks banking; no JSR/JMP reaches it (see notes)
+FarCallXYBody:  pla
         sta     farcall_ptr
         clc
         adc     #$04
@@ -1127,13 +1136,13 @@ JumpToFarcallPtr:
 
 AdvanceRamQueuePtr:
         lda     $19
-        bne     @LE866
+        bne     @step_32
         inc     $15
-        bne     @LE865
+        bne     @done
         inc     $16
-@LE865:  rts
+@done:  rts
 
-@LE866:  lda     $15
+@step_32:  lda     $15
         clc
         adc     #$20
         sta     $15
@@ -1146,27 +1155,27 @@ AdvanceRamQueuePtr:
 UploadPalettes:
         jsr     PpuIncrementBy1
         lsr     a
-        bcc     @LE881
+        bcc     @check_bg
         pha
         ldy     #$10
         jsr     UploadPaletteHalf
         pla
-@LE881:  lsr     a
-        bcc     @LE889
+@check_bg:  lsr     a
+        bcc     @done
         ldy     #$00
         jsr     UploadPaletteHalf
-@LE889:  rts
+@done:  rts
 
 UploadPaletteHalf:
         ldx     #$3F
         stx     PPUADDR
         sty     PPUADDR
         ldx     #$10
-@LE894:  lda     palette_buffer,y
+@loop:  lda     palette_buffer,y
         sta     PPUDATA
         iny
         dex
-        bne     @LE894
+        bne     @loop
         lda     #$3F
         sta     PPUADDR
         lda     #$00
@@ -1178,7 +1187,7 @@ UploadPaletteHalf:
 ; A = palette number; bit 7 set = sprite palette
 LoadPalette:
         and     #$FF
-        bmi     @LE8CA
+        bmi     @sprite_palette
         ldx     #$00
         stx     tmp0+1
         asl     a
@@ -1192,8 +1201,8 @@ LoadPalette:
         lda     #$FB
         adc     tmp0+1
         sta     tmp0+1
-        bne     @LE8DD
-@LE8CA:  ldx     #$10
+        bne     @copy
+@sprite_palette:  ldx     #$10
         and     #$7F
         asl     a
         asl     a
@@ -1205,15 +1214,15 @@ LoadPalette:
         lda     #$FD
         adc     #$00
         sta     tmp0+1
-@LE8DD:  lda     #$10
+@copy:  lda     #$10
         sta     tmp2
         ldy     #$00
-@LE8E3:  lda     (tmp0),y
+@loop:  lda     (tmp0),y
         iny
         sta     palette_buffer,x
         inx
         dec     tmp2
-        bne     @LE8E3
+        bne     @loop
         rts
 
 FadeIn: lda     main_thread_busy
@@ -1228,27 +1237,29 @@ FadeIn: lda     main_thread_busy
         jsr     DarkenPaletteBuffer
         lda     #$04
         sta     tmp0
-LE90D:  lda     #$05
+; loop top of FadeIn: request upload, wait 5 frames, FadeInStep
+FadeInLoop:  lda     #$05
         sta     tmp0+1
         lda     #$03
         sta     palette_upload_request
-@LE916:  jsr     WaitForNmi
+@wait_frames:  jsr     WaitForNmi
         dec     tmp0+1
-        bne     @LE916
+        bne     @wait_frames
         jsr     FadeInStep
-LE920:  dec     tmp0
-        bne     LE90D
+; FadeIn's step counter (dec tmp0); no JSR/JMP reaches it from outside (see notes)
+FadeInLoopEnd:  dec     tmp0
+        bne     FadeInLoop
         pla
         sta     main_thread_busy
         rts
 
 DarkenPaletteBuffer:
         ldx     #$1F
-@LE92B:  lda     palette_buffer,x
+@loop:  lda     palette_buffer,x
         and     #$0F
         sta     palette_buffer,x
         dex
-        bpl     @LE92B
+        bpl     @loop
         rts
 
 FadeInStep:
@@ -1291,15 +1302,15 @@ FadeInStep:
 BrightenTowards:
         ldx     #$10
         ldy     #$00
-@LE97B:  lda     (tmp4),y
+@loop:  lda     (tmp4),y
         cmp     (tmp2),y
-        beq     @LE986
+        beq     @next
         clc
         adc     #$10
         sta     (tmp4),y
-@LE986:  iny
+@next:  iny
         dex
-        bne     @LE97B
+        bne     @loop
         rts
 
 FadeOut:
@@ -1310,32 +1321,32 @@ FadeOut:
         jsr     FadeOutStep
         lda     #$04
         sta     tmp0
-@LE99B:  lda     #$05
+@step_loop:  lda     #$05
         sta     tmp0+1
         lda     #$03
         sta     palette_upload_request
-@LE9A4:  jsr     WaitForNmi
+@wait_frames:  jsr     WaitForNmi
         dec     tmp0+1
-        bne     @LE9A4
+        bne     @wait_frames
         jsr     FadeOutStep
         dec     tmp0
-        bne     @LE99B
+        bne     @step_loop
         pla
         sta     main_thread_busy
         rts
 
 FadeOutStep:
         ldx     #$1F
-@LE9B9:  lda     palette_buffer,x
+@loop:  lda     palette_buffer,x
         sec
         sbc     #$10
-        bcc     @LE9C6
+        bcc     @clamp_black
         sta     palette_buffer,x
-        bcs     @LE9CB
-@LE9C6:  lda     #$0F
+        bcs     @next
+@clamp_black:  lda     #$0F
         sta     palette_buffer,x
-@LE9CB:  dex
-        bpl     @LE9B9
+@next:  dex
+        bpl     @loop
         rts
 
 RenderingOff:
@@ -1388,14 +1399,14 @@ ClearWram:
         stx     tmp2+1
         lda     #$90
         ldy     #$00
-@LEA19:  sta     (tmp0),y
+@loop:  sta     (tmp0),y
         iny
-        bne     @LEA20
+        bne     @count
         inc     tmp0+1
-@LEA20:  dec     tmp2
-        bne     @LEA19
+@count:  dec     tmp2
+        bne     @loop
         dec     tmp2+1
-        bpl     @LEA19
+        bpl     @loop
         jmp     WramWriteDisable
 
 ResetScroll:
@@ -1419,32 +1430,32 @@ CopyNametableToWram:
         tax
         ldy     window_slot
         lda     window_by_columns,y
-        bne     @LEAB5
+        bne     @by_column
         jsr     PpuIncrementBy1
         ldy     window_line_addr
         lda     $012D
-        beq     @LEA60
+        beq     @nt_2000
         lda     window_line_addr+1
         ora     #$24
-        bne     @LEA64
-@LEA60:  lda     window_line_addr+1
+        bne     @set_addr
+@nt_2000:  lda     window_line_addr+1
         ora     #$20
-@LEA64:  sta     PPUADDR
+@set_addr:  sta     PPUADDR
         sty     PPUADDR
         lda     PPUDATA
-@LEA6D:  lda     window_slot
-        beq     @LEA7A
+@row_loop:  lda     window_slot
+        beq     @to_slot0
         lda     PPUDATA
         sta     $7D40,x
-        jmp     @LEA80
+        jmp     @next_tile
 
-@LEA7A:  lda     PPUDATA
+@to_slot0:  lda     PPUDATA
         sta     window_save_tiles,x
-@LEA80:  inx
+@next_tile:  inx
         dec     $9F
-        bne     @LEA6D
+        bne     @row_loop
         lda     $A0
-        beq     @LEAAF
+        beq     @done
         sta     $9F
         lda     #$00
         sta     $A0
@@ -1452,61 +1463,61 @@ CopyNametableToWram:
         and     #$E0
         tay
         lda     $012D
-        beq     @LEA9F
+        beq     @wrap_nt_2000
         lda     window_line_addr+1
         ora     #$24
-        bne     @LEAA3
-@LEA9F:  lda     window_line_addr+1
+        bne     @set_wrap_addr
+@wrap_nt_2000:  lda     window_line_addr+1
         ora     #$20
-@LEAA3:  sta     PPUADDR
+@set_wrap_addr:  sta     PPUADDR
         sty     PPUADDR
         lda     PPUDATA
-        jmp     @LEA6D
+        jmp     @row_loop
 
-@LEAAF:  jsr     WramWriteDisable
+@done:  jsr     WramWriteDisable
         jmp     UpdateScroll
 
-@LEAB5:  jsr     PpuIncrementBy32
+@by_column:  jsr     PpuIncrementBy32
         ldy     window_line_addr
         lda     $012D
-        beq     @LEAC5
+        beq     @col_nt_2000
         lda     window_line_addr+1
         ora     #$24
-        bne     @LEAC9
-@LEAC5:  lda     window_line_addr+1
+        bne     @col_set_addr
+@col_nt_2000:  lda     window_line_addr+1
         ora     #$20
-@LEAC9:  sta     PPUADDR
+@col_set_addr:  sta     PPUADDR
         sty     PPUADDR
         lda     PPUDATA
-@LEAD2:  lda     window_slot
-        beq     @LEADF
+@col_loop:  lda     window_slot
+        beq     @col_to_slot0
         lda     PPUDATA
         sta     $7D40,x
-        jmp     @LEAE5
+        jmp     @col_next_tile
 
-@LEADF:  lda     PPUDATA
+@col_to_slot0:  lda     PPUDATA
         sta     window_save_tiles,x
-@LEAE5:  inx
+@col_next_tile:  inx
         dec     $9F
-        bne     @LEAD2
+        bne     @col_loop
         lda     $A0
-        beq     @LEAAF
+        beq     @done
         sta     $9F
         lda     #$00
         sta     $A0
         lda     $012D
-        beq     @LEB01
+        beq     @col_wrap_nt_2000
         lda     window_line_addr
         and     #$1F
         ldy     #$24
-        bne     @LEB07
-@LEB01:  lda     window_line_addr
+        bne     @col_set_wrap_addr
+@col_wrap_nt_2000:  lda     window_line_addr
         and     #$1F
         ldy     #$20
-@LEB07:  sty     PPUADDR
+@col_set_wrap_addr:  sty     PPUADDR
         sta     PPUADDR
         lda     PPUDATA
-        jmp     @LEAD2
+        jmp     @col_loop
 
 CopyExramToWram:
         jsr     WramWriteEnable
@@ -1529,24 +1540,24 @@ CopyExramToWram:
         tax
         ldy     window_slot
         lda     window_by_columns,y
-        bne     @LEB79
+        bne     @by_column
         ldy     #$00
-@LEB3D:  lda     window_slot
-        beq     @LEB49
+@row_loop:  lda     window_slot
+        beq     @to_slot0
         lda     ($9B),y
         sta     $7F20,x
-        jmp     @LEB4E
+        jmp     @next
 
-@LEB49:  lda     ($9B),y
+@to_slot0:  lda     ($9B),y
         sta     window_save_exram,x
-@LEB4E:  inx
+@next:  inx
         inc     $9B
-        bne     @LEB55
+        bne     @no_carry
         inc     $9C
-@LEB55:  dec     $9F
-        bne     @LEB3D
+@no_carry:  dec     $9F
+        bne     @row_loop
         lda     $A0
-        beq     @LEB71
+        beq     @done
         sta     $9F
         lda     #$00
         sta     $A0
@@ -1556,31 +1567,31 @@ CopyExramToWram:
         lda     window_line_addr+1
         ora     #$5C
         sta     $9C
-        bne     @LEB3D
-@LEB71:  lda     #$01
+        bne     @row_loop
+@done:  lda     #$01
         sta     MMC5_EXRAM_MODE
         jmp     WramWriteDisable
 
-@LEB79:  ldy     #$00
-@LEB7B:  lda     window_slot
-        beq     @LEB87
+@by_column:  ldy     #$00
+@col_loop:  lda     window_slot
+        beq     @col_to_slot0
         lda     ($9B),y
         sta     $7F20,x
-        jmp     @LEB8C
+        jmp     @col_next
 
-@LEB87:  lda     ($9B),y
+@col_to_slot0:  lda     ($9B),y
         sta     window_save_exram,x
-@LEB8C:  inx
+@col_next:  inx
         lda     $9B
         clc
         adc     #$20
         sta     $9B
-        bcc     @LEB98
+        bcc     @col_no_carry
         inc     $9C
-@LEB98:  dec     $9F
-        bne     @LEB7B
+@col_no_carry:  dec     $9F
+        bne     @col_loop
         lda     $A0
-        beq     @LEB71
+        beq     @done
         sta     $9F
         lda     #$00
         sta     $A0
@@ -1589,14 +1600,14 @@ CopyExramToWram:
         sta     $9B
         lda     #$5C
         sta     $9C
-        jmp     @LEB7B
+        jmp     @col_loop
 
 InitWindowPositions:
         ldx     #$0B
-@LEBB5:  lda     DefaultWindowPositions,x
+@loop:  lda     DefaultWindowPositions,x
         sta     window_positions,x
         dex
-        bpl     @LEBB5
+        bpl     @loop
         rts
 
 DefaultWindowPositions:
@@ -1675,7 +1686,7 @@ UnpackToVram:
         iny
         lda     (tmp0),y
         sta     $05AE
-@LEC59:  iny
+@stream_loop:  iny
         lda     (tmp0),y
         sta     tmp6
         iny
@@ -1687,7 +1698,7 @@ UnpackToVram:
         pla
         tay
         dec     $05AE
-        bne     @LEC59
+        bne     @stream_loop
         jmp     SoundResume
 
 ; Decodes one packed stream at tmp6 into VRAM at tmp2 until a $FF command; tmp4 = base for the copy-from-VRAM commands
@@ -1699,12 +1710,12 @@ UnpackStream:  lda     tmp2
 UnpackNextCommand:  ldy     #$00
         lda     (tmp6),y
         cmp     #$FF
-        bne     @LEC83
+        bne     @not_end
         rts
 
-@LEC83:  and     #$E0
+@not_end:  and     #$E0
         cmp     #$E0
-        bne     @LECA9
+        bne     @short_command
         lda     (tmp6),y
         asl     a
         asl     a
@@ -1719,10 +1730,10 @@ UnpackNextCommand:  ldy     #$00
         iny
         sta     $05A9
         inc     $05A9
-        bne     @LECA7
+        bne     @have_long_count
         inc     $05AA
-@LECA7:  bne     @LECBA
-@LECA9:  pha
+@have_long_count:  bne     @dispatch
+@short_command:  pha
         lda     (tmp6),y
         iny
         and     #$1F
@@ -1731,42 +1742,42 @@ UnpackNextCommand:  ldy     #$00
         sta     $05A9
         lda     #$00
         sta     $05AA
-@LECBA:  pla
-        bpl     @LECC0
+@dispatch:  pla
+        bpl     @write_command
         jmp     UnpackVramCopy
 
-@LECC0:  ldx     tmp2+1
+@write_command:  ldx     tmp2+1
         stx     PPUADDR
         ldx     tmp2
         stx     PPUADDR
         ldx     $05AA
         stx     $05AD
         ldx     $05A9
-        bne     @LECD8
+        bne     @pick_mode
         dec     $05AD
-@LECD8:  cmp     #$20
-        beq     LED12
+@pick_mode:  cmp     #$20
+        beq     UnpackRepeatByte
         cmp     #$40
-        beq     LED23
+        beq     UnpackAlternateBytes
         cmp     #$60
-        beq     LED42
-@LECE4:  lda     (tmp6),y
+        beq     UnpackCountUp
+@literal_loop:  lda     (tmp6),y
         iny
-        bne     @LECEB
+        bne     @literal_store
         inc     tmp6+1
-@LECEB:  sta     PPUDATA
+@literal_store:  sta     PPUDATA
         dex
-        bne     @LECE4
+        bne     @literal_loop
         dec     $05AD
-        bpl     @LECE4
+        bpl     @literal_loop
 ; Shared tail of the write commands: moves tmp6 past the data and tmp2 past the bytes written
 UnpackAdvance:  tya
         clc
         adc     tmp6
         sta     tmp6
-        bcc     @LED00
+        bcc     @advance_dest
         inc     tmp6+1
-@LED00:  lda     tmp2
+@advance_dest:  lda     tmp2
         clc
         adc     $05A9
         sta     tmp2
@@ -1775,40 +1786,43 @@ UnpackAdvance:  tya
         sta     tmp2+1
         jmp     UnpackNextCommand
 
-LED12:  lda     (tmp6),y
+; command $20: writes one data byte count times
+UnpackRepeatByte:  lda     (tmp6),y
         iny
-@LED15:  sta     PPUDATA
+@loop:  sta     PPUDATA
         dex
-        bne     @LED15
+        bne     @loop
         dec     $05AD
-        bpl     @LED15
+        bpl     @loop
         jmp     UnpackAdvance
 
-LED23:  lda     (tmp6),y
+; command $40: writes two data bytes in turn, count pairs
+UnpackAlternateBytes:  lda     (tmp6),y
         iny
         sta     PPUDATA
         lda     (tmp6),y
         dey
         sta     PPUDATA
         dex
-        bne     LED23
+        bne     UnpackAlternateBytes
         dec     $05AD
-        bpl     LED23
+        bpl     UnpackAlternateBytes
         iny
         iny
         asl     $05A9
         rol     $05AA
         jmp     UnpackAdvance
 
-LED42:  lda     (tmp6),y
+; command $60: writes the data byte, adding 1 each time
+UnpackCountUp:  lda     (tmp6),y
         iny
-@LED45:  sta     PPUDATA
+@loop:  sta     PPUDATA
         clc
         adc     #$01
         dex
-        bne     @LED45
+        bne     @loop
         dec     $05AD
-        bpl     @LED45
+        bpl     @loop
         jmp     UnpackAdvance
 
 ; Commands $80/$A0/$C0: copies earlier VRAM (tmp4 + offset) to tmp2 in chunks of up to 256, plain, bit-reversed or backwards
@@ -1828,48 +1842,48 @@ UnpackVramCopy:  pha
         clc
         adc     tmp6
         sta     tmp6
-        bcc     @LED78
+        bcc     @adjust_count
         inc     tmp6+1
-@LED78:  lda     $05A9
-        bne     @LED80
+@adjust_count:  lda     $05A9
+        bne     @pick_mode
         dec     $05AA
-@LED80:  pla
+@pick_mode:  pla
         cmp     #$80
-        beq     @LED8D
+        beq     @plain_copy
         cmp     #$A0
-        beq     @LEDA1
+        beq     @reversed_copy
         cmp     #$C0
-        beq     @LEDB8
-@LED8D:  jsr     VramCopyChunkSize
+        beq     @backward_copy
+@plain_copy:  jsr     VramCopyChunkSize
         jsr     ReadVramChunk
         jsr     WriteVramChunk
         inc     $05AC
         dec     $05AA
-        bpl     @LED8D
+        bpl     @plain_copy
         jmp     UnpackNextCommand
 
-@LEDA1:  jsr     VramCopyChunkSize
+@reversed_copy:  jsr     VramCopyChunkSize
         jsr     ReadVramChunk
         jsr     ReverseChunkBits
         jsr     WriteVramChunk
         inc     $05AC
         dec     $05AA
-        bpl     @LEDA1
+        bpl     @reversed_copy
         jmp     UnpackNextCommand
 
-@LEDB8:  jsr     VramCopyChunkSize
+@backward_copy:  jsr     VramCopyChunkSize
         jsr     ReadVramChunkBackward
         jsr     WriteVramChunk
         dec     $05AA
-        bpl     @LEDB8
+        bpl     @backward_copy
         jmp     UnpackNextCommand
 
 ; $05AF = bytes in this chunk: the low count if the high count is 0, else 0 (256)
 VramCopyChunkSize:  ldx     $05A9
         lda     $05AA
-        beq     @LEDD3
+        beq     @store
         ldx     #$00
-@LEDD3:  stx     $05AF
+@store:  stx     $05AF
         rts
 
 ; Reads $05AF bytes of VRAM at $05AC/$05AB into ppu_queue (used as scratch), last byte at the lowest index
@@ -1878,10 +1892,10 @@ ReadVramChunk:  lda     $05AC
         lda     $05AB
         sta     PPUADDR
         lda     PPUDATA
-@LEDE6:  lda     PPUDATA
+@loop:  lda     PPUDATA
         sta     ppu_queue,x
         dex
-        bne     @LEDE6
+        bne     @loop
         rts
 
 ; Writes the chunk in ppu_queue to VRAM at tmp2 and advances tmp2
@@ -1890,31 +1904,31 @@ WriteVramChunk:  ldx     $05AF
         sta     PPUADDR
         lda     tmp2
         sta     PPUADDR
-@LEDFD:  lda     ppu_queue,x
+@loop:  lda     ppu_queue,x
         sta     PPUDATA
         dex
-        bne     @LEDFD
+        bne     @loop
         dec     $05AF
         lda     $05AF
         sec
         adc     tmp2
         sta     tmp2
-        bcc     @LEE15
+        bcc     @done
         inc     tmp2+1
-@LEE15:  rts
+@done:  rts
 
 ; Mirrors the bit order of every byte in the ppu_queue chunk
 ReverseChunkBits:  ldx     $05AF
-@LEE19:  lda     ppu_queue,x
+@byte_loop:  lda     ppu_queue,x
         sta     $05AD
         ldy     #$08
-@LEE21:  asl     $05AD
+@bit_loop:  asl     $05AD
         ror     a
         dey
-        bne     @LEE21
+        bne     @bit_loop
         sta     ppu_queue,x
         dex
-        bne     @LEE19
+        bne     @byte_loop
         rts
 
 ; Moves the source $05AB/$05AC back by X bytes and reads that much VRAM into ppu_queue, so WriteVramChunk writes it reversed
@@ -1933,19 +1947,19 @@ ReadVramChunkBackward:  stx     $05AD
         lda     PPUDATA
         lda     PPUDATA
         ldx     #$00
-@LEE56:  inx
+@loop:  inx
         lda     PPUDATA
         sta     ppu_queue,x
         cpx     $05AF
-        bne     @LEE56
+        bne     @loop
         rts
 
 DrawIndicator0634:
         lda     event_pending
-        bne     @LEE69
+        bne     @draw
         rts
 
-@LEE69:  ldx     oam_used
+@draw:  ldx     oam_used
         lda     #$27
         sta     oam_buffer,x
         sta     oam_buffer+4,x
@@ -1967,15 +1981,15 @@ DrawIndicator0634:
         lda     #$3F
         sta     oam_buffer+13,x
         lda     $0635
-        bne     @LEEA8
+        bne     @flash
         lda     #$00
-        beq     @LEEB4
-@LEEA8:  lda     #$02
+        beq     @set_palette
+@flash:  lda     #$02
         dec     $0635
-        bne     @LEEB4
+        bne     @set_palette
         lda     #$00
         sta     event_pending
-@LEEB4:  sta     oam_buffer+2,x
+@set_palette:  sta     oam_buffer+2,x
         sta     oam_buffer+6,x
         sta     oam_buffer+10,x
         sta     oam_buffer+14,x
@@ -2415,11 +2429,11 @@ FillNametable:
         stx     PPUADDR
         ldx     #$04
         ldy     #$00
-@LFB97:  sta     PPUDATA
+@loop:  sta     PPUDATA
         dey
-        bne     @LFB97
+        bne     @loop
         dex
-        bne     @LFB97
+        bne     @loop
         jmp     ResetScroll
 
 ; Carry set = +32, clear = +1
@@ -2427,13 +2441,14 @@ SetPpuIncrement:
         pha
         lda     ppuctrl_shadow
         ora     #$04
-        bcs     @LFBAC
+        bcs     @store
         and     #$FB
-@LFBAC:  sta     PPUCTRL
+@store:  sta     PPUCTRL
         pla
         rts
 
-LFBB1:  sta     PPUADDR
+; body of WritePpuStrings: address, flags byte (bit 7 = step 32, bit 6 = repeat one byte, low 6 bits = length), data; then advances tmp0
+WriteOnePpuString:  sta     PPUADDR
         iny
         lda     (tmp0),y
         sta     PPUADDR
@@ -2445,21 +2460,21 @@ LFBB1:  sta     PPUADDR
         lda     (tmp0),y
         and     #$3F
         tax
-        bcc     @LFBCA
+        bcc     @byte_loop
         iny
-@LFBCA:  bcs     @LFBCD
+@byte_loop:  bcs     @write_byte
         iny
-@LFBCD:  lda     (tmp0),y
+@write_byte:  lda     (tmp0),y
         sta     PPUDATA
         dex
-        bne     @LFBCA
+        bne     @byte_loop
         iny
         jsr     AddYToTmp0
 ; tmp0 = pointer to PPU string list
 WritePpuStrings:
         ldy     #$00
         lda     (tmp0),y
-        bne     LFBB1
+        bne     WriteOnePpuString
         jmp     ResetScroll
 
 AddYToTmp0:
@@ -2467,9 +2482,9 @@ AddYToTmp0:
         clc
         adc     tmp0
         sta     tmp0
-        bcc     @LFBEC
+        bcc     @done
         inc     tmp0+1
-@LFBEC:  rts
+@done:  rts
 
 ; Not called from anywhere found so far
 AddYToTmp2:
@@ -2477,9 +2492,9 @@ AddYToTmp2:
         clc
         adc     tmp2
         sta     tmp2
-        bcc     @LFBF7
+        bcc     @done
         inc     tmp2+1
-@LFBF7:  rts
+@done:  rts
 
 BgPalettes:
         .byte   $0F,$36,$10,$12,$0F,$30,$10,$27
@@ -2553,7 +2568,8 @@ RandomBelow:
         jsr     NextRandom
         pha
         jsr     Multiply8x8
-LFE00:  pla
+; tail of RandomBelow: pulls the 16-bit product Multiply8x8 left on the stack, returns its high byte; no JSR/JMP reaches it (see notes)
+PopProductHigh:  pla
         pla
         rts
 
@@ -2561,12 +2577,12 @@ LFE00:  pla
 Divide16:
         lda     sim_tmp+5
         ora     sim_tmp+4
-        bne     @LFE0B
+        bne     @divide
         sec
         rts
 
-@LFE0B:  ldy     #$10
-@LFE0D:  rol     sim_tmp
+@divide:  ldy     #$10
+@bit_loop:  rol     sim_tmp
         rol     sim_tmp+1
         rol     sim_tmp+2
         rol     sim_tmp+3
@@ -2577,7 +2593,7 @@ Divide16:
         lda     sim_tmp+3
         sbc     sim_tmp+5
         sta     sim_tmp+3
-        bcs     @LFE32
+        bcs     @next_bit
         lda     sim_tmp+2
         clc
         adc     sim_tmp+4
@@ -2586,8 +2602,8 @@ Divide16:
         adc     sim_tmp+5
         sta     sim_tmp+3
         clc
-@LFE32:  dey
-        bne     @LFE0D
+@next_bit:  dey
+        bne     @bit_loop
         rol     sim_tmp
         rol     sim_tmp+1
         clc

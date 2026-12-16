@@ -4,35 +4,111 @@
 
 A000 SoundInitEntry ; Far-called by Reset
 A003 SoundFrame ; Called by Nmi every frame: music, then both sets of effects; clears the request bytes
+A014 @dmc_allowed
 A026 SoundInit
 A043 MusicStop
 A050 ApuRestart ; Writes 0, then $0F, to APUSTATUS
 A05B UpdateMusic ; Reacts to a request in $F0, or keeps the current song going
+A066 @continue_song
+A069 @new_request
 A089 StartSong
 A08F FindSongStart ; Turns the request bits into an index into SongStarts
+A09D @group_40
+A0A1 @no_group
+A0A3 @scan_bits
+A0A4 @scan_loop
 A0AE NextPattern
+A0BE @not_repeat
+A0CC @not_bit6
+A0D7 @keep_bits
+A0D8 @store_bits
+A0E1 @load_header
 A131 MusicStep ; One frame of the current pattern, all four channels
+A141 @no_restart
+A157 @not_end
+A165 @slide_note
+A172 @set_length
+A187 @play_sq1
+A19B @sq1_update
+A1A6 @sq1_set_volume
+A1D7 @sq1_slide
+A1DC @sq1_write_lo
+A1DF @sq2_channel
+A1F1 @sq2_active
+A204 @sq2_slide_note
+A211 @sq2_set_length
+A226 @sq2_play
+A23B @sq2_start_timer
+A24C @sq2_update
+A257 @sq2_set_volume
+A288 @have_low_vol
+A292 @full_vol
+A293 @write_sq2_vol
+A2B1 @sq2_slide
+A2B6 @sq2_write_lo
 A2B9 MusicStepTri ; Part of MusicStep after the pulse 2 channel: fade check, then the triangle channel
+A2D0 @tri_channel
+A2F4 @tri_note
+A30E @tri_bit3_set
+A310 @set_linear
+A318 @tri_start_timer
+A31E @drums
+A366 @long_sample
+A375 @start_dmc
+A381 @drum_timer
+A387 @done
 A388 NoteDecay ; Short notes ($13 frames or less) fade faster
+A391 @long_note
+A393 @done
 A394 GetEnvelope ; X = envelope number, Y = step; reads bank $0A's envelope tables
+A39D @short_base_loop
+A3AE @long_note
+A3B3 @long_base_loop
+A3CB @upper_half
+A3CE @done
 A3CF PitchWobble
+A3DD @raise
+A3DE @done
 A3DF PitchSlide
+A3ED @slide_down
+A3F5 @store
 A3F9 ApplyFade ; Lowers the volume while $07FB counts down between songs
+A417 @store_vol
+A41E @done
 A41F UnusedSweepWrite 5 ; ldy #$7F / sty SQ1_SWEEP; nothing reaches it
 A424 PlayNoteSq1
 A426 PlayNote ; A = note, X = channel register offset
+A435 WriteNoteHi ; tail of PlayNote: ORs $08 into A and writes the channel's HI register (X = offset); PlayRest jumps here with A = 0
 A43B PlayNoteSq2
 A43F PlayNoteTri
 A443 PlayRest
 A44F UpdateSfx ; Starts the effect whose bit is set in $F1, or continues the one in $F4
+A485 @start_10
+A488 @step_10
+A48B @start_20
+A48E @step_20
+A491 @start_40
+A494 @step_40
+A497 @start_04
+A49A @step_04
+A49D @start_08
+A4A0 @step_08
+A4A3 @start_02
+A4A6 @step_02
 A4A9 UnusedSfxJumps 6 ; jmp $9840 / jmp $9857: an eighth effect that no request bit reaches
 A4AF Sfx01Start
 A4C7 Sfx01Step
+A4DC @done
 A4DD Sfx02Start
 A4F5 Sfx02Step
+A505 @gap
+A507 @write_regs
+A51B @done
 A51C Sfx02Pitches 24
 A534 Sfx10Start
 A547 Sfx10Step
+A556 @no_invert
+A573 @done
 A574 Sfx04Start
 A587 Sfx04Step
 A5A2 Sfx04TriNotes ; The RTS before Sfx04Notes; read with Y = 1-3, so the triangle notes are that table one byte earlier
@@ -45,8 +121,15 @@ A650 PatternHeaders 246 ; 35 headers of 7 bytes from $A651: length offset, data 
 A746 PatternData 5096
 BB2E SoundFiller3 82
 BB80 DrawBanner ; Draws the 3-row title for message $D8 next to the scroll position
+BB84 @row_loop
 BBAE BannerPosition
+BBBC @row_ok
+BBCA @col_ok
+BBE0 @fits
+BBE8 @calc_addr
 BC03 QueueBannerRow ; Adds one row to the PPU queue, split in two if it wraps
+BC1B @copy_loop
+BC49 @done
 BC4C BannerColumn 36
 BC70 BannerLength 36
 BC94 BannerRowLo 108

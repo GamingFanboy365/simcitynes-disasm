@@ -13,10 +13,11 @@
 .export StateScenarioInfo, TypeTwoChars, TypeOneChar, TextRowAddrLo
 .export TextRowAddrHi, LoadScenarioCity, DecodeMapFromChr, PlaceDecodedTile
 .export UnusedIncTmp0, StateNameEntryInit, StateNameEntry, NameEntryDone
-.export NameEntryBack, ClearNameBox, FrontEndWaitQueues, DrawBlinkingCursor
-.export DrawKeyPress, MoveKeyboardCursor, PressKeyboardKey, KeyboardText
-.export ApplyKeyToName, QueueNameText, QueueNameColours, NameBufferLo
-.export NameTextAddrLo, NameTextAddrHi, StateDifficultyInit, StateDifficulty
+.export NameEntryBack, ClearNameBox, FrontEndWaitQueues
+.export FrontEndWaitQueuesRts, DrawBlinkingCursor, DrawKeyPress
+.export MoveKeyboardCursor, PressKeyboardKey, KeyboardText, ApplyKeyToName
+.export QueueNameText, QueueNameColours, NameBufferLo, NameTextAddrLo
+.export NameTextAddrHi, StateDifficultyInit, StateDifficulty
 .export MoveDifficultyCursor, DrawDifficultyChoice, DifficultyRowAddrLo
 .export DifficultyRowAddrHi, DifficultyRowLen, DifficultyCursorY
 .export StateLoadCity, StateStartGame, StateNewCity, UnpackToPpuQueue
@@ -42,18 +43,20 @@ FrontEndLoop:
         sta     menu_col
         sta     menu_row
         lda     scenario_result
-        bne     @LA02A
+        bne     @state_loop
         ldy     start_type
-        bne     @LA024
+        bne     @set_start_state
         lda     #$80
         sta     music_request
-@LA024:  lda     FrontEndStartState,y
+@set_start_state:
+        lda     FrontEndStartState,y
         sta     front_end_state
-@LA02A:  jsr     WaitForNmi
+@state_loop:
+        jsr     WaitForNmi
         jsr     RunFrontEndState
         lda     $0583
         cmp     #$01
-        beq     @LA02A
+        beq     @state_loop
         rts
 
 ; First $059C state for each start_type: load 3, new city 0, scenario 5, practice 9
@@ -95,17 +98,19 @@ StateScenarioSelectInit:
         sta     MMC5_NT_MAPPING
         sta     $0100
         lda     bonus_unlocked
-        bne     @LA0A5
+        bne     @bonus_screen
         ldx     #$2A
         ldy     #$BC
         jsr     UnpackToVram
         ldy     #$03
-        bne     @LA0B2
-@LA0A5:  ldx     #$C2
+        bne     @set_columns
+@bonus_screen:
+        ldx     #$C2
         ldy     #$B3
         farcall UnpackToVram, $00, $FA
         ldy     #$04
-@LA0B2:  sty     $06D4
+@set_columns:
+        sty     $06D4
         jsr     ResetUpdateQueues
         lda     #$02
         sta     MMC5_EXRAM_MODE
@@ -129,7 +134,7 @@ MarkWonScenarios:
         ldy     #$00
         ldx     #$06
         lda     bonus_unlocked
-        beq     @LA0FA
+        beq     @normal_screen
         ldy     #$06
         ldx     #$08
         lda     scenarios_won
@@ -139,27 +144,32 @@ MarkWonScenarios:
         lsr     a
         lsr     a
         lsr     a
-        bpl     @LA0FD
-@LA0FA:  lda     scenarios_won
-@LA0FD:  stx     tmp2+1
-@LA0FF:  sty     tmp2
+        bpl     @set_end
+@normal_screen:
+        lda     scenarios_won
+@set_end:
+        stx     tmp2+1
+@slot_loop:
+        sty     tmp2
         lsr     a
-        bcc     @LA11A
+        bcc     @next_slot
         pha
         lda     tmp2
         pha
         jsr     QueueScenarioMark
-@LA10B:  jsr     FlushPpuQueue
+@flush_loop:
+        jsr     FlushPpuQueue
         jsr     FlushRamQueue
         jsr     FrontEndQueuesBusy
-        bne     @LA10B
+        bne     @flush_loop
         pla
         sta     tmp2
         pla
-@LA11A:  ldy     tmp2
+@next_slot:
+        ldy     tmp2
         iny
         cpy     tmp2+1
-        bne     @LA0FF
+        bne     @slot_loop
         rts
 
 ; Y = slot: queues the 6x6 tiles of ScenarioMarkTiles at that slot's nametable address and their ExRAM colours (ScenarioMarkExram)
@@ -170,7 +180,8 @@ QueueScenarioMark:
         lda     ScenarioSlotAddrLo,y
         sta     tmp0
         ldy     #$00
-@LA130:  lda     tmp0
+@tile_row_loop:
+        lda     tmp0
         sta     ppu_queue,x
         inx
         lda     tmp0+1
@@ -180,20 +191,22 @@ QueueScenarioMark:
         sta     ppu_queue,x
         sta     tmp2+1
         inx
-@LA144:  lda     ScenarioMarkTiles,y
+@tile_loop:
+        lda     ScenarioMarkTiles,y
         sta     ppu_queue,x
         iny
         inx
         dec     tmp2+1
-        bne     @LA144
+        bne     @tile_loop
         lda     tmp0
         clc
         adc     #$20
         sta     tmp0
-        bcc     @LA15B
+        bcc     @next_tile_row
         inc     tmp0+1
-@LA15B:  cpy     #$24
-        bne     @LA130
+@next_tile_row:
+        cpy     #$24
+        bne     @tile_row_loop
         stx     ppu_queue_write
         ldy     tmp2
         ldx     ram_queue_write
@@ -204,7 +217,8 @@ QueueScenarioMark:
         lda     ScenarioSlotAddrLo,y
         sta     tmp0
         ldy     #$00
-@LA174:  lda     tmp0
+@exram_row_loop:
+        lda     tmp0
         sta     ram_queue,x
         inx
         lda     tmp0+1
@@ -214,20 +228,22 @@ QueueScenarioMark:
         sta     ram_queue,x
         sta     tmp2+1
         inx
-@LA188:  lda     ScenarioMarkExram,y
+@exram_loop:
+        lda     ScenarioMarkExram,y
         sta     ram_queue,x
         iny
         inx
         dec     tmp2+1
-        bne     @LA188
+        bne     @exram_loop
         lda     tmp0
         clc
         adc     #$20
         sta     tmp0
-        bcc     @LA19F
+        bcc     @next_exram_row
         inc     tmp0+1
-@LA19F:  cpy     #$24
-        bne     @LA174
+@next_exram_row:
+        cpy     #$24
+        bne     @exram_row_loop
         stx     ram_queue_write
         rts
 
@@ -255,51 +271,55 @@ ScenarioMarkExram:
 StateScenarioSelect:
         jsr     MoveScenarioCursor
         bit     pad1_pressed
-        bvc     @LA20C
+        bvc     @not_b
         lda     #$02
         sta     menu_state
         dec     $0583
         jmp     FadeOut
 
-@LA20C:  jmp     DrawBlinkingCursor
+@not_b: jmp     DrawBlinkingCursor
 
 ; Moves the scenario cursor ($06D2 column, $06D3 row) with the pad and sets its sprite position; A stores the scenario and goes to the next state
 MoveScenarioCursor:
         lda     pad1_repeat
         and     #$0F
-        beq     @LA219
+        beq     @check_right
         lda     #$40
         sta     sfx2_request
-@LA219:  ldx     menu_col
+@check_right:
+        ldx     menu_col
         lda     pad1_repeat
         lsr     a
-        bcc     @LA229
+        bcc     @check_left
         inx
         cpx     $06D4
-        bne     @LA229
+        bne     @check_left
         ldx     #$00
-@LA229:  lsr     a
-        bcc     @LA233
+@check_left:
+        lsr     a
+        bcc     @check_up_down
         dex
-        bpl     @LA233
+        bpl     @check_up_down
         ldx     $06D4
         dex
-@LA233:  and     #$03
-        beq     @LA23F
+@check_up_down:
+        and     #$03
+        beq     @store_col
         lda     menu_row
         eor     #$01
         sta     menu_row
-@LA23F:  stx     menu_col
+@store_col:
+        stx     menu_col
         ldy     menu_row
         lda     ScenarioCursorY,y
         sta     shared_tmp_b
         lda     ScenarioCursorX,x
         ldy     bonus_unlocked
-        beq     @LA256
+        beq     @set_x
         lda     ScenarioCursorXBonus,x
-@LA256:  sta     shared_tmp_a
+@set_x: sta     shared_tmp_a
         lda     pad1_pressed
-        bpl     @LA273
+        bpl     @done
         lda     menu_row
         asl     a
         asl     a
@@ -310,7 +330,7 @@ MoveScenarioCursor:
         lda     #$01
         sta     sfx_request
         inc     front_end_state
-@LA273:  rts
+@done:  rts
 
 ; Cursor X for the 3 columns of the normal scenario screen
 ScenarioCursorX:
@@ -362,7 +382,7 @@ StateScenarioInfoInit:
 StateScenarioInfo:
         jsr     TypeTwoChars
         bit     pad1_pressed
-        bpl     @LA2EC
+        bpl     @not_a
         lda     #$01
         sta     sfx_request
         jsr     LoadScenarioCity
@@ -371,11 +391,11 @@ StateScenarioInfo:
         sta     music_request
         rts
 
-@LA2EC:  bvc     @LA2F7
+@not_a: bvc     @done
         dec     front_end_state
         dec     front_end_state
         dec     front_end_state
-@LA2F7:  rts
+@done:  rts
 
 ; Calls TypeOneChar twice
 TypeTwoChars:
@@ -384,40 +404,45 @@ TypeTwoChars:
 TypeOneChar:
         ldy     text_word_pos
         cpy     #$FF
-        beq     @LA30D
+        beq     @read_text
         inc     text_word_pos
         lda     TextWords,y
-        bpl     @LA347
+        bpl     @queue_char
         sta     text_word_pos
-@LA30D:  lda     text_ptr+1
+@read_text:
+        lda     text_ptr+1
         cmp     #$FF
-        beq     @LA36F
+        beq     @done
         sta     tmp0+1
         lda     text_ptr
         sta     tmp0
         inc     text_ptr
-        bne     @LA323
+        bne     @read_byte
         inc     text_ptr+1
-@LA323:  ldy     #$00
+@read_byte:
+        ldy     #$00
         lda     (tmp0),y
-        bpl     @LA330
+        bpl     @not_word
         and     #$7F
         sta     text_word_pos
         bpl     TypeOneChar
-@LA330:  cmp     #$0A
-        bne     @LA33D
+@not_word:
+        cmp     #$0A
+        bne     @not_newline
         lda     #$00
         sta     text_col
         inc     text_row
         rts
 
-@LA33D:  cmp     #$5B
-        bne     @LA347
+@not_newline:
+        cmp     #$5B
+        bne     @queue_char
         lda     #$FF
         sta     text_ptr+1
         rts
 
-@LA347:  pha
+@queue_char:
+        pha
         ldx     ppu_queue_write
         ldy     text_row
         lda     TextRowAddrLo,y
@@ -436,7 +461,7 @@ TypeOneChar:
         inx
         stx     ppu_queue_write
         inc     text_col
-@LA36F:  rts
+@done:  rts
 
 ; Nametable address low bytes of the 17 text rows (from $2104, 32 apart)
 TextRowAddrLo:
@@ -486,13 +511,15 @@ LoadScenarioCity:
         ldy     scenario
         ldx     CityNameOffsets,y
         ldy     #$01
-@LA3F1:  lda     CityNames,x
-        bmi     @LA3FD
+@copy_name:
+        lda     CityNames,x
+        bmi     @name_done
         sta     name_strings,y
         inx
         iny
-        bne     @LA3F1
-@LA3FD:  sty     name_strings
+        bne     @copy_name
+@name_done:
+        sty     name_strings
         inc     bankswitch_lock
         lda     chr_bank_copy+3
         sta     MMC5_CHR_BANK3
@@ -505,18 +532,20 @@ DecodeMapFromChr:
         sta     tmp6
         and     #$F0
         cmp     #$80
-        bne     @LA449
+        bne     @single_tile
         lda     tmp6
         cmp     #$8F
-        bne     @LA42D
+        bne     @tile_pair
         ldx     PPUDATA
         lda     PPUDATA
-@LA424:  jsr     PlaceDecodedTile
+@run_loop:
+        jsr     PlaceDecodedTile
         dex
-        bne     @LA424
+        bne     @run_loop
         jmp     DecodeMapFromChr
 
-@LA42D:  lda     tmp6
+@tile_pair:
+        lda     tmp6
         sec
         sbc     #$80
         asl     a
@@ -533,31 +562,35 @@ DecodeMapFromChr:
         jsr     PlaceDecodedTile
         jmp     DecodeMapFromChr
 
-@LA449:  lda     tmp6
+@single_tile:
+        lda     tmp6
         jsr     PlaceDecodedTile
         jmp     DecodeMapFromChr
 
 ; Stores tile A in the next city_map cell (from tmp4) still holding $90; tiles below $80 also fill a 2x2, 3x3 ($60+) or 4x4 ($64) block
 PlaceDecodedTile:
         sta     tmp6+1
-@LA453:  ldy     #$00
+@find_empty:
+        ldy     #$00
         lda     (tmp4),y
         cmp     #$90
-        beq     @LA46F
+        beq     @found_empty
         inc     tmp4
-        bne     @LA461
+        bne     @check_end
         inc     tmp4+1
-@LA461:  lda     tmp4
+@check_end:
+        lda     tmp4
         cmp     #$90
-        bne     @LA453
+        bne     @find_empty
         lda     tmp4+1
         cmp     #$76
-        bne     @LA453
-        beq     @LA4EC
-@LA46F:  lda     tmp6+1
-        bmi     @LA4D6
+        bne     @find_empty
+        beq     @map_full
+@found_empty:
+        lda     tmp6+1
+        bmi     @plain_tile
         cmp     #$64
-        bne     @LA49E
+        bne     @check_3x3
         ldy     #$03
         lda     #$8E
         sta     (tmp4),y
@@ -579,8 +612,9 @@ PlaceDecodedTile:
         iny
         lda     #$8B
         sta     (tmp4),y
-@LA49E:  cmp     #$60
-        bcc     @LA4BE
+@check_3x3:
+        cmp     #$60
+        bcc     @fill_2x2
         ldy     #$02
         lda     #$87
         sta     (tmp4),y
@@ -596,7 +630,8 @@ PlaceDecodedTile:
         iny
         lda     #$85
         sta     (tmp4),y
-@LA4BE:  ldy     #$00
+@fill_2x2:
+        ldy     #$00
         lda     tmp6+1
         sta     (tmp4),y
         iny
@@ -608,29 +643,33 @@ PlaceDecodedTile:
         iny
         lda     #$81
         sta     (tmp4),y
-        bne     @LA4DA
-@LA4D6:  ldy     #$00
+        bne     @advance
+@plain_tile:
+        ldy     #$00
         sta     (tmp4),y
-@LA4DA:  inc     tmp4
-        bne     @LA4E0
+@advance:
+        inc     tmp4
+        bne     @check_map_end
         inc     tmp4+1
-@LA4E0:  lda     tmp4
+@check_map_end:
+        lda     tmp4
         cmp     #$90
-        bne     @LA4EE
+        bne     @done
         lda     tmp4+1
         cmp     #$76
-        bne     @LA4EE
-@LA4EC:  pla
+        bne     @done
+@map_full:
         pla
-@LA4EE:  lda     tmp6+1
+        pla
+@done:  lda     tmp6+1
         rts
 
 ; inc tmp0 / bne / inc tmp0+1 / rts; nothing calls it
 UnusedIncTmp0:
         inc     tmp0
-        bne     @LA4F7
+        bne     @done
         inc     tmp0+1
-@LA4F7:  rts
+@done:  rts
 
 ; State 1: draws the name-entry screen with the on-screen keyboard and the first name, then state 2
 StateNameEntryInit:
@@ -665,10 +704,11 @@ StateNameEntryInit:
         jsr     UnpackToRamQueue
         jsr     QueueNameText
         jsr     QueueNameColours
-@LA549:  jsr     FlushPpuQueue
+@flush_loop:
+        jsr     FlushPpuQueue
         jsr     FlushRamQueue
         jsr     FrontEndQueuesBusy
-        bne     @LA549
+        bne     @flush_loop
         lda     #$01
         sta     MMC5_EXRAM_MODE
         lda     #$2C
@@ -702,14 +742,14 @@ StateNameEntry:
         jsr     QueueNameColours
         jsr     HideUnusedSprites
         bit     pad1_pressed
-        bvc     @LA5A9
+        bvc     @done
         jsr     NameEntryBack
-@LA5A9:  rts
+@done:  rts
 
 ; END key: moves from the first name ($05B4) to the second ($05BF), or from the second to state $0D
 NameEntryDone:
         lda     $06DE
-        bne     @LA5C9
+        bne     @leave_name_entry
         inc     $06DE
         jsr     ResetUpdateQueues
         jsr     ClearNameBox
@@ -721,14 +761,15 @@ NameEntryDone:
         jsr     UnpackToRamQueue
         jmp     FrontEndWaitQueues
 
-@LA5C9:  lda     #$0D
+@leave_name_entry:
+        lda     #$0D
         sta     front_end_state
         rts
 
 ; B: moves from the second name back to the first, or from the first to state 0
 NameEntryBack:
         lda     $06DE
-        beq     @LA5EE
+        beq     @back_to_menu
         dec     $06DE
         jsr     ResetUpdateQueues
         jsr     ClearNameBox
@@ -740,7 +781,8 @@ NameEntryBack:
         jsr     UnpackToRamQueue
         jmp     FrontEndWaitQueues
 
-@LA5EE:  lda     #$00
+@back_to_menu:
+        lda     #$00
         sta     front_end_state
         rts
 
@@ -757,53 +799,58 @@ FrontEndWaitQueues:
         jsr     WaitForNmi
         jsr     FrontEndQueuesBusy
         bne     FrontEndWaitQueues
-LA60A:  rts
+; The rts ending FrontEndWaitQueues; DrawKeyPress branches here when no key press is being shown ($06DF = 0)
+FrontEndWaitQueuesRts:
+        rts
 
 ; Draws metasprite 0 at $06CC/$06CE, blinking on $06D1/$06D0; stays on once any pad 1 button is pressed
 DrawBlinkingCursor:
         lda     pad1_pressed
-        beq     @LA614
+        beq     @no_press
         lda     #$FF
         sta     menu_cursor_shown
-@LA614:  lda     menu_cursor_shown
-        bmi     @LA632
+@no_press:
+        lda     menu_cursor_shown
+        bmi     @draw
         lda     menu_cursor_timer
-        bne     @LA62F
+        bne     @count_down
         ldy     #$08
         lda     menu_cursor_shown
         eor     #$01
         sta     menu_cursor_shown
-        beq     @LA62C
+        beq     @set_timer
         ldy     #$10
-@LA62C:  sty     menu_cursor_timer
-@LA62F:  dec     menu_cursor_timer
-@LA632:  lda     #$00
+@set_timer:
+        sty     menu_cursor_timer
+@count_down:
+        dec     menu_cursor_timer
+@draw:  lda     #$00
         sta     sprite_id
         sta     oam_used
         lda     menu_cursor_shown
-        beq     @LA64A
+        beq     @hidden
         lda     shared_tmp_a
         sta     sprite_x
         lda     shared_tmp_b
         sta     sprite_y
         jmp     DrawMetaspriteFlip
 
-@LA64A:  jmp     HideUnusedSprites
+@hidden:jmp     HideUnusedSprites
 
 ; While $06DF counts down, draws the pressed-key sprite (metasprite $A0) at $06E0/$06E1 and swaps the images of the wide keys
 DrawKeyPress:
         lda     $06DF
-        beq     LA60A
+        beq     FrontEndWaitQueuesRts
         dec     $06DF
         ldy     $06E2
         cpy     #$21
-        bcs     @LA69A
+        bcs     @char_key
         cpy     #$08
-        beq     @LA69A
+        beq     @char_key
         cmp     #$10
-        bne     @LA688
+        bne     @wide_key_later
         cpy     #$20
-        bne     @LA676
+        bne     @not_space
         ldx     #$5D
         ldy     #$AC
         jsr     UnpackToPpuQueue
@@ -811,8 +858,9 @@ DrawKeyPress:
         ldy     #$AC
         jmp     UnpackToRamQueue
 
-@LA676:  cpy     #$0C
-        bne     @LA6DB
+@not_space:
+        cpy     #$0C
+        bne     @done
         ldx     #$45
         ldy     #$AC
         jsr     UnpackToPpuQueue
@@ -820,8 +868,9 @@ DrawKeyPress:
         ldy     #$AC
         jmp     UnpackToRamQueue
 
-@LA688:  cmp     #$01
-        bne     @LA6DB
+@wide_key_later:
+        cmp     #$01
+        bne     @done
         ldx     #$A5
         ldy     #$AC
         jsr     UnpackToPpuQueue
@@ -829,15 +878,17 @@ DrawKeyPress:
         ldy     #$AC
         jmp     UnpackToRamQueue
 
-@LA69A:  cmp     #$10
-        bne     @LA6AC
+@char_key:
+        cmp     #$10
+        bne     @draw_press_sprite
         ldx     #$A5
         ldy     #$AC
         jsr     UnpackToPpuQueue
         ldx     #$D1
         ldy     #$AC
         jsr     UnpackToRamQueue
-@LA6AC:  lda     #$A0
+@draw_press_sprite:
+        lda     #$A0
         sta     sprite_id
         lda     $06E0
         sta     sprite_x
@@ -847,82 +898,95 @@ DrawKeyPress:
         ldx     #$FD
         lda     $06E2
         cmp     #$08
-        beq     @LA6C9
+        beq     @store_tile
         ora     #$80
         tax
-@LA6C9:  stx     oam_buffer+25
+@store_tile:
+        stx     oam_buffer+25
         lda     $06E2
         sec
         sbc     #$30
         cmp     #$0A
-        bcs     @LA6DB
+        bcs     @done
         lda     #$02
         sta     oam_buffer+26
-@LA6DB:  rts
+@done:  rts
 
 ; Moves the keyboard cursor ($06D2 column 0-11, $06D3 row 0-3, skipping the halves of wide keys) and sets its sprite position
 MoveKeyboardCursor:
         lda     pad1_repeat
         and     #$0F
-        beq     @LA6E6
+        beq     @check_right
         lda     #$40
         sta     sfx2_request
-@LA6E6:  ldx     menu_col
+@check_right:
+        ldx     menu_col
         ldy     menu_row
         lda     pad1_repeat
         lsr     a
-        bcc     @LA706
+        bcc     @check_left
         inx
         cpx     #$0A
-        bne     @LA700
+        bne     @wrap_right
         cpy     #$00
-        beq     @LA700
+        beq     @wrap_right
         cpy     #$02
-        bne     @LA6FF
+        bne     @skip_wide_half
         inx
-@LA6FF:  inx
-@LA700:  cpx     #$0C
-        bne     @LA706
+@skip_wide_half:
+        inx
+@wrap_right:
+        cpx     #$0C
+        bne     @check_left
         ldx     #$00
-@LA706:  lsr     a
-        bcc     @LA71C
+@check_left:
+        lsr     a
+        bcc     @check_down
         dex
-        bpl     @LA713
+        bpl     @left_wide_key
         ldx     #$0B
         cpy     #$02
-        bne     @LA713
+        bne     @left_wide_key
         dex
-@LA713:  cpx     #$0A
-        bne     @LA71C
+@left_wide_key:
+        cpx     #$0A
+        bne     @check_down
         cpy     #$00
-        beq     @LA71C
+        beq     @check_down
         dex
-@LA71C:  lsr     a
-        bcc     @LA732
+@check_down:
+        lsr     a
+        bcc     @check_up
         iny
         cpx     #$0A
-        bcc     @LA72C
-        bne     @LA727
+        bcc     @wrap_down
+        bne     @down_skip_empty_row
         inx
-@LA727:  cpy     #$02
-        bne     @LA72C
+@down_skip_empty_row:
+        cpy     #$02
+        bne     @wrap_down
         iny
-@LA72C:  cpy     #$04
-        bne     @LA732
+@wrap_down:
+        cpy     #$04
+        bne     @check_up
         ldy     #$00
-@LA732:  lsr     a
-        bcc     @LA746
+@check_up:
+        lsr     a
+        bcc     @set_position
         dey
-        bpl     @LA73A
+        bpl     @up_wide_column
         ldy     #$03
-@LA73A:  cpx     #$0A
-        bcc     @LA746
-        bne     @LA741
+@up_wide_column:
+        cpx     #$0A
+        bcc     @set_position
+        bne     @up_skip_empty_row
         inx
-@LA741:  cpy     #$02
-        bne     @LA746
+@up_skip_empty_row:
+        cpy     #$02
+        bne     @set_position
         dey
-@LA746:  stx     menu_col
+@set_position:
+        stx     menu_col
         sty     menu_row
         txa
         asl     a
@@ -943,7 +1007,7 @@ MoveKeyboardCursor:
 ; A: reads the key under the cursor from KeyboardText into $06DD; $FF (END) runs NameEntryDone
 PressKeyboardKey:
         lda     pad1_pressed
-        bpl     @LA7BD
+        bpl     @not_pressed
         lda     menu_row
         asl     a
         adc     menu_row
@@ -954,7 +1018,7 @@ PressKeyboardKey:
         lda     KeyboardText,y
         sta     $06DD
         sta     $06E2
-        bpl     @LA7A1
+        bpl     @normal_key
         ldy     #$00
         sty     $06DD
         iny
@@ -971,7 +1035,8 @@ PressKeyboardKey:
         jsr     FrontEndWaitQueues
         jmp     NameEntryDone
 
-@LA7A1:  lda     shared_tmp_a
+@normal_key:
+        lda     shared_tmp_a
         sec
         sbc     #$04
         sta     $06E0
@@ -985,7 +1050,8 @@ PressKeyboardKey:
         sta     sfx_request
         rts
 
-@LA7BD:  lda     #$00
+@not_pressed:
+        lda     #$00
         sta     $06DD
         rts
 
@@ -1000,7 +1066,7 @@ KeyboardText:
 ; Applies key $06DD to the current name: $08 deletes, $0C clears, other keys append up to 10 characters
 ApplyKeyToName:
         lda     $06DD
-        beq     @LA842
+        beq     @done
         ldx     $06DE
         lda     NameBufferLo,x
         sta     tmp0
@@ -1011,35 +1077,37 @@ ApplyKeyToName:
         sta     tmp2
         lda     $06DD
         cmp     #$08
-        bne     @LA821
+        bne     @not_delete
         ldy     tmp2
         dey
-        beq     @LA842
+        beq     @done
         lda     #$7C
         sta     (tmp0),y
         tya
         ldy     #$00
         sta     (tmp0),y
-        beq     @LA842
-@LA821:  cmp     #$0C
-        bne     @LA834
+        beq     @done
+@not_delete:
+        cmp     #$0C
+        bne     @append
         lda     #$7C
         ldy     #$0A
-@LA829:  sta     (tmp0),y
+@clear_loop:
+        sta     (tmp0),y
         dey
-        bne     @LA829
+        bne     @clear_loop
         lda     #$01
         sta     (tmp0),y
-        bne     @LA842
-@LA834:  ldy     tmp2
+        bne     @done
+@append:ldy     tmp2
         cpy     #$0B
-        beq     @LA842
+        beq     @done
         sta     (tmp0),y
         iny
         tya
         ldy     #$00
         sta     (tmp0),y
-@LA842:  rts
+@done:  rts
 
 ; Queues the current name's 10 characters to the nametable
 QueueNameText:
@@ -1060,12 +1128,13 @@ QueueNameText:
         sta     ppu_queue,x
         inx
         ldy     #$01
-@LA86A:  lda     (tmp0),y
+@char_loop:
+        lda     (tmp0),y
         sta     ppu_queue,x
         inx
         iny
         cpy     #$0B
-        bne     @LA86A
+        bne     @char_loop
         stx     ppu_queue_write
         rts
 
@@ -1090,19 +1159,21 @@ QueueNameColours:
         sta     ram_queue,x
         inx
         ldy     #$01
-@LA8A2:  stx     tmp2+1
+@char_loop:
+        stx     tmp2+1
         ldx     #$8B
         lda     (tmp0),y
         cmp     #$7C
-        beq     @LA8AE
+        beq     @store_colour
         ldx     #$0B
-@LA8AE:  txa
+@store_colour:
+        txa
         ldx     tmp2+1
         sta     ram_queue,x
         inx
         iny
         cpy     #$0B
-        bne     @LA8A2
+        bne     @char_loop
         stx     ram_queue_write
         rts
 
@@ -1138,73 +1209,82 @@ StateDifficulty:
         jsr     MoveDifficultyCursor
         jsr     DrawBlinkingCursor
         bit     pad1_pressed
-        bpl     @LA93D
+        bpl     @not_a
         lda     #$01
         sta     sfx_request
         lda     name_strings
         cmp     #$01
-        bne     @LA916
+        bne     @check_name2
         ldy     #$08
         ldx     CityNameOffsets,y
         ldy     #$01
-@LA907:  lda     CityNames,x
-        bmi     @LA913
+@copy_name1:
+        lda     CityNames,x
+        bmi     @name1_done
         sta     name_strings,y
         inx
         iny
-        bne     @LA907
-@LA913:  sty     name_strings
-@LA916:  lda     name_strings+11
+        bne     @copy_name1
+@name1_done:
+        sty     name_strings
+@check_name2:
+        lda     name_strings+11
         cmp     #$01
-        bne     @LA933
+        bne     @start_game
         ldy     #$08
         ldx     CityNameOffsets,y
         ldy     #$01
-@LA924:  lda     CityNames,x
-        bmi     @LA930
+@copy_name2:
+        lda     CityNames,x
+        bmi     @name2_done
         sta     name_strings+11,y
         inx
         iny
-        bne     @LA924
-@LA930:  sty     name_strings+11
-@LA933:  inc     $0583
+        bne     @copy_name2
+@name2_done:
+        sty     name_strings+11
+@start_game:
+        inc     $0583
         lda     #$80
         sta     music_request
         jmp     FadeOut
 
-@LA93D:  bvc     @LA944
+@not_a: bvc     @done
         lda     #$01
         sta     front_end_state
-@LA944:  rts
+@done:  rts
 
 ; Up/Down changes difficulty $05FE (0-2) and redraws
 MoveDifficultyCursor:
         lda     pad1_pressed
         and     #$0C
-        beq     @LA96C
+        beq     @done
         ldy     difficulty
         cmp     #$04
-        bne     @LA95D
+        bne     @move_up
         cpy     #$02
-        beq     @LA96C
+        beq     @done
         lda     #$01
         sta     sfx_request
         iny
-        bne     @LA966
-@LA95D:  cpy     #$00
-        beq     @LA96C
+        bne     @store_difficulty
+@move_up:
+        cpy     #$00
+        beq     @done
         lda     #$01
         sta     sfx_request
         dey
-@LA966:  sty     difficulty
+@store_difficulty:
+        sty     difficulty
         jsr     DrawDifficultyChoice
-@LA96C:  rts
+@done:  rts
 
 ; Queues ExRAM colours that highlight the chosen difficulty row and moves the cursor to it
 DrawDifficultyChoice:
         ldx     ram_queue_write
         ldy     #$02
-@LA971:  lda     DifficultyRowAddrLo,y
+@row_loop:
+        lda     DifficultyRowAddrLo,y
         sta     ram_queue,x
         inx
         lda     DifficultyRowAddrHi,y
@@ -1216,14 +1296,15 @@ DrawDifficultyChoice:
         inx
         lda     #$8B
         cpy     difficulty
-        bne     @LA991
+        bne     @colour_loop
         lda     #$4B
-@LA991:  sta     ram_queue,x
+@colour_loop:
+        sta     ram_queue,x
         inx
         dec     tmp2
-        bne     @LA991
+        bne     @colour_loop
         dey
-        bpl     @LA971
+        bpl     @row_loop
         stx     ram_queue_write
         ldy     difficulty
         lda     DifficultyCursorY,y
@@ -1270,10 +1351,11 @@ StateNewCity:
         sta     menu_flags
         farcall RunMenuScreen, $00, $F9
         lda     menu_state
-        beq     @LA9F4
+        beq     @next_state
         dec     $0583
         jsr     FadeOut
-@LA9F4:  inc     front_end_state
+@next_state:
+        inc     front_end_state
         rts
 
 ; X/Y = data pointer: copies a run-length packed stream (n + n bytes, or $80+n + byte; 0 ends) into ppu_queue
@@ -1282,29 +1364,32 @@ UnpackToPpuQueue:
         stx     tmp0
         ldy     #$00
         ldx     ppu_queue_write
-@LAA00:  lda     (tmp0),y
-        beq     @LAA28
-        bmi     @LAA16
+@block_loop:
+        lda     (tmp0),y
+        beq     @end
+        bmi     @run
         iny
         sta     tmp2
-@LAA09:  lda     (tmp0),y
+@literal_loop:
+        lda     (tmp0),y
         sta     ppu_queue,x
         inx
         iny
         dec     tmp2
-        bne     @LAA09
-        beq     @LAA00
-@LAA16:  iny
+        bne     @literal_loop
+        beq     @block_loop
+@run:   iny
         and     #$7F
         sta     tmp2
         lda     (tmp0),y
-@LAA1D:  sta     ppu_queue,x
+@run_loop:
+        sta     ppu_queue,x
         inx
         dec     tmp2
-        bne     @LAA1D
+        bne     @run_loop
         iny
-        bne     @LAA00
-@LAA28:  sta     ppu_queue,x
+        bne     @block_loop
+@end:   sta     ppu_queue,x
         stx     ppu_queue_write
         rts
 
@@ -1314,29 +1399,32 @@ UnpackToRamQueue:
         stx     tmp0
         ldy     #$00
         ldx     ram_queue_write
-@LAA36:  lda     (tmp0),y
-        beq     @LAA5E
-        bmi     @LAA4C
+@block_loop:
+        lda     (tmp0),y
+        beq     @end
+        bmi     @run
         iny
         sta     tmp2
-@LAA3F:  lda     (tmp0),y
+@literal_loop:
+        lda     (tmp0),y
         sta     ram_queue,x
         inx
         iny
         dec     tmp2
-        bne     @LAA3F
-        beq     @LAA36
-@LAA4C:  iny
+        bne     @literal_loop
+        beq     @block_loop
+@run:   iny
         and     #$7F
         sta     tmp2
         lda     (tmp0),y
-@LAA53:  sta     ram_queue,x
+@run_loop:
+        sta     ram_queue,x
         inx
         dec     tmp2
-        bne     @LAA53
+        bne     @run_loop
         iny
-        bne     @LAA36
-@LAA5E:  sta     ram_queue,x
+        bne     @block_loop
+@end:   sta     ram_queue,x
         stx     ram_queue_write
         rts
 
@@ -1344,10 +1432,10 @@ UnpackToRamQueue:
 FrontEndQueuesBusy:
         lda     ppu_queue_read
         cmp     ppu_queue_write
-        bne     @LAA6E
+        bne     @done
         lda     ram_queue_read
         cmp     ram_queue_write
-@LAA6E:  rts
+@done:  rts
 
 ; State 9: draws the practice text screen and starts page 1 or 2 by $06D5, then state $0A
 StatePracticeInit:
@@ -1376,10 +1464,11 @@ StatePracticeInit:
         ldy     #$96
         ldx     #$B9
         lda     $06D5
-        beq     @LAAB0
+        beq     @set_text
         ldy     #$DB
         ldx     #$BA
-@LAAB0:  sty     text_ptr
+@set_text:
+        sty     text_ptr
         stx     text_ptr+1
         ldy     #$00
         sty     text_row
@@ -1397,22 +1486,23 @@ StatePracticeInit:
 StatePractice:
         jsr     TypeTwoChars
         bit     pad1_pressed
-        bvc     @LAAE4
+        bvc     @not_b
         lda     #$02
         sta     menu_state
         dec     $0583
         jmp     FadeOut
 
-@LAAE4:  bpl     @LAB0D
+@not_b: bpl     @done
         lda     #$01
         sta     sfx_request
         lda     $06D5
-        bne     @LAAF6
+        bne     @start_practice
         inc     $06D5
         dec     front_end_state
         rts
 
-@LAAF6:  lda     #$08
+@start_practice:
+        lda     #$08
         sta     scenario
         jsr     LoadScenarioCity
         lda     #$00
@@ -1421,7 +1511,7 @@ StatePractice:
         lda     #$80
         sta     music_request
         jsr     FadeOut
-@LAB0D:  rts
+@done:  rts
 
 ; State $0B: scenario over; if won sets the scenario's bit in $05EB and saves it, else shows the impeachment heading; starts the won/lost text
 StateResultInit:
@@ -1444,15 +1534,16 @@ StateResultInit:
         jsr     UnpackToVram
         lda     scenario_result
         cmp     #$01
-        beq     @LAB49
+        beq     @check_won
         lda     #$E3
         sta     tmp0
         lda     #$B0
         sta     tmp0+1
         jsr     WritePpuStrings
-@LAB49:  lda     scenario_result
+@check_won:
+        lda     scenario_result
         cmp     #$01
-        bne     @LAB6C
+        bne     @start_text
         jsr     WramWriteEnable
         ldy     scenario
         lda     scenarios_won
@@ -1461,7 +1552,8 @@ StateResultInit:
         sta     $9FA6
         farcall StoreSaveChecksum, $00, $F3
         jsr     WramWriteDisable
-@LAB6C:  ldy     scenario_result
+@start_text:
+        ldy     scenario_result
         dey
         lda     ResultTextLo,y
         sta     text_ptr
@@ -1487,18 +1579,19 @@ StateResult:
         jsr     TypeTwoChars
         lda     pad1_pressed
         and     #$C0
-        beq     @LABC1
+        beq     @done
         lda     #$00
         sta     scenario_result
         ldx     #$05
         lda     bonus_unlocked
-        bne     @LABBE
+        bne     @set_state
         lda     scenarios_won
         cmp     #$3F
-        bne     @LABBE
+        bne     @set_state
         ldx     #$0F
-@LABBE:  stx     front_end_state
-@LABC1:  rts
+@set_state:
+        stx     front_end_state
+@done:  rts
 
 ; State $0F: shows the all-scenarios-cleared text, sets $05EC and saves it, then state $10
 StateBonusInit:
@@ -1551,12 +1644,12 @@ StateBonus:
         jsr     TypeTwoChars
         lda     pad1_pressed
         and     #$C0
-        beq     @LAC44
+        beq     @done
         lda     #$00
         sta     scenario_result
         lda     #$05
         sta     front_end_state
-@LAC44:  rts
+@done:  rts
 
         .byte   $0A,$1A,$22,$02,$C0,$C0,$3A,$22
         .byte   $02,$C4,$DA,$00,$0A,$1A,$5E,$02

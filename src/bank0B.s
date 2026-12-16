@@ -6,46 +6,49 @@
 .include "macros.inc"
 .export SimThreadStart, SimLoop, SpeedSkipMask, SpeedPhaseMask, SpeedPhaseA
 .export SpeedPhaseB, SpeedPhaseC, YieldToMainThread, ScanWholeMap
-.export SimulateTile, CountFlag4Tile, UpdateFireTile, CodeReadAsBitMasks
-.export UpdateFloodTile, UpdateRadiationTile, UpdateRoadTile
-.export DecayTransportTile, UpdateRailTile, UpdateZone, UpdateTile19
-.export UpdateTile1A, UpdateResZone, PlaceTile19Or1A, UpdateComZone
-.export CheckComPair, CheckResPair, ZonePairDX, ZonePairDY, ComPairTile
-.export ResPairTile, UpdateIndZone, UpdateSpecialZone, AddPoliceCover
-.export AddFireCover, IncZoneCount, IncZoneStateCount, AddZonePop
-.export GetPowerBit, TryTrip, RandomDrive, DriveOneStep, PeekNeighbour
-.export PushTripStep, PopTripStep, CheckTripDestination, AddTrafficOnRoute
-.export CursorOffMap, ZoneTouchesTransport, ZoneEdgeDX, ZoneEdgeDY
-.export UpdateLandValue, ScanBlockPollution, UpdateDensityMap
-.export ZoneDensityValue, BlurCoverageMaps, UpdateCrimeMap
-.export BlurScratchToMap19, SumScratchNeighbours, AddScratchToE7
-.export BlurIntoScratch19, SumScratchNeighbours2, AddScratchToE7b
-.export BlurScratchToMap10, SumScratch10Neighbours, AddScratch10ToE7
-.export SpreadMap10ToScratch, SumMap10Neighbours, AddMap10ToE7
-.export ClearScratchMap, TilePollution, BlockDistToCentre
-.export SnapToBuildingCorner, BuildingCornerDX, BuildingCornerDY, GetMapTile
-.export SetMapTile, StepCursor, StepCursorOpposite, CursorUp, CursorRight
-.export CursorDown, CursorLeft, CursorBlocked, SaveCursor, RestoreCursor
-.export ClearScanTotals, DecayGrowthMap, DecayTrafficMap, EndMapUpdate
-.export BeginMapUpdate, AdvanceTileAnimation, TileAnimationNext
-.export LandMinusPollution, UnusedBlockDistance, ReturnZero, GrowResZone
-.export GrowComZone, GrowIndZone, ShrinkResZone, ShrinkComZone
-.export ShrinkIndZone, SetResTile, SetComTile, SetIndTile, AddToGrowthMap
-.export GetLandClass, ReadMap19Selected, ReadMap19_816A, ReadMap19_82D4
-.export ReadMap19_821F, ReadMap19_80B5, ReadMap19_8000, ReadMap19_83ED
-.export ReadMap19, ReadMap38_7962, ReadMap10, ReadMap10_83ED, ReadMap10_8389
-.export ReadMap10_83BB, ReadMapNibble, CountFlag4AroundBlock
+.export SimulateTile, CountFlag4Tile, UpdateFireTile, FireSpreadLoop
+.export CodeReadAsBitMasks, UpdateFloodTile, UpdateRadiationTile
+.export UpdateRoadTile, DecayTransportTile, UpdateRailTile, UpdateZone
+.export UpdateTile19, UpdateTile1A, RevertToEmptyResZone, UpdateTile19Done
+.export UpdateResZone, PlaceTile19Or1A, UpdateComZone, CheckComPair
+.export CheckResPair, ZonePairDX, ZonePairDY, ComPairTile, ResPairTile
+.export UpdateIndZone, UpdateSpecialZone, AddPoliceCover
+.export SpecialZoneNotPolice, AddFireCover, SpecialZoneNotFire, IncZoneCount
+.export IncZoneStateCount, AddZonePop, GetPowerBit, TryTrip, RandomDrive
+.export DriveOneStep, PeekNeighbour, PushTripStep, PopTripStep
+.export CheckTripDestination, AddTrafficOnRoute, CursorOffMap
+.export ZoneTouchesTransport, ZoneEdgeDX, ZoneEdgeDY, UpdateLandValue
+.export ScanBlockPollution, UpdateDensityMap, ZoneDensityValue
+.export BlurCoverageMaps, UpdateCrimeMap, BlurScratchToMap19
+.export SumScratchNeighbours, AddScratchToE7, BlurIntoScratch19
+.export SumScratchNeighbours2, AddScratchToE7b, BlurScratchToMap10
+.export SumScratch10Neighbours, AddScratch10ToE7, SpreadMap10ToScratch
+.export SumMap10Neighbours, AddMap10ToE7, ClearScratchMap, TilePollution
+.export BlockDistToCentre, SnapToBuildingCorner, BuildingCornerDX
+.export BuildingCornerDY, GetMapTile, SetMapTile, StepCursor
+.export StepCursorOpposite, CursorUp, CursorRight, CursorDown, CursorLeft
+.export CursorBlocked, SaveCursor, RestoreCursor, ClearScanTotals
+.export DecayGrowthMap, DecayTrafficMap, EndMapUpdate, BeginMapUpdate
+.export AdvanceTileAnimation, TileAnimationNext, LandMinusPollution
+.export UnusedBlockDistance, ReturnZero, GrowResZone, GrowComZone
+.export GrowIndZone, ShrinkResZone, ShrinkComZone, ShrinkIndZone, SetResTile
+.export SetComTile, SetIndTile, AddToGrowthMap, GetLandClass
+.export ReadMap19Selected, ReadMap19_816A, ReadMap19_82D4, ReadMap19_821F
+.export ReadMap19_80B5, ReadMap19_8000, ReadMap19_83ED, ReadMap19
+.export ReadMap38_7962, ReadMap10, ReadMap10_83ED, ReadMap10_8389
+.export ReadMap10_83BB, ReadMap10XY, ReadMapNibble, CountFlag4AroundBlock
 .export CountFlag4InBlock, WriteMap19Selected, WriteMap19_816A
 .export WriteMap19_82D4, WriteMap19_821F, WriteMap19_80B5, WriteMap19_8000
-.export WriteMap19_83ED, WriteMap38_7962, WriteMap10, WriteMap10_83ED
-.export WriteMap10_8389, WriteMap10_83BB, WriteMapNibble, BlockDistance
-.export BlockToCursor, CheckTrafficAt, CanPowerNeighbour, TileTakesPower
-.export BitMasksMsbFirst, TileFlags, ResZonePop, ComZonePop, IndZonePop
-.export HandleDisasters, DisasterFire, DisasterFlood, Dir4DX, Dir4DY
-.export DisasterEarthquake, DisasterAirCrash, DisasterTornado
-.export DisasterMonster, LaunchMonster, ExplodeTileAt, IrradiateTile
-.export IgniteTile, FloodTile, DamageTile, DisasterMeltdown
-.export SetEventPosition, RunScenarioDisaster, MeasureTraffic
+.export WriteMap19_83ED, WriteMap19, WriteMap38_7962, WriteMap10
+.export WriteMap10_83ED, WriteMap10_8389, WriteMap10_83BB, WriteMap10XY
+.export WriteMapNibble, BlockDistance, BlockToCursor, CheckTrafficAt
+.export CanPowerNeighbour, TileTakesPower, BitMasksMsbFirst, TileFlags
+.export ResZonePop, ComZonePop, IndZonePop, HandleDisasters, DisasterFire
+.export DisasterFlood, Dir4DX, Dir4DY, DisasterEarthquake, DisasterAirCrash
+.export DisasterTornado, DisasterMonster, LaunchMonster, DisasterMonsterDone
+.export ExplodeTileAt, IrradiateTile, IgniteTile, FloodTile, DamageTile
+.export DisasterMeltdown, SetEventPosition, RunScenarioDisaster
+.export MeasureTraffic
 
 .segment "BANK0B"
 
@@ -70,18 +73,18 @@ SimLoop:
         inc     sim_pass
         lda     sim_pass
         lsr     a
-        bcc     @LA047
+        bcc     @skip_demand
         farcall_xy UpdateDemand, $00, $FA
-@LA047:  jsr     AdvanceTileAnimation
+@skip_demand:  jsr     AdvanceTileAnimation
         lda     frame_counter
         sta     rng_state
         lda     tax_rate_total
         clc
         adc     tax_rate
         sta     tax_rate_total
-        bcc     @LA05D
+        bcc     @no_tax_carry
         inc     tax_rate_total+1
-@LA05D:  lda     #$00
+@no_tax_carry:  lda     #$00
         sta     $06C5
         sta     $06C6
         lda     #$07
@@ -96,86 +99,86 @@ SimLoop:
         jsr     AdvanceTileAnimation
         lda     sim_pass
         and     #$03
-        bne     @LA0E1
+        bne     @decay_traffic
         lda     #$03
         sta     sim_updated+1
         inc     sim_month
         lda     sim_month
         cmp     #$0C
-        bne     @LA0DB
+        bne     @month_done
         lda     #$00
         sta     sim_month
         lda     sim_year+1
         cmp     #$27
-        bne     @LA0A9
+        bne     @inc_year
         lda     sim_year
         cmp     #$0F
-        beq     @LA0B1
-@LA0A9:  inc     sim_year
-        bne     @LA0B1
+        beq     @new_year
+@inc_year:  inc     sim_year
+        bne     @new_year
         inc     sim_year+1
-@LA0B1:  farcall_xy ShiftHistory10, $00, $FA
+@new_year:  farcall_xy ShiftHistory10, $00, $FA
         farcall_xy YearlyBudget, $00, $FA
         farcall_xy EvaluateCity, $00, $FA
         jsr     AdvanceTileAnimation
         farcall_xy YearLastDigit, $00, $FA
         lda     sim_tmp
-        bne     @LA0DB
+        bne     @month_done
         farcall_xy ShiftHistory100, $00, $FA
-@LA0DB:  jsr     DecayGrowthMap
+@month_done:  jsr     DecayGrowthMap
         jsr     AdvanceTileAnimation
-@LA0E1:  jsr     DecayTrafficMap
+@decay_traffic:  jsr     DecayTrafficMap
         jsr     AdvanceTileAnimation
         farcall_xy CheckMessages, $00, $FA
-@LA0EE:  ldy     game_speed
+@wait_while_stopped:  ldy     game_speed
         cpy     #$03
-        bne     @LA0FB
+        bne     @running
         jsr     YieldToMainThread
-        jmp     @LA0EE
+        jmp     @wait_while_stopped
 
-@LA0FB:  lda     SpeedSkipMask,y
+@running:  lda     SpeedSkipMask,y
         and     sim_pass
-        bne     @LA117
+        bne     @skip_power
         lda     #$02
         jsr     BeginMapUpdate
         farcall_xy SpreadPower, $00, $FA
         lda     #$02
         jsr     EndMapUpdate
         jsr     AdvanceTileAnimation
-@LA117:  ldy     game_speed
+@skip_power:  ldy     game_speed
         lda     SpeedPhaseMask,y
         and     sim_pass
         cmp     SpeedPhaseA,y
-        bne     @LA135
+        bne     @skip_land_value
         lda     #$A0
         jsr     BeginMapUpdate
         jsr     UpdateLandValue
         lda     #$A0
         jsr     EndMapUpdate
         jsr     AdvanceTileAnimation
-@LA135:  ldy     game_speed
+@skip_land_value:  ldy     game_speed
         lda     SpeedPhaseMask,y
         and     sim_pass
         cmp     SpeedPhaseB,y
-        bne     @LA153
+        bne     @skip_crime
         lda     #$40
         jsr     BeginMapUpdate
         jsr     UpdateCrimeMap
         lda     #$40
         jsr     EndMapUpdate
         jsr     AdvanceTileAnimation
-@LA153:  ldy     game_speed
+@skip_crime:  ldy     game_speed
         lda     SpeedPhaseMask,y
         and     sim_pass
         cmp     SpeedPhaseC,y
-        bne     @LA171
+        bne     @skip_density
         lda     #$04
         jsr     BeginMapUpdate
         jsr     UpdateDensityMap
         lda     #$04
         jsr     EndMapUpdate
         jsr     AdvanceTileAnimation
-@LA171:  jsr     HandleDisasters
+@skip_density:  jsr     HandleDisasters
         jsr     AdvanceTileAnimation
         jmp     SimLoop
 
@@ -196,15 +199,15 @@ YieldToMainThread:
         sta     sim_handshake
         lda     #$01
         sta     main_thread_busy
-@LA198:  lda     sim_handshake
-        bne     @LA198
+@wait:  lda     sim_handshake
+        bne     @wait
         rts
 
 ; Visits all 76x76 map tiles
 ScanWholeMap:
         ldy     #$00
-@LA1A0:  ldx     #$00
-@LA1A2:  txa
+@row_loop:  ldx     #$00
+@col_loop:  txa
         pha
         tya
         pha
@@ -218,16 +221,16 @@ ScanWholeMap:
         tax
         inx
         cpx     #$4C
-        bne     @LA1A2
+        bne     @col_loop
         iny
         cpy     #$4C
-        bne     @LA1A0
+        bne     @row_loop
         ldy     airport_count
-        beq     @LA228
+        beq     @no_airport
         lda     movers_active
         sta     sim_tmp
         lsr     sim_tmp
-        bcs     @LA1F2
+        bcs     @mover0_busy
         ora     #$01
         sta     movers_active
         ldy     tile64_pos
@@ -244,11 +247,11 @@ ScanWholeMap:
         sty     mover_target+1
         lda     #$03
         sta     $0564
-        bne     @LA230
-@LA1F2:  lsr     sim_tmp
-        bcs     @LA230
+        bne     @check_loan_flags
+@mover0_busy:  lsr     sim_tmp
+        bcs     @check_loan_flags
         ldy     airport_count
-        beq     @LA228
+        beq     @no_airport
         ora     #$02
         sta     movers_active
         lda     #$84
@@ -267,25 +270,25 @@ ScanWholeMap:
         sty     mover_target+3
         lda     #$06
         sta     $0565
-        bne     @LA230
-@LA228:  lda     movers_active
+        bne     @check_loan_flags
+@no_airport:  lda     movers_active
         and     #$FC
         sta     movers_active
-@LA230:  lda     loan_flags
-        bpl     @LA23D
+@check_loan_flags:  lda     loan_flags
+        bpl     @flag_not_shown
         and     #$01
-        bne     @LA24F
+        bne     @sum_totals
         lda     #$00
-        beq     @LA24C
-@LA23D:  and     #$01
-        beq     @LA24F
+        beq     @store_loan_flags
+@flag_not_shown:  and     #$01
+        beq     @sum_totals
         lda     #$1F
         sta     banner_number
         lda     #$01
         sta     banner_request
         lda     #$80
-@LA24C:  sta     loan_flags
-@LA24F:  lda     res_zones
+@store_loan_flags:  sta     loan_flags
+@sum_totals:  lda     res_zones
         clc
         adc     com_zones
         sta     sim_tmp
@@ -355,125 +358,126 @@ ScanWholeMap:
 ; Handles the tile in $06A3 (set by SnapToBuildingCorner): counts it and runs its update (fire, flood, radiation, road, rail, zone)
 SimulateTile:  ldy     sim_cursor_tile
         cpy     #$EB
-        bne     @LA2EA
+        bne     @not_tile_eb
         nop
-@LA2EA:  cpy     #$90
-        bcc     @LA2FB
+@not_tile_eb:  cpy     #$90
+        bcc     @check_tile_90
         lda     TileFlags,y
-        bpl     @LA2FB
+        bpl     @check_tile_90
         inc     power_line_count
-        bne     @LA2FB
+        bne     @check_tile_90
         inc     power_line_count+1
-@LA2FB:  cpy     #$90
-        bne     @LA308
+@check_tile_90:  cpy     #$90
+        bne     @not_tile_90
         inc     $069C
-        bne     @LA307
+        bne     @done
         inc     $069D
-@LA307:  rts
+@done:  rts
 
-@LA308:  lda     sim_cursor_tile
+@not_tile_90:  lda     sim_cursor_tile
         cmp     #$E6
-        bne     @LA312
+        bne     @not_fire
         jmp     UpdateFireTile
 
-@LA312:  cmp     #$B5
-        bne     @LA319
+@not_fire:  cmp     #$B5
+        bne     @not_flood
         jmp     UpdateFloodTile
 
-@LA319:  cmp     #$B6
-        bne     @LA320
+@not_flood:  cmp     #$B6
+        bne     @not_radiation
         jmp     UpdateRadiationTile
 
-@LA320:  tay
+@not_radiation:  tay
         lda     TileFlags,y
         and     #$20
-        beq     @LA32B
+        beq     @not_road
         jmp     UpdateRoadTile
 
-@LA32B:  lda     TileFlags,y
+@not_road:  lda     TileFlags,y
         and     #$08
-        beq     @LA33A
+        beq     @not_zone
         lda     cursor_snapped
-        bne     @LA33A
+        bne     @not_zone
         jmp     UpdateZone
 
-@LA33A:  lda     TileFlags,y
+@not_zone:  lda     TileFlags,y
         and     #$10
-        beq     @LA344
+        beq     @not_rail
         jmp     UpdateRailTile
 
-@LA344:  lda     TileFlags,y
+@not_rail:  lda     TileFlags,y
         and     #$04
-        beq     @LA34E
+        beq     @not_flag4
         jmp     CountFlag4Tile
 
-@LA34E:  cpy     #$E7
-        bne     @LA355
+@not_flag4:  cpy     #$E7
+        bne     @exit
         sty     tile_anim_pending
-@LA355:  rts
+@exit:  rts
 
 ; TileFlags bit 2 tiles: counts $B2-$B3 in $0698, $BD-$CD in $069E, $CE-$DF in $069A. Tentative: parks, water and trees
 CountFlag4Tile:  lda     sim_cursor_tile
         cmp     #$B2
-        bcc     @LA387
+        bcc     @done
         cmp     #$B4
-        bcs     @LA36A
+        bcs     @not_b2_b3
         inc     $0698
-        bne     @LA369
+        bne     @counted_b2
         inc     $0699
-@LA369:  rts
+@counted_b2:  rts
 
-@LA36A:  cmp     #$BD
-        bcc     @LA387
+@not_b2_b3:  cmp     #$BD
+        bcc     @done
         cmp     #$CE
-        bcs     @LA37B
+        bcs     @not_bd_cd
         inc     $069E
-        bne     @LA37A
+        bne     @counted_bd
         inc     $069F
-@LA37A:  rts
+@counted_bd:  rts
 
-@LA37B:  cmp     #$E0
-        bcs     @LA387
+@not_bd_cd:  cmp     #$E0
+        bcs     @done
         inc     $069A
-        bne     @LA387
+        bne     @done
         inc     $069B
-@LA387:  rts
+@done:  rts
 
 ; Tile $E6: 1 in 16 burns out to $B4, else may set burnable neighbours (TileFlags bit 6) on fire
 UpdateFireTile:  jsr     NextRandom
         cmp     #$F0
-        bcc     @LA394
+        bcc     @spread
         lda     #$B4
         jmp     SetMapTile
 
-@LA394:  ldx     #$03
-LA396:  jsr     StepCursorOpposite
-        bcs     @LA3B5
+@spread:  ldx     #$03
+; UpdateFireTile's loop over the 4 neighbours (X = 3 down to 0); a normal label only because CodeReadAsBitMasks sits inside the loop
+FireSpreadLoop:  jsr     StepCursorOpposite
+        bcs     @next_dir
         jsr     SnapToBuildingCorner
         ldy     sim_cursor_tile
         lda     TileFlags,y
         and     #$40
-        beq     @LA3B2
+        beq     @step_back
         jsr     NextRandom
         cmp     #$F4
-        bcc     @LA3B2
+        bcc     @step_back
         jsr     IgniteTile
-@LA3B2:  jsr     StepCursor
-@LA3B5:  dex
+@step_back:  jsr     StepCursor
+@next_dir:  dex
 ; Not a table: GetPowerBit reads the 8 code bytes here as bit masks (bank $0A has BitMaskTable at this address)
-CodeReadAsBitMasks:  bpl     LA396
+CodeReadAsBitMasks:  bpl     FireSpreadLoop
         rts
 
 ; Tile $B5: while $06C9 counts down, may spread to floodable neighbours (TileFlags bit 1); after that 1 in 8 turns to $90
 UpdateFloodTile:  lda     flood_timer
-        beq     @LA405
+        beq     @receding
         dec     flood_timer
         ldy     #$03
-@LA3C3:  tya
+@dir_loop:  tya
         pha
         jsr     NextRandom
         and     #$07
-        bne     @LA3FF
+        bne     @next_dir
         lda     map_x
         pha
         clc
@@ -485,39 +489,39 @@ UpdateFloodTile:  lda     flood_timer
         adc     Dir4DY,y
         sta     map_y
         jsr     CursorOffMap
-        bcs     @LA3F7
+        bcs     @restore_cursor
         jsr     SnapToBuildingCorner
         ldy     sim_cursor_tile
         lda     TileFlags,y
         and     #$02
-        beq     @LA3F7
+        beq     @restore_cursor
         jsr     FloodTile
-@LA3F7:  pla
+@restore_cursor:  pla
         sta     map_y
         pla
         sta     map_x
-@LA3FF:  pla
+@next_dir:  pla
         tay
         dey
-        bpl     @LA3C3
+        bpl     @dir_loop
         rts
 
-@LA405:  jsr     NextRandom
+@receding:  jsr     NextRandom
         and     #$07
-        bne     @LA411
+        bne     @done
         lda     #$90
         jsr     SetMapTile
-@LA411:  rts
+@done:  rts
 
 ; Tile $B6: very rarely (1 in 4096) turns back into $90
 UpdateRadiationTile:  jsr     NextRandom
-        bne     @LA423
+        bne     @done
         jsr     NextRandom
         cmp     #$10
-        bcs     @LA423
+        bcs     @done
         lda     #$90
         jsr     SetMapTile
-@LA423:  rts
+@done:  rts
 
 ; TileFlags bit 5 tiles: counts them in $068A, then falls into DecayTransportTile
 UpdateRoadTile:  inc     road_count
@@ -525,42 +529,42 @@ UpdateRoadTile:  inc     road_count
         inc     road_count+1
 ; If $0658 (road funding) is under 30, a tile that carries no power may rarely turn into $B4 (or $BD if TileFlags bit 0)
 DecayTransportTile:  lda     TileFlags,y
-        bmi     @LA456
+        bmi     @done
         lda     road_funding
         cmp     #$1E
-        bcs     @LA456
+        bcs     @done
         jsr     NextRandom
-        bne     @LA456
+        bne     @done
         jsr     NextRandom
         and     #$3F
         cmp     road_funding
-        bcc     @LA456
+        bcc     @done
         ldx     #$BD
         lda     TileFlags,y
         and     #$01
-        bne     @LA452
+        bne     @set_tile
         ldx     #$B4
-@LA452:  txa
+@set_tile:  txa
         jsr     SetMapTile
-@LA456:  rts
+@done:  rts
 
         .byte   $60
 ; TileFlags bit 4 tiles: counts them in $068C, may start the train mover ($013E bit 3) here, then DecayTransportTile
 UpdateRailTile:  inc     rail_count
-        bne     @LA460
+        bne     @check_train
         inc     rail_count+1
-@LA460:  lda     movers_active
+@check_train:  lda     movers_active
         and     #$08
-        bne     @LA4DE
+        bne     @decay
         lda     sim_cursor_tile
         cmp     #$B7
-        beq     @LA4DE
+        beq     @decay
         cmp     #$B8
-        beq     @LA4DE
+        beq     @decay
         cmp     #$BB
-        beq     @LA4DE
+        beq     @decay
         cmp     #$BC
-        beq     @LA4DE
+        beq     @decay
         lda     map_x
         sta     mover_pos+6
         sta     mover_target+6
@@ -569,32 +573,32 @@ UpdateRailTile:  inc     rail_count
         sta     mover_target+7
         lda     map_x
         cmp     #$4B
-        bcs     @LA4DE
+        bcs     @decay
         lda     map_y
         cmp     #$4B
-        bcs     @LA4DE
+        bcs     @decay
         ldx     #$02
         inc     map_x
-@LA49F:  jsr     GetMapTile
+@probe_next:  jsr     GetMapTile
         tay
         lda     TileFlags,y
         and     #$10
-        beq     @LA4BA
+        beq     @not_plain_rail
         cpy     #$B7
-        beq     @LA4BA
+        beq     @not_plain_rail
         cpy     #$B8
-        beq     @LA4BA
+        beq     @not_plain_rail
         cpy     #$BB
-        beq     @LA4BA
+        beq     @not_plain_rail
         cpy     #$BC
-        bne     @LA4C8
-@LA4BA:  cpx     #$04
-        beq     @LA4DE
+        bne     @start_train
+@not_plain_rail:  cpx     #$04
+        beq     @decay
         ldx     #$04
         dec     map_x
         inc     map_y
-        bpl     @LA49F
-@LA4C8:  stx     $0567
+        bpl     @probe_next
+@start_train:  stx     $0567
         stx     $056B
         lda     #$00
         sta     mover_fine+6
@@ -602,67 +606,69 @@ UpdateRailTile:  inc     rail_count
         lda     movers_active
         ora     #$08
         sta     movers_active
-@LA4DE:  jmp     DecayTransportTile
+@decay:  jmp     DecayTransportTile
 
 ; Zone or building anchor tile: reads its power bit, then runs the residential, commercial, industrial or special-building update
 UpdateZone:  jsr     GetPowerBit
         sta     zone_powered
-        beq     @LA4F1
+        beq     @pick_update
         inc     powered_zones
-        bne     @LA4F1
+        bne     @pick_update
         inc     powered_zones+1
-@LA4F1:  lda     sim_cursor_tile
+@pick_update:  lda     sim_cursor_tile
         cmp     #$50
-        bcc     @LA500
+        bcc     @below_50
         ldx     #$04
         jsr     IncZoneStateCount
         jmp     UpdateSpecialZone
 
-@LA500:  cmp     #$20
-        bcs     @LA51F
+@below_50:  cmp     #$20
+        bcs     @not_residential
         cmp     #$19
-        bne     @LA510
+        bne     @not_tile_19
         ldx     #$04
         jsr     IncZoneStateCount
         jmp     UpdateTile19
 
-@LA510:  cmp     #$1A
-        bne     @LA51C
+@not_tile_19:  cmp     #$1A
+        bne     @residential
         ldx     #$04
         jsr     IncZoneStateCount
         jmp     UpdateTile1A
 
-@LA51C:  jmp     UpdateResZone
+@residential:  jmp     UpdateResZone
 
-@LA51F:  cmp     #$40
-        bcs     @LA526
+@not_residential:  cmp     #$40
+        bcs     @industrial
         jmp     UpdateComZone
 
-@LA526:  jmp     UpdateIndZone
+@industrial:  jmp     UpdateIndZone
 
 ; Counts tile $19 in $067F; while $06A8 is negative, 1 in 21 turns it back into an empty zone ($00)
 UpdateTile19:  inc     $067F
-        bne     @LA531
+        bne     @counted
         inc     $0680
-@LA531:  lda     $06A8
-        bpl     LA558
+@counted:  lda     $06A8
+        bpl     UpdateTile19Done
         lda     #$15
         jsr     RandomBelow
-        bne     LA558
-        beq     LA553
+        bne     UpdateTile19Done
+        beq     RevertToEmptyResZone
 ; Same as UpdateTile19 for tile $1A, using $0681 and $06A9
 UpdateTile1A:  inc     $0681
-        bne     @LA547
+        bne     @counted
         inc     $0682
-@LA547:  lda     $06A9
-        bpl     LA558
+@counted:  lda     $06A9
+        bpl     UpdateTile19Done
         lda     #$15
         jsr     RandomBelow
-        bne     LA558
-LA553:  lda     #$00
+        bne     UpdateTile19Done
+; Shared tail of UpdateTile19/UpdateTile1A: sets the tile to $00 (empty residential zone)
+RevertToEmptyResZone:  lda     #$00
         jmp     SetMapTile
 
-LA558:  rts
+; Shared RTS of UpdateTile19 and UpdateTile1A
+UpdateTile19Done:  rts
 
 ; Zone tiles $00-$18: adds its population, checks a trip, then grows or shrinks it from demand ($05F3) and land value
 UpdateResZone:  ldx     #$00
@@ -673,28 +679,28 @@ UpdateResZone:  ldx     #$00
         jsr     AddZonePop
         ldx     #$00
         lda     sim_cursor_tile
-        bne     @LA573
+        bne     @count_state
         inx
         inx
-@LA573:  jsr     IncZoneStateCount
+@count_state:  jsr     IncZoneStateCount
         jsr     CheckResPair
         lda     #$24
         jsr     RandomBelow
         cmp     zone_level
-        bcs     @LA590
+        bcs     @trip_ok
         lda     #$00
         jsr     TryTrip
-        bcs     @LA590
+        bcs     @trip_ok
         jsr     GetLandClass
         jmp     ShrinkResZone
 
-@LA590:  jsr     SnapToBuildingCorner
+@trip_ok:  jsr     SnapToBuildingCorner
         lda     sim_cursor_tile
-        beq     @LA59F
+        beq     @check_growth
         jsr     NextRandom
         and     #$03
-        bne     @LA5FA
-@LA59F:  jsr     NextRandom
+        bne     @done
+@check_growth:  jsr     NextRandom
         sta     sim_tmp+3
         lda     res_demand
         clc
@@ -714,55 +720,55 @@ UpdateResZone:  ldx     #$00
         clc
         adc     #$80
         ldy     zone_powered
-        bne     @LA5C8
+        bne     @powered
         lda     #$48
-@LA5C8:  sta     sim_tmp+2
+@powered:  sta     sim_tmp+2
         cmp     #$7F
-        bcc     @LA5E8
+        bcc     @try_shrink
         sbc     #$67
         cmp     sim_tmp+3
-        bcc     @LA5E8
+        bcc     @try_shrink
         lda     zone_level
-        bne     @LA5E2
+        bne     @grow
         lda     sim_tmp+3
         and     #$03
-        bne     @LA5E2
+        bne     @grow
         jmp     PlaceTile19Or1A
 
-@LA5E2:  jsr     GetLandClass
+@grow:  jsr     GetLandClass
         jmp     GrowResZone
 
-@LA5E8:  lda     sim_tmp+2
+@try_shrink:  lda     sim_tmp+2
         cmp     #$82
-        bcs     @LA5FA
+        bcs     @done
         adc     #$67
         cmp     sim_tmp+3
-        bcs     @LA5FA
+        bcs     @done
         jsr     GetLandClass
         jmp     ShrinkResZone
 
-@LA5FA:  rts
+@done:  rts
 
 ; Turns the zone into tile $19 or $1A when $06A8 or $06A9 is positive, then clears that value
 PlaceTile19Or1A:  jsr     NextRandom
-        bpl     @LA612
+        bpl     @try_1a
         lda     $06A8
-        bmi     @LA623
-        beq     @LA623
+        bmi     @done
+        beq     @done
         lda     #$19
         jsr     SetMapTile
         lda     #$00
         sta     $06A8
         rts
 
-@LA612:  lda     $06A9
-        bmi     @LA623
-        beq     @LA623
+@try_1a:  lda     $06A9
+        bmi     @done
+        beq     @done
         lda     #$1A
         jsr     SetMapTile
         lda     #$00
         sta     $06A9
-@LA623:  rts
+@done:  rts
 
 ; Zone tiles $20-$38: like UpdateResZone, using demand $05F4
 UpdateComZone:  ldx     #$02
@@ -777,24 +783,24 @@ UpdateComZone:  ldx     #$02
         ldx     #$00
         lda     sim_cursor_tile
         cmp     #$20
-        bne     @LA644
+        bne     @count_state
         inx
         inx
-@LA644:  jsr     IncZoneStateCount
+@count_state:  jsr     IncZoneStateCount
         jsr     CheckComPair
         lda     #$06
         jsr     RandomBelow
         cmp     zone_level
-        bcs     @LA661
+        bcs     @trip_ok
         lda     #$01
         jsr     TryTrip
-        bcs     @LA661
+        bcs     @trip_ok
         jsr     GetLandClass
         jmp     ShrinkComZone
 
-@LA661:  jsr     NextRandom
+@trip_ok:  jsr     NextRandom
         and     #$03
-        bne     @LA6A1
+        bne     @done
         jsr     NextRandom
         sta     sim_tmp+3
         lda     #$00
@@ -803,32 +809,32 @@ UpdateComZone:  ldx     #$02
         clc
         adc     #$80
         ldy     zone_powered
-        bne     @LA67D
+        bne     @powered
         lda     #$48
-@LA67D:  sta     sim_tmp+2
+@powered:  sta     sim_tmp+2
         cmp     #$7F
-        bcc     @LA68F
+        bcc     @try_shrink
         sbc     #$67
         cmp     sim_tmp+3
-        bcc     @LA68F
+        bcc     @try_shrink
         jsr     GetLandClass
         jmp     GrowComZone
 
-@LA68F:  lda     sim_tmp+2
+@try_shrink:  lda     sim_tmp+2
         cmp     #$82
-        bcs     @LA6A1
+        bcs     @done
         adc     #$67
         cmp     sim_tmp+3
-        bcs     @LA6A1
+        bcs     @done
         jsr     GetLandClass
         jmp     ShrinkComZone
 
-@LA6A1:  rts
+@done:  rts
 
 ; Tiles $35-$38 (one building on two zones): if the partner zone no longer matches, turns back into $34
 CheckComPair:  lda     sim_cursor_tile
         cmp     #$35
-        bcc     @LA6E6
+        bcc     @not_pair
         ldx     #$01
         jsr     SaveCursor
         lda     sim_cursor_tile
@@ -851,21 +857,21 @@ CheckComPair:  lda     sim_cursor_tile
         tay
         txa
         cmp     ComPairTile,y
-        beq     @LA6E1
+        beq     @partner_ok
         ldx     #$01
         jsr     RestoreCursor
         lda     #$34
         jmp     SetMapTile
 
-@LA6E1:  ldx     #$01
+@partner_ok:  ldx     #$01
         jmp     RestoreCursor
 
-@LA6E6:  rts
+@not_pair:  rts
 
 ; Tiles $15-$18: if the partner zone no longer matches, turns back into $14
 CheckResPair:  lda     sim_cursor_tile
         cmp     #$15
-        bcc     @LA72B
+        bcc     @not_pair
         ldx     #$01
         jsr     SaveCursor
         lda     sim_cursor_tile
@@ -888,16 +894,16 @@ CheckResPair:  lda     sim_cursor_tile
         tay
         txa
         cmp     ResPairTile,y
-        beq     @LA726
+        beq     @partner_ok
         ldx     #$01
         jsr     RestoreCursor
         lda     #$14
         jmp     SetMapTile
 
-@LA726:  ldx     #$01
+@partner_ok:  ldx     #$01
         jmp     RestoreCursor
 
-@LA72B:  rts
+@not_pair:  rts
 
 ; X offset of the partner zone, by tile - $15 or - $35
 ZonePairDX:  .byte   $00,$00,$02,$FE
@@ -919,23 +925,23 @@ UpdateIndZone:  ldx     #$04
         ldx     #$00
         lda     sim_cursor_tile
         cmp     #$40
-        bne     @LA75C
+        bne     @count_state
         inx
         inx
-@LA75C:  jsr     IncZoneStateCount
+@count_state:  jsr     IncZoneStateCount
         lda     #$06
         jsr     RandomBelow
         cmp     zone_level
-        bcs     @LA776
+        bcs     @trip_ok
         lda     #$02
         jsr     TryTrip
-        bcs     @LA776
+        bcs     @trip_ok
         jsr     GetLandClass
         jmp     ShrinkIndZone
 
-@LA776:  jsr     NextRandom
+@trip_ok:  jsr     NextRandom
         and     #$03
-        bne     @LA7B7
+        bne     @done
         jsr     NextRandom
         sta     sim_tmp+3
         jsr     ReturnZero
@@ -944,52 +950,52 @@ UpdateIndZone:  ldx     #$04
         clc
         adc     #$80
         ldy     zone_powered
-        bne     @LA793
+        bne     @powered
         lda     #$48
-@LA793:  sta     sim_tmp+2
+@powered:  sta     sim_tmp+2
         cmp     #$7F
-        bcc     @LA7A5
+        bcc     @try_shrink
         sbc     #$67
         cmp     sim_tmp+3
-        bcc     @LA7A5
+        bcc     @try_shrink
         jsr     GetLandClass
         jmp     GrowIndZone
 
-@LA7A5:  lda     sim_tmp+2
+@try_shrink:  lda     sim_tmp+2
         cmp     #$81
-        bcs     @LA7B7
+        bcs     @done
         adc     #$67
         cmp     sim_tmp+3
-        bcs     @LA7B7
+        bcs     @done
         jsr     GetLandClass
         jmp     ShrinkIndZone
 
-@LA7B7:  rts
+@done:  rts
 
 ; Tiles $50 and up: counts power plants ($60, $61), police ($50), fire ($51), stadium ($63), airport ($64), seaport ($62); Tentative identities
 UpdateSpecialZone:  cmp     #$60
-        bne     @LA7CC
+        bne     @not_coal
         lda     coal_plant_count
-        bmi     @LA7C4
+        bmi     @coal_counted
         inc     coal_plant_count
-@LA7C4:  farcall_xy PushPowerTile, $00, $FA
+@coal_counted:  farcall_xy PushPowerTile, $00, $FA
         rts
 
-@LA7CC:  cmp     #$61
-        bne     @LA7E0
+@not_coal:  cmp     #$61
+        bne     @not_nuclear
         lda     nuclear_plant_count
-        bmi     @LA7D8
+        bmi     @nuclear_counted
         inc     nuclear_plant_count
-@LA7D8:  farcall_xy PushPowerTile, $00, $FA
+@nuclear_counted:  farcall_xy PushPowerTile, $00, $FA
         rts
 
-@LA7E0:  cmp     #$50
-        bne     LA803
+@not_nuclear:  cmp     #$50
+        bne     SpecialZoneNotPolice
         lda     police_count
         cmp     #$63
-        bcs     @LA7EE
+        bcs     @police_counted
         inc     police_count
-@LA7EE:  lda     police_funding
+@police_counted:  lda     police_funding
         sta     sim_tmp+1
         jsr     ZoneTouchesTransport
         bcs     AddPoliceCover
@@ -1000,19 +1006,20 @@ AddPoliceCover:  jsr     ReadMap10_8389
         adc     sim_tmp+1
         jmp     WriteMap10_8389
 
-LA803:  cmp     #$75
-        bne     @LA80E
+; UpdateSpecialZone continued for tiles other than $50: tile $75 adds 15 to the police map, then fire stations ($51)
+SpecialZoneNotPolice:  cmp     #$75
+        bne     @not_tile_75
         lda     #$0F
         sta     sim_tmp+1
         jmp     AddPoliceCover
 
-@LA80E:  cmp     #$51
-        bne     LA831
+@not_tile_75:  cmp     #$51
+        bne     SpecialZoneNotFire
         lda     fire_station_count
         cmp     #$63
-        bcs     @LA81C
+        bcs     @fire_counted
         inc     fire_station_count
-@LA81C:  lda     fire_funding
+@fire_counted:  lda     fire_funding
         sta     sim_tmp+1
         jsr     ZoneTouchesTransport
         bcs     AddFireCover
@@ -1023,91 +1030,92 @@ AddFireCover:  jsr     ReadMap10_83BB
         adc     sim_tmp+1
         jmp     WriteMap10_83BB
 
-LA831:  cmp     #$76
-        bne     @LA83C
+; UpdateSpecialZone continued: tile $76 adds 15 to the fire map, then stadium $63, airport $64, seaport $62, tile $70
+SpecialZoneNotFire:  cmp     #$76
+        bne     @not_tile_76
         lda     #$0F
         sta     sim_tmp+1
         jmp     AddFireCover
 
-@LA83C:  cmp     #$63
-        bne     @LA854
+@not_tile_76:  cmp     #$63
+        bne     @not_stadium
         lda     stadium_count
-        bmi     @LA848
+        bmi     @stadium_counted
         inc     stadium_count
-@LA848:  ldy     #$00
+@stadium_counted:  ldy     #$00
         lda     res_demand
-        bmi     @LA850
+        bmi     @store_demand_sign
         iny
-@LA850:  sty     $0538
+@store_demand_sign:  sty     $0538
         rts
 
-@LA854:  cmp     #$64
-        bne     @LA86D
+@not_stadium:  cmp     #$64
+        bne     @not_airport
         lda     airport_count
-        bmi     @LA860
+        bmi     @airport_counted
         inc     airport_count
-@LA860:  lda     map_x
+@airport_counted:  lda     map_x
         sta     tile64_pos
         lda     map_y
         sta     tile64_pos+1
         rts
 
-@LA86D:  cmp     #$62
-        bne     @LA8AD
+@not_airport:  cmp     #$62
+        bne     @not_seaport
         lda     seaport_count
-        bmi     @LA879
+        bmi     @seaport_counted
         inc     seaport_count
-@LA879:  lda     movers_active
+@seaport_counted:  lda     movers_active
         and     #$04
-        bne     @LA8AC
+        bne     @seaport_done
         ldy     #$60
         sty     sim_tmp+1
         ldy     #$00
         sty     sim_tmp
-@LA888:  lda     (sim_tmp),y
+@scan_loop:  lda     (sim_tmp),y
         cmp     #$FE
-        beq     @LA8A0
+        beq     @found_tile_fe
         inc     sim_tmp
-        bne     @LA894
+        bne     @check_end
         inc     sim_tmp+1
-@LA894:  lda     sim_tmp
+@check_end:  lda     sim_tmp
         cmp     #$90
         lda     sim_tmp+1
         sbc     #$16
-        bne     @LA888
-        beq     @LA8AC
-@LA8A0:  lda     map_x
+        bne     @scan_loop
+        beq     @seaport_done
+@found_tile_fe:  lda     map_x
         sta     mover_pos+4
         lda     map_y
         sta     mover_pos+5
-@LA8AC:  rts
+@seaport_done:  rts
 
-@LA8AD:  cmp     #$70
-        bne     @LA8B9
+@not_seaport:  cmp     #$70
+        bne     @done
         lda     loan_flags
         ora     #$01
         sta     loan_flags
-@LA8B9:  rts
+@done:  rts
 
 ; Increments the 16-bit count at $0677+X (X = 0 residential, 2 commercial, 4 industrial)
 IncZoneCount:  inc     res_zones,x
-        bne     @LA8C2
+        bne     @done
         inc     res_zones+1,x
-@LA8C2:  rts
+@done:  rts
 
 ; Increments the 16-bit count at $0690+X (X = 0 built zone, 2 empty zone, 4 other); ScanWholeMap sums them in $0696
 IncZoneStateCount:  inc     $0690,x
-        bne     @LA8CB
+        bne     @done
         inc     $0691,x
-@LA8CB:  rts
+@done:  rts
 
 ; Adds A to the 16-bit population at $05ED+X (X = 0 residential, 2 commercial, 4 industrial)
 AddZonePop:  clc
         adc     res_pop,x
         sta     res_pop,x
-        bcc     @LA8D8
+        bcc     @done
         inc     res_pop+1,x
-@LA8D8:  rts
+@done:  rts
 
 ; A = cursor's bit in power_bitmap (nonzero = powered). Bug: masks come from CodeReadAsBitMasks, not BitMasksMsbFirst
 GetPowerBit:  lda     map_y
@@ -1151,16 +1159,16 @@ TryTrip:  sta     shared_tmp_a
         lda     #$00
         sta     menu_col
         jsr     ZoneTouchesTransport
-        bcc     @LA933
+        bcc     @no_trip
         jsr     RandomDrive
-        bcs     @LA933
+        bcs     @no_trip
         jsr     AddTrafficOnRoute
         ldx     #$01
         jsr     RestoreCursor
         sec
         rts
 
-@LA933:  ldx     #$01
+@no_trip:  ldx     #$01
         jsr     RestoreCursor
         clc
         rts
@@ -1169,15 +1177,15 @@ TryTrip:  sta     shared_tmp_a
 RandomDrive:  lda     #$05
         sta     $06CD
         ldy     #$00
-@LA941:  sty     menu_cursor_shown
+@step_loop:  sty     menu_cursor_shown
         jsr     DriveOneStep
-        bcs     @LA94F
+        bcs     @stuck
         jsr     CheckTripDestination
-        bcs     @LA965
+        bcs     @next_step
         rts
 
-@LA94F:  lda     menu_col
-        beq     @LA96D
+@stuck:  lda     menu_col
+        beq     @give_up
         dec     menu_col
         lda     menu_cursor_shown
         clc
@@ -1185,11 +1193,11 @@ RandomDrive:  lda     #$05
         sta     menu_cursor_shown
         lda     #$05
         sta     $06CD
-@LA965:  ldy     menu_cursor_shown
+@next_step:  ldy     menu_cursor_shown
         iny
         cpy     #$1C
-        bcc     @LA941
-@LA96D:  sec
+        bcc     @step_loop
+@give_up:  sec
         rts
 
 ; Moves the cursor onto a random road/rail neighbour, never straight back ($06CD); records every other step; carry set if stuck
@@ -1197,19 +1205,19 @@ DriveOneStep:  lda     #$04
         jsr     RandomBelow
         sta     $06CF
         cmp     #$04
-        bcc     @LA97E
-@LA97B:  jmp     @LA97B
+        bcc     @try_dir
+@hang:  jmp     @hang
 
-@LA97E:  sta     shared_tmp_b
+@try_dir:  sta     shared_tmp_b
         cmp     $06CD
-        beq     @LA9B4
+        beq     @dir_blocked
         lda     shared_tmp_b
         jsr     PeekNeighbour
-        bcs     @LA9B4
+        bcs     @dir_blocked
         ldy     sim_cursor_tile
         lda     TileFlags,y
         and     #$30
-        beq     @LA9B4
+        beq     @dir_blocked
         ldx     shared_tmp_b
         jsr     StepCursorOpposite
         lda     shared_tmp_b
@@ -1219,21 +1227,21 @@ DriveOneStep:  lda     #$04
         sta     $06CD
         lda     menu_cursor_shown
         lsr     a
-        bcc     @LA9B2
+        bcc     @skip_record
         jsr     PushTripStep
-@LA9B2:  clc
+@skip_record:  clc
         rts
 
-@LA9B4:  lda     $06CF
+@dir_blocked:  lda     $06CF
         cmp     #$04
-        bcc     @LA9BE
-@LA9BB:  jmp     @LA9BB
+        bcc     @next_dir
+@hang2:  jmp     @hang2
 
-@LA9BE:  inc     shared_tmp_b
+@next_dir:  inc     shared_tmp_b
         lda     shared_tmp_b
         and     #$03
         cmp     $06CF
-        bne     @LA97E
+        bne     @try_dir
         sec
         rts
 
@@ -1244,16 +1252,16 @@ PeekNeighbour:  pha
         pla
         tax
         cpx     #$04
-        bcs     @LA9E8
+        bcs     @off_map
         jsr     StepCursorOpposite
-        bcs     @LA9E8
+        bcs     @off_map
         jsr     SnapToBuildingCorner
         ldx     #$02
         jsr     RestoreCursor
         clc
         rts
 
-@LA9E8:  ldx     #$02
+@off_map:  ldx     #$02
         jsr     RestoreCursor
         sec
         rts
@@ -1281,94 +1289,94 @@ PopTripStep:  ldy     menu_col
 
 ; Carry clear if a neighbour is a destination for trip type $06CC (0: tiles $20-$63, 1: below $50, 2: below $20)
 CheckTripDestination:  ldx     #$00
-@LAA1E:  stx     menu_cursor_timer
+@dir_loop:  stx     menu_cursor_timer
         txa
         jsr     PeekNeighbour
         lda     sim_cursor_tile
         ldx     shared_tmp_a
-        bne     @LAA37
+        bne     @not_type0
         cmp     #$20
-        bcc     @LAA46
+        bcc     @next_dir
         cmp     #$64
-        bcc     @LAA44
-        bcs     @LAA46
-@LAA37:  dex
-        bne     @LAA40
+        bcc     @found
+        bcs     @next_dir
+@not_type0:  dex
+        bne     @type2
         cmp     #$50
-        bcs     @LAA46
-        bcc     @LAA44
-@LAA40:  cmp     #$20
-        bcs     @LAA46
-@LAA44:  clc
+        bcs     @next_dir
+        bcc     @found
+@type2:  cmp     #$20
+        bcs     @next_dir
+@found:  clc
         rts
 
-@LAA46:  ldx     menu_cursor_timer
+@next_dir:  ldx     menu_cursor_timer
         inx
         cpx     #$04
-        bne     @LAA1E
+        bne     @dir_loop
         sec
         rts
 
 ; Adds 2 to the 38x38 map at $7962 for every recorded route step that is not rail
 AddTrafficOnRoute:  ldx     menu_col
-        beq     @LAA7C
-@LAA55:  stx     menu_cursor_timer
+        beq     @done
+@step_loop:  stx     menu_cursor_timer
         jsr     PopTripStep
         jsr     CursorOffMap
-        bcs     @LAA7C
+        bcs     @done
         jsr     SnapToBuildingCorner
         ldy     sim_cursor_tile
         lda     TileFlags,y
         and     #$10
-        bne     @LAA76
+        bne     @next_step
         jsr     ReadMap38_7962
         clc
         adc     #$02
         jsr     WriteMap38_7962
-@LAA76:  ldx     menu_cursor_timer
+@next_step:  ldx     menu_cursor_timer
         dex
-        bne     @LAA55
-@LAA7C:  rts
+        bne     @step_loop
+@done:  rts
 
 ; Carry set if map_x or map_y is 76 or more
 CursorOffMap:  lda     map_x
         cmp     #$4C
-        bcs     @LAA89
+        bcs     @done
         lda     map_y
         cmp     #$4C
-@LAA89:  rts
+@done:  rts
 
 ; Carry set if one of the 8 tiles around the 2x2 zone at the cursor is road or rail (TileFlags $30)
 ZoneTouchesTransport:  ldx     #$02
         jsr     SaveCursor
         ldy     #$07
-@LAA91:  sty     sim_tmp
+@edge_loop:  sty     sim_tmp
         lda     map_x
         clc
         adc     ZoneEdgeDX,y
         sta     map_x
         cmp     #$4C
-        bcs     @LAABA
+        bcs     @next_edge
         lda     map_y
         clc
         adc     ZoneEdgeDY,y
         sta     map_y
         cmp     #$4C
-        bcs     @LAABA
+        bcs     @next_edge
         jsr     GetMapTile
         tay
         lda     TileFlags,y
         and     #$30
-        bne     @LAAC6
-@LAABA:  ldx     #$02
+        bne     @found
+@next_edge:  ldx     #$02
         jsr     RestoreCursor
         ldy     sim_tmp
         dey
-        bpl     @LAA91
+        bpl     @edge_loop
         clc
         rts
 
-@LAAC6:  sec
+@found:  sec
         rts
 
 ; Offsets of the 8 tiles around a 2x2 zone
@@ -1382,11 +1390,11 @@ UpdateLandValue:  jsr     ClearScratchMap
         sta     shared_tmp_b
         sta     $06CF
         sta     block_y
-@LAAEC:  lda     #$00
+@row_loop:  lda     #$00
         sta     block_x
-@LAAF1:  jsr     ScanBlockPollution
+@block_loop:  jsr     ScanBlockPollution
         lda     sim_tmp
-        beq     @LAB70
+        beq     @next_block
         jsr     BlockToCursor
         lda     sim_tmp+1
         jsr     WriteMap19_83ED
@@ -1411,24 +1419,24 @@ UpdateLandValue:  jsr     ClearScratchMap
         lda     sim_tmp+2
         sec
         sbc     sim_tmp
-        bcs     @LAB28
+        bcs     @store_after_pollution
         lda     #$00
-@LAB28:  sta     sim_tmp+2
+@store_after_pollution:  sta     sim_tmp+2
         jsr     BlockToCursor
         jsr     ReadMap19_80B5
         cmp     #$0B
-        bcc     @LAB3E
+        bcc     @add_flag4_bonus
         lda     sim_tmp+2
         sbc     #$14
-        bcs     @LAB3C
+        bcs     @store_reduced
         lda     #$00
-@LAB3C:  sta     sim_tmp+2
-@LAB3E:  lda     sim_tmp+2
+@store_reduced:  sta     sim_tmp+2
+@add_flag4_bonus:  lda     sim_tmp+2
         clc
         adc     menu_row
-        bcc     @LAB48
+        bcc     @scale_down
         lda     #$FF
-@LAB48:  lsr     a
+@scale_down:  lsr     a
         lsr     a
         lsr     a
         lsr     a
@@ -1437,39 +1445,39 @@ UpdateLandValue:  jsr     ClearScratchMap
         lsr     a
         clc
         adc     sim_tmp+2
-        bne     @LAB57
+        bne     @not_zero
         lda     #$01
-@LAB57:  pha
+@not_zero:  pha
         clc
         adc     shared_tmp_a
         sta     shared_tmp_a
-        bcc     @LAB64
+        bcc     @no_sum_carry
         inc     $06CD
-@LAB64:  inc     shared_tmp_b
-        bne     @LAB6C
+@no_sum_carry:  inc     shared_tmp_b
+        bne     @no_count_carry
         inc     $06CF
-@LAB6C:  pla
+@no_count_carry:  pla
         jsr     WriteMap19_8000
-@LAB70:  inc     block_x
+@next_block:  inc     block_x
         lda     block_x
         cmp     #$13
-        beq     @LAB7D
-        jmp     @LAAF1
+        beq     @next_row
+        jmp     @block_loop
 
-@LAB7D:  inc     block_y
+@next_row:  inc     block_y
         lda     block_y
         cmp     #$13
-        beq     @LAB8A
-        jmp     @LAAEC
+        beq     @all_blocks_done
+        jmp     @row_loop
 
-@LAB8A:  lda     shared_tmp_b
+@all_blocks_done:  lda     shared_tmp_b
         ora     $06CF
-        bne     @LAB9A
+        bne     @divide
         lda     #$00
         sta     sim_tmp
         sta     sim_tmp+1
-        beq     @LABB7
-@LAB9A:  lda     #$00
+        beq     @store_average
+@divide:  lda     #$00
         sta     sim_tmp
         sta     sim_tmp+3
         lda     shared_tmp_a
@@ -1481,7 +1489,7 @@ UpdateLandValue:  jsr     ClearScratchMap
         lda     $06CF
         sta     sim_tmp+5
         jsr     Divide16
-@LABB7:  lda     sim_tmp
+@store_average:  lda     sim_tmp
         sta     avg_land_value
         lda     sim_tmp+1
         sta     avg_land_value+1
@@ -1494,33 +1502,33 @@ UpdateLandValue:  jsr     ClearScratchMap
         jsr     BlurScratchToMap19
         jsr     BlurIntoScratch19
         lda     #$00
-@LABDA:  sta     map_y
+@copy_row:  sta     map_y
         lda     #$00
-@LABDF:  sta     map_x
+@copy_col:  sta     map_x
         jsr     ReadMap19_83ED
         pha
         cmp     #$00
-        beq     @LABFE
+        beq     @write_copy
         inc     menu_cursor_timer
-        bne     @LABF2
+        bne     @add_to_sum
         inc     menu_cursor_shown
-@LABF2:  clc
+@add_to_sum:  clc
         adc     menu_col
         sta     menu_col
-        bcc     @LABFE
+        bcc     @write_copy
         inc     menu_row
-@LABFE:  pla
+@write_copy:  pla
         jsr     WriteMap19_816A
         lda     map_x
         clc
         adc     #$04
         cmp     #$4C
-        bcc     @LABDF
+        bcc     @copy_col
         lda     map_y
         clc
         adc     #$04
         cmp     #$4C
-        bcc     @LABDA
+        bcc     @copy_row
         lda     #$00
         sta     sim_tmp
         sta     sim_tmp+3
@@ -1533,11 +1541,11 @@ UpdateLandValue:  jsr     ClearScratchMap
         lda     menu_cursor_shown
         sta     sim_tmp+5
         jsr     Divide16
-        bcc     @LAC3B
+        bcc     @store_avg_pollution
         lda     #$00
         sta     sim_tmp
         sta     sim_tmp+1
-@LAC3B:  lda     sim_tmp
+@store_avg_pollution:  lda     sim_tmp
         sta     avg_pollution
         lda     sim_tmp+1
         sta     avg_pollution+1
@@ -1552,32 +1560,32 @@ ScanBlockPollution:  lda     #$00
         asl     a
         asl     a
         sta     map_y
-@LAC58:  lda     block_x
+@row_loop:  lda     block_x
         asl     a
         asl     a
         sta     map_x
-@LAC60:  jsr     SnapToBuildingCorner
+@tile_loop:  jsr     SnapToBuildingCorner
         ldy     sim_cursor_tile
         lda     TileFlags,y
         and     #$38
-        beq     @LAC71
+        beq     @add_pollution
         lda     #$01
         sta     sim_tmp
-@LAC71:  jsr     TilePollution
+@add_pollution:  jsr     TilePollution
         tya
         clc
         adc     sim_tmp+1
-        bcc     @LAC7C
+        bcc     @store_sum
         lda     #$FF
-@LAC7C:  sta     sim_tmp+1
+@store_sum:  sta     sim_tmp+1
         inc     map_x
         lda     map_x
         and     #$03
-        bne     @LAC60
+        bne     @tile_loop
         inc     map_y
         lda     map_y
         and     #$03
-        bne     @LAC58
+        bne     @row_loop
         rts
 
 ; Builds the 19x19 map $821F from zone sizes, and the zones' mean position in $06BF/$06C0 (38,38 if none)
@@ -1589,15 +1597,15 @@ UpdateDensityMap:  jsr     ClearScratchMap
         sty     $06CF
         sty     menu_cursor_timer
         sty     menu_cursor_shown
-@LACAA:  sty     map_y
+@row_loop:  sty     map_y
         ldy     #$00
-@LACAF:  sty     map_x
+@col_loop:  sty     map_x
         jsr     GetMapTile
         sta     sim_cursor_tile
         tay
         lda     TileFlags,y
         and     #$08
-        beq     @LACF4
+        beq     @next_tile
         jsr     ZoneDensityValue
         sta     sim_tmp+1
         jsr     ReadMap19_83ED
@@ -1608,25 +1616,25 @@ UpdateDensityMap:  jsr     ClearScratchMap
         clc
         adc     map_x
         sta     shared_tmp_a
-        bcc     @LACDD
+        bcc     @no_x_carry
         inc     $06CD
-@LACDD:  lda     shared_tmp_b
+@no_x_carry:  lda     shared_tmp_b
         clc
         adc     map_y
         sta     shared_tmp_b
-        bcc     @LACEC
+        bcc     @no_y_carry
         inc     $06CF
-@LACEC:  inc     menu_cursor_timer
-        bne     @LACF4
+@no_y_carry:  inc     menu_cursor_timer
+        bne     @next_tile
         inc     menu_cursor_shown
-@LACF4:  ldy     map_x
+@next_tile:  ldy     map_x
         iny
         cpy     #$4C
-        bne     @LACAF
+        bne     @col_loop
         ldy     map_y
         iny
         cpy     #$4C
-        bne     @LACAA
+        bne     @row_loop
         ldy     #$02
         sty     map_select
         jsr     BlurScratchToMap19
@@ -1636,7 +1644,7 @@ UpdateDensityMap:  jsr     ClearScratchMap
         jsr     EndMapUpdate
         lda     menu_cursor_timer
         ora     menu_cursor_shown
-        beq     @LAD64
+        beq     @no_zones
         lda     shared_tmp_a
         sta     sim_tmp+1
         lda     $06CD
@@ -1667,7 +1675,7 @@ UpdateDensityMap:  jsr     ClearScratchMap
         sta     city_centre_y
         rts
 
-@LAD64:  lda     #$26
+@no_zones:  lda     #$26
         sta     city_centre_x
         sta     city_centre_y
         rts
@@ -1675,7 +1683,7 @@ UpdateDensityMap:  jsr     ClearScratchMap
 ; A = size value of zone tile $06A3: ResZonePop/8, ComZonePop or IndZonePop; 0 for others
 ZoneDensityValue:  lda     sim_cursor_tile
         cmp     #$20
-        bcs     @LAD7C
+        bcs     @not_res
         tay
         lda     ResZonePop,y
         lsr     a
@@ -1683,23 +1691,23 @@ ZoneDensityValue:  lda     sim_cursor_tile
         lsr     a
         rts
 
-@LAD7C:  cmp     #$40
-        bcs     @LAD88
+@not_res:  cmp     #$40
+        bcs     @not_com
         sec
         sbc     #$20
         tay
         lda     ComZonePop,y
         rts
 
-@LAD88:  cmp     #$50
-        bcs     @LAD94
+@not_com:  cmp     #$50
+        bcs     @not_zone
         sec
         sbc     #$40
         tay
         lda     IndZonePop,y
         rts
 
-@LAD94:  lda     #$00
+@not_zone:  lda     #$00
         rts
 
 ; Spreads and smooths the 10x10 maps $8389 and $83BB
@@ -1718,16 +1726,16 @@ UpdateCrimeMap:  lda     #$00
         sta     $06CD
         sta     menu_cursor_timer
         sta     menu_cursor_shown
-@LADBB:  sta     map_y
+@row_loop:  sta     map_y
         lda     #$00
-@LADC0:  sta     map_x
+@col_loop:  sta     map_x
         jsr     ReadMap19_8000
-        beq     @LADF1
+        beq     @store_value
         sta     sim_tmp+1
         inc     menu_cursor_timer
-        bne     @LADD2
+        bne     @no_count_carry
         inc     menu_cursor_shown
-@LADD2:  lda     #$0F
+@no_count_carry:  lda     #$0F
         sec
         sbc     sim_tmp+1
         sta     sim_tmp+1
@@ -1742,26 +1750,26 @@ UpdateCrimeMap:  lda     #$00
         lda     sim_tmp+1
         sec
         sbc     sim_tmp
-        bcs     @LADF1
+        bcs     @store_value
         lda     #$00
-@LADF1:  pha
+@store_value:  pha
         jsr     WriteMap19_80B5
         pla
         clc
         adc     shared_tmp_a
         sta     shared_tmp_a
-        bcc     @LAE02
+        bcc     @no_sum_carry
         inc     $06CD
-@LAE02:  lda     map_x
+@no_sum_carry:  lda     map_x
         clc
         adc     #$04
         cmp     #$4C
-        bcc     @LADC0
+        bcc     @col_loop
         lda     map_y
         clc
         adc     #$04
         cmp     #$4C
-        bcc     @LADBB
+        bcc     @row_loop
         lda     shared_tmp_a
         sta     sim_tmp+1
         lda     $06CD
@@ -1774,11 +1782,11 @@ UpdateCrimeMap:  lda     #$00
         lda     menu_cursor_shown
         sta     sim_tmp+5
         jsr     Divide16
-        bcc     @LAE3B
+        bcc     @store_average
         lda     #$00
         sta     sim_tmp
         sta     sim_tmp+1
-@LAE3B:  lda     sim_tmp
+@store_average:  lda     sim_tmp
         sta     avg_crime
         lda     sim_tmp+1
         sta     avg_crime+1
@@ -1787,9 +1795,9 @@ UpdateCrimeMap:  lda     #$00
 
 ; Selected 19x19 map ($06C4) = (centre + 4 neighbours of $83ED) / 4, max 15
 BlurScratchToMap19:  lda     #$00
-@LAE4C:  sta     map_y
+@row_loop:  sta     map_y
         lda     #$00
-@LAE51:  sta     map_x
+@col_loop:  sta     map_x
         lda     #$00
         sta     sim_tmp+1
         jsr     SumScratchNeighbours
@@ -1799,25 +1807,25 @@ BlurScratchToMap19:  lda     #$00
         lsr     a
         lsr     a
         cmp     #$0F
-        bcc     @LAE69
+        bcc     @store
         lda     #$0F
-@LAE69:  jsr     WriteMap19Selected
+@store:  jsr     WriteMap19Selected
         lda     map_x
         clc
         adc     #$04
         cmp     #$4C
-        bcc     @LAE51
+        bcc     @col_loop
         lda     map_y
         clc
         adc     #$04
         cmp     #$4C
-        bcc     @LAE4C
+        bcc     @row_loop
         rts
 
 ; Adds the 4 neighbouring 19x19 values of $83ED to $E7
 SumScratchNeighbours:  lda     map_x
         cmp     #$04
-        bcc     @LAE99
+        bcc     @no_left
         sbc     #$04
         sta     map_x
         jsr     AddScratchToE7
@@ -1825,9 +1833,9 @@ SumScratchNeighbours:  lda     map_x
         clc
         adc     #$04
         sta     map_x
-@LAE99:  lda     map_x
+@no_left:  lda     map_x
         cmp     #$48
-        bcs     @LAEB1
+        bcs     @no_right
         adc     #$04
         sta     map_x
         jsr     AddScratchToE7
@@ -1835,9 +1843,9 @@ SumScratchNeighbours:  lda     map_x
         sec
         sbc     #$04
         sta     map_x
-@LAEB1:  lda     map_y
+@no_right:  lda     map_y
         cmp     #$04
-        bcc     @LAEC9
+        bcc     @no_up
         sbc     #$04
         sta     map_y
         jsr     AddScratchToE7
@@ -1845,9 +1853,9 @@ SumScratchNeighbours:  lda     map_x
         clc
         adc     #$04
         sta     map_y
-@LAEC9:  lda     map_y
+@no_up:  lda     map_y
         cmp     #$48
-        bcs     @LAEE1
+        bcs     @no_down
         adc     #$04
         sta     map_y
         jsr     AddScratchToE7
@@ -1855,7 +1863,7 @@ SumScratchNeighbours:  lda     map_x
         sec
         sbc     #$04
         sta     map_y
-@LAEE1:  rts
+@no_down:  rts
 
 ; $E7 += 19x19 value of $83ED at the cursor
 AddScratchToE7:  jsr     ReadMap19_83ED
@@ -1866,9 +1874,9 @@ AddScratchToE7:  jsr     ReadMap19_83ED
 
 ; $83ED = (4 neighbours of $83ED + selected map's centre) / 4, max 15
 BlurIntoScratch19:  lda     #$00
-@LAEED:  sta     map_y
+@row_loop:  sta     map_y
         lda     #$00
-@LAEF2:  sta     map_x
+@col_loop:  sta     map_x
         lda     #$00
         sta     sim_tmp+1
         jsr     SumScratchNeighbours2
@@ -1878,25 +1886,25 @@ BlurIntoScratch19:  lda     #$00
         lsr     a
         lsr     a
         cmp     #$0F
-        bcc     @LAF0A
+        bcc     @store
         lda     #$0F
-@LAF0A:  jsr     WriteMap19_83ED
+@store:  jsr     WriteMap19_83ED
         lda     map_x
         clc
         adc     #$04
         cmp     #$4C
-        bcc     @LAEF2
+        bcc     @col_loop
         lda     map_y
         clc
         adc     #$04
         cmp     #$4C
-        bcc     @LAEED
+        bcc     @row_loop
         rts
 
 ; Copy of SumScratchNeighbours
 SumScratchNeighbours2:  lda     map_x
         cmp     #$04
-        bcc     @LAF3A
+        bcc     @no_left
         sbc     #$04
         sta     map_x
         jsr     AddScratchToE7b
@@ -1904,9 +1912,9 @@ SumScratchNeighbours2:  lda     map_x
         clc
         adc     #$04
         sta     map_x
-@LAF3A:  lda     map_x
+@no_left:  lda     map_x
         cmp     #$48
-        bcs     @LAF52
+        bcs     @no_right
         adc     #$04
         sta     map_x
         jsr     AddScratchToE7b
@@ -1914,9 +1922,9 @@ SumScratchNeighbours2:  lda     map_x
         sec
         sbc     #$04
         sta     map_x
-@LAF52:  lda     map_y
+@no_right:  lda     map_y
         cmp     #$04
-        bcc     @LAF6A
+        bcc     @no_up
         sbc     #$04
         sta     map_y
         jsr     AddScratchToE7b
@@ -1924,9 +1932,9 @@ SumScratchNeighbours2:  lda     map_x
         clc
         adc     #$04
         sta     map_y
-@LAF6A:  lda     map_y
+@no_up:  lda     map_y
         cmp     #$48
-        bcs     @LAF82
+        bcs     @no_down
         adc     #$04
         sta     map_y
         jsr     AddScratchToE7b
@@ -1934,7 +1942,7 @@ SumScratchNeighbours2:  lda     map_x
         sec
         sbc     #$04
         sta     map_y
-@LAF82:  rts
+@no_down:  rts
 
 ; Copy of AddScratchToE7
 AddScratchToE7b:  jsr     ReadMap19_83ED
@@ -1945,9 +1953,9 @@ AddScratchToE7b:  jsr     ReadMap19_83ED
 
 ; Selected 10x10 map ($06C4) = (centre + 4 neighbours of 10x10 $83ED) / 4, max 15
 BlurScratchToMap10:  lda     #$00
-@LAF8E:  sta     map_y
+@row_loop:  sta     map_y
         lda     #$00
-@LAF93:  sta     map_x
+@col_loop:  sta     map_x
         lda     #$00
         sta     sim_tmp+1
         jsr     SumScratch10Neighbours
@@ -1957,25 +1965,25 @@ BlurScratchToMap10:  lda     #$00
         lsr     a
         lsr     a
         cmp     #$0F
-        bcc     @LAFAB
+        bcc     @store
         lda     #$0F
-@LAFAB:  jsr     WriteMap10
+@store:  jsr     WriteMap10
         lda     map_x
         clc
         adc     #$08
         cmp     #$4C
-        bcc     @LAF93
+        bcc     @col_loop
         lda     map_y
         clc
         adc     #$08
         cmp     #$4C
-        bcc     @LAF8E
+        bcc     @row_loop
         rts
 
 ; Adds the 4 neighbouring 10x10 values of $83ED to $E7
 SumScratch10Neighbours:  lda     map_x
         cmp     #$08
-        bcc     @LAFDB
+        bcc     @no_left
         sbc     #$08
         sta     map_x
         jsr     AddScratch10ToE7
@@ -1983,9 +1991,9 @@ SumScratch10Neighbours:  lda     map_x
         clc
         adc     #$08
         sta     map_x
-@LAFDB:  lda     map_x
+@no_left:  lda     map_x
         cmp     #$44
-        bcs     @LAFF3
+        bcs     @no_right
         adc     #$08
         sta     map_x
         jsr     AddScratch10ToE7
@@ -1993,9 +2001,9 @@ SumScratch10Neighbours:  lda     map_x
         sec
         sbc     #$08
         sta     map_x
-@LAFF3:  lda     map_y
+@no_right:  lda     map_y
         cmp     #$08
-        bcc     @LB00B
+        bcc     @no_up
         sbc     #$08
         sta     map_y
         jsr     AddScratch10ToE7
@@ -2003,9 +2011,9 @@ SumScratch10Neighbours:  lda     map_x
         clc
         adc     #$08
         sta     map_y
-@LB00B:  lda     map_y
+@no_up:  lda     map_y
         cmp     #$48
-        bcs     @LB023
+        bcs     @no_down
         adc     #$08
         sta     map_y
         jsr     AddScratch10ToE7
@@ -2013,7 +2021,7 @@ SumScratch10Neighbours:  lda     map_x
         sec
         sbc     #$08
         sta     map_y
-@LB023:  rts
+@no_down:  rts
 
 ; $E7 += 10x10 value of $83ED at the cursor
 AddScratch10ToE7:  jsr     ReadMap10_83ED
@@ -2024,9 +2032,9 @@ AddScratch10ToE7:  jsr     ReadMap10_83ED
 
 ; 10x10 $83ED = (centre + 4 neighbours of the selected 10x10 map) / 2, max 15
 SpreadMap10ToScratch:  lda     #$00
-@LB02F:  sta     map_y
+@row_loop:  sta     map_y
         lda     #$00
-@LB034:  sta     map_x
+@col_loop:  sta     map_x
         lda     #$00
         sta     sim_tmp+1
         jsr     SumMap10Neighbours
@@ -2035,25 +2043,25 @@ SpreadMap10ToScratch:  lda     #$00
         adc     sim_tmp+1
         lsr     a
         cmp     #$0F
-        bcc     @LB04B
+        bcc     @store
         lda     #$0F
-@LB04B:  jsr     WriteMap10_83ED
+@store:  jsr     WriteMap10_83ED
         lda     map_x
         clc
         adc     #$08
         cmp     #$4C
-        bcc     @LB034
+        bcc     @col_loop
         lda     map_y
         clc
         adc     #$08
         cmp     #$4C
-        bcc     @LB02F
+        bcc     @row_loop
         rts
 
 ; Adds the 4 neighbouring values of the selected 10x10 map to $E7
 SumMap10Neighbours:  lda     map_x
         cmp     #$08
-        bcc     @LB07B
+        bcc     @no_left
         sbc     #$08
         sta     map_x
         jsr     AddMap10ToE7
@@ -2061,9 +2069,9 @@ SumMap10Neighbours:  lda     map_x
         clc
         adc     #$08
         sta     map_x
-@LB07B:  lda     map_x
+@no_left:  lda     map_x
         cmp     #$44
-        bcs     @LB093
+        bcs     @no_right
         adc     #$08
         sta     map_x
         jsr     AddMap10ToE7
@@ -2071,9 +2079,9 @@ SumMap10Neighbours:  lda     map_x
         sec
         sbc     #$08
         sta     map_x
-@LB093:  lda     map_y
+@no_right:  lda     map_y
         cmp     #$08
-        bcc     @LB0AB
+        bcc     @no_up
         sbc     #$08
         sta     map_y
         jsr     AddMap10ToE7
@@ -2081,9 +2089,9 @@ SumMap10Neighbours:  lda     map_x
         clc
         adc     #$08
         sta     map_y
-@LB0AB:  lda     map_y
+@no_up:  lda     map_y
         cmp     #$44
-        bcs     @LB0C3
+        bcs     @no_down
         adc     #$08
         sta     map_y
         jsr     AddMap10ToE7
@@ -2091,7 +2099,7 @@ SumMap10Neighbours:  lda     map_x
         sec
         sbc     #$08
         sta     map_y
-@LB0C3:  rts
+@no_down:  rts
 
 ; $E7 += selected 10x10 value at the cursor
 AddMap10ToE7:  jsr     ReadMap10
@@ -2104,37 +2112,37 @@ AddMap10ToE7:  jsr     ReadMap10
 ClearScratchMap:  jsr     WramWriteEnable
         ldy     #$00
         tya
-@LB0D3:  sta     $83ED,y
+@loop:  sta     $83ED,y
         iny
         cpy     #$B5
-        bne     @LB0D3
+        bne     @loop
         jmp     WramWriteDisable
 
 ; Y = weight of tile $06A3: 2 for $41-$4F, 3 for $60, $62, $64, $E6, 15 for $B5, else 0
 TilePollution:  ldy     #$02
         lda     sim_cursor_tile
         cmp     #$50
-        bcs     @LB0F0
+        bcs     @not_ind_building
         cmp     #$40
-        bcc     @LB0F0
-        bne     @LB10A
+        bcc     @not_ind_building
+        bne     @done
         ldy     #$00
         rts
 
-@LB0F0:  ldy     #$03
+@not_ind_building:  ldy     #$03
         cmp     #$E6
-        beq     @LB10A
+        beq     @done
         cmp     #$62
-        beq     @LB10A
+        beq     @done
         cmp     #$64
-        beq     @LB10A
+        beq     @done
         cmp     #$60
-        beq     @LB10A
+        beq     @done
         ldy     #$0F
         cmp     #$B5
-        beq     @LB10A
+        beq     @done
         ldy     #$00
-@LB10A:  rts
+@done:  rts
 
 ; A = |$06BF/4 - $06C1| + |$06C0/4 - $06C2|, at most 14
 BlockDistToCentre:  lda     city_centre_x
@@ -2142,26 +2150,26 @@ BlockDistToCentre:  lda     city_centre_x
         lsr     a
         sec
         sbc     block_x
-        bcs     @LB11B
+        bcs     @have_dx
         eor     #$FF
         clc
         adc     #$01
-@LB11B:  sta     sim_tmp
+@have_dx:  sta     sim_tmp
         lda     city_centre_y
         lsr     a
         lsr     a
         sec
         sbc     block_y
-        bcs     @LB12D
+        bcs     @have_dy
         eor     #$FF
         clc
         adc     #$01
-@LB12D:  clc
+@have_dy:  clc
         adc     sim_tmp
         cmp     #$0E
-        bcc     @LB136
+        bcc     @done
         lda     #$0E
-@LB136:  rts
+@done:  rts
 
 ; If the tile is part of a building, moves the cursor to the building's corner
 SnapToBuildingCorner:
@@ -2171,28 +2179,28 @@ SnapToBuildingCorner:
         sty     cursor_snapped
         and     #$F0
         cmp     #$80
-        bne     @LB177
+        bne     @done
         ldx     #$00
         jsr     SaveCursor
         lda     sim_cursor_tile
         and     #$0F
         tay
         ldx     BuildingCornerDX,y
-        beq     @LB15E
-@LB158:  dec     map_x
+        beq     @dx_done
+@left_loop:  dec     map_x
         dex
-        bne     @LB158
-@LB15E:  ldx     BuildingCornerDY,y
-        beq     @LB169
-@LB163:  dec     map_y
+        bne     @left_loop
+@dx_done:  ldx     BuildingCornerDY,y
+        beq     @dy_done
+@up_loop:  dec     map_y
         dex
-        bne     @LB163
-@LB169:  jsr     GetMapTile
+        bne     @up_loop
+@dy_done:  jsr     GetMapTile
         sta     sim_cursor_tile
         inc     cursor_snapped
         ldx     #$00
         jsr     RestoreCursor
-@LB177:  rts
+@done:  rts
 
 BuildingCornerDX:
         .byte   $00,$01,$01,$00,$01,$02,$02,$02
@@ -2319,10 +2327,10 @@ RestoreCursor:
 ClearScanTotals:
         ldx     #$00
         txa
-@LB242:  sta     $0675,x
+@clear_counts:  sta     $0675,x
         inx
         cpx     #$2C
-        bne     @LB242
+        bne     @clear_counts
         sta     res_pop
         sta     res_pop+1
         sta     com_pop
@@ -2335,69 +2343,69 @@ ClearScanTotals:
         jsr     WramWriteEnable
         ldy     #$00
         tya
-@LB26A:  sta     $83BB,y
+@clear_maps:  sta     $83BB,y
         sta     $8389,y
         iny
         cpy     #$32
-        bne     @LB26A
+        bne     @clear_maps
         jmp     WramWriteDisable
 
 ; Moves every value of the 19x19 map $82D4 one step towards 8. Tentative: rate of growth
 DecayGrowthMap:  lda     #$00
-@LB27A:  sta     map_y
+@row_loop:  sta     map_y
         lda     #$00
-@LB27F:  sta     map_x
+@col_loop:  sta     map_x
         jsr     ReadMap19_82D4
         cmp     #$08
-        beq     @LB296
-        bcs     @LB290
+        beq     @next
+        bcs     @above_8
         clc
         adc     #$01
-        bne     @LB293
-@LB290:  sec
+        bne     @store
+@above_8:  sec
         sbc     #$01
-@LB293:  jsr     WriteMap19_82D4
-@LB296:  lda     map_x
+@store:  jsr     WriteMap19_82D4
+@next:  lda     map_x
         clc
         adc     #$04
         cmp     #$4C
-        bcc     @LB27F
+        bcc     @col_loop
         lda     map_y
         clc
         adc     #$04
         cmp     #$4C
-        bcc     @LB27A
+        bcc     @row_loop
         rts
 
 ; 38x38 map $7962: values under 3 become 0, under 10 lose 3, others lose 4
 DecayTrafficMap:  lda     #$00
-@LB2AD:  sta     map_y
+@row_loop:  sta     map_y
         lda     #$00
-@LB2B2:  sta     map_x
+@col_loop:  sta     map_x
         jsr     ReadMap38_7962
         cmp     #$03
-        bcs     @LB2C0
+        bcs     @at_least_3
         lda     #$00
-        beq     @LB2CD
-@LB2C0:  cmp     #$0A
-        bcs     @LB2CA
+        beq     @store
+@at_least_3:  cmp     #$0A
+        bcs     @at_least_10
         sec
         sbc     #$03
-        jmp     @LB2CD
+        jmp     @store
 
-@LB2CA:  sec
+@at_least_10:  sec
         sbc     #$04
-@LB2CD:  jsr     WriteMap38_7962
+@store:  jsr     WriteMap38_7962
         lda     map_x
         clc
         adc     #$02
         cmp     #$4C
-        bcc     @LB2B2
+        bcc     @col_loop
         lda     map_y
         clc
         adc     #$02
         cmp     #$4C
-        bcc     @LB2AD
+        bcc     @row_loop
         rts
 
 ; Clears the bits in A from $0103 and sets them in $0108
@@ -2418,35 +2426,35 @@ BeginMapUpdate:  ora     sim_busy
 ; Steps tiles $E7-$EA towards $B4 until none are left
 AdvanceTileAnimation:
         lda     tile_anim_pending
-        beq     @LB33A
+        beq     @none_left
         jsr     WramWriteEnable
         ldy     #$60
         sty     sim_tmp+1
         ldy     #$00
         sty     sim_tmp
         sty     tile_anim_pending
-@LB310:  lda     (sim_tmp),y
+@tile_loop:  lda     (sim_tmp),y
         sec
         sbc     #$E7
-        bcc     @LB324
+        bcc     @next_tile
         cmp     #$04
-        bcs     @LB324
+        bcs     @next_tile
         tax
         lda     TileAnimationNext,x
         sta     (sim_tmp),y
         sta     tile_anim_pending
-@LB324:  inc     sim_tmp
-        bne     @LB32A
+@next_tile:  inc     sim_tmp
+        bne     @check_end
         inc     sim_tmp+1
-@LB32A:  lda     sim_tmp
+@check_end:  lda     sim_tmp
         cmp     #$90
         lda     sim_tmp+1
         sbc     #$76
-        bne     @LB310
+        bne     @tile_loop
         jsr     YieldToMainThread
         jmp     AdvanceTileAnimation
 
-@LB33A:  jmp     WramWriteDisable
+@none_left:  jmp     WramWriteDisable
 
 TileAnimationNext:
         .byte   $E8,$E9,$EA,$B4
@@ -2456,9 +2464,9 @@ LandMinusPollution:  jsr     ReadMap19_816A
         jsr     ReadMap19_8000
         sec
         sbc     sim_tmp+1
-        bcs     @LB350
+        bcs     @no_underflow
         lda     #$00
-@LB350:  pha
+@no_underflow:  pha
         lda     #$07
         pha
         jsr     Multiply8x8
@@ -2481,37 +2489,37 @@ ReturnZero:  lda     #$00
 ; Upgrades the residential tile (or joins two $14 zones into $15/$16 or $17/$18) and adds 1 to the growth map
 GrowResZone:  jsr     ReadMap19_816A
         cmp     #$08
-        bcs     @LB3BE
+        bcs     @done
         jsr     GetMapTile
         cmp     #$05
-        bcs     @LB393
+        bcs     @tile_5_up
         lda     zone_level
         cmp     #$09
-        bcs     @LB382
+        bcs     @houses_full
         ldy     sim_cursor_tile
         iny
         tya
         jmp     SetMapTile
 
-@LB382:  jsr     ReadMap19_821F
+@houses_full:  jsr     ReadMap19_821F
         cmp     #$04
-        bcc     @LB3BE
+        bcc     @done
         lda     #$00
         jsr     SetResTile
         lda     #$01
         jmp     AddToGrowthMap
 
-@LB393:  cmp     #$15
-        bcs     @LB40D
+@tile_5_up:  cmp     #$15
+        bcs     @cannot_grow
         cmp     #$14
-        bne     @LB3F5
+        bne     @upgrade_level
         lda     map_y
         clc
         adc     #$02
         sta     map_y
         jsr     GetMapTile
         cmp     #$14
-        bne     @LB3BF
+        bne     @try_join_right
         lda     #$16
         jsr     SetMapTile
         lda     map_y
@@ -2520,9 +2528,9 @@ GrowResZone:  jsr     ReadMap19_816A
         sta     map_y
         lda     #$15
         jsr     SetMapTile
-@LB3BE:  rts
+@done:  rts
 
-@LB3BF:  lda     map_y
+@try_join_right:  lda     map_y
         sec
         sbc     #$02
         sta     map_y
@@ -2532,7 +2540,7 @@ GrowResZone:  jsr     ReadMap19_816A
         sta     map_x
         jsr     GetMapTile
         cmp     #$14
-        bne     @LB3EB
+        bne     @no_join
         lda     #$18
         jsr     SetMapTile
         lda     map_x
@@ -2542,15 +2550,15 @@ GrowResZone:  jsr     ReadMap19_816A
         lda     #$17
         jmp     SetMapTile
 
-@LB3EB:  lda     map_x
+@no_join:  lda     map_x
         sec
         sbc     #$02
         sta     map_x
         rts
 
-@LB3F5:  lda     zone_level
+@upgrade_level:  lda     zone_level
         cmp     #$28
-        bcs     @LB40D
+        bcs     @cannot_grow
         lda     zone_level
         lsr     a
         lsr     a
@@ -2561,21 +2569,21 @@ GrowResZone:  jsr     ReadMap19_816A
         lda     #$01
         jmp     AddToGrowthMap
 
-@LB40D:  rts
+@cannot_grow:  rts
 
 ; Same for commercial tiles ($34 pairs become $35/$36 or $37/$38)
 GrowComZone:  jsr     GetMapTile
         cmp     #$35
-        bcs     @LB48C
+        bcs     @done
         cmp     #$34
-        bne     @LB474
+        bne     @upgrade_level
         lda     map_y
         clc
         adc     #$02
         sta     map_y
         jsr     GetMapTile
         cmp     #$34
-        bne     @LB43D
+        bne     @try_join_right
         lda     #$36
         jsr     SetMapTile
         lda     map_y
@@ -2586,7 +2594,7 @@ GrowComZone:  jsr     GetMapTile
         jsr     SetMapTile
         rts
 
-@LB43D:  lda     map_y
+@try_join_right:  lda     map_y
         sec
         sbc     #$02
         sta     map_y
@@ -2596,7 +2604,7 @@ GrowComZone:  jsr     GetMapTile
         sta     map_x
         jsr     GetMapTile
         cmp     #$34
-        bne     @LB46A
+        bne     @no_join
         lda     #$38
         jsr     SetMapTile
         lda     map_x
@@ -2607,23 +2615,23 @@ GrowComZone:  jsr     GetMapTile
         jsr     SetMapTile
         rts
 
-@LB46A:  lda     map_x
+@no_join:  lda     map_x
         sec
         sbc     #$02
         sta     map_x
         rts
 
-@LB474:  jsr     ReadMap19_8000
+@upgrade_level:  jsr     ReadMap19_8000
         lsr     a
         cmp     zone_level
-        bcc     @LB48C
+        bcc     @done
         lda     zone_level
         cmp     #$05
-        bcs     @LB48C
+        bcs     @done
         jsr     SetComTile
         lda     #$01
         jsr     AddToGrowthMap
-@LB48C:  rts
+@done:  rts
 
 ; Picks a random class 0-1 and upgrades the industrial tile, adding 1 to the growth map
 GrowIndZone:  lda     #$02
@@ -2631,16 +2639,16 @@ GrowIndZone:  lda     #$02
         sta     land_class
         lda     zone_level
         cmp     #$04
-        bcs     @LB4A4
+        bcs     @done
         jsr     SetIndTile
         lda     #$01
         jsr     AddToGrowthMap
-@LB4A4:  rts
+@done:  rts
 
 ; Splits a joined pair back into $14, or lowers the residential tile and subtracts 1 from the growth map
 ShrinkResZone:  jsr     GetMapTile
         cmp     #$15
-        bne     @LB4C9
+        bne     @not_15
         lda     #$14
         jsr     SetMapTile
         lda     map_y
@@ -2655,8 +2663,8 @@ ShrinkResZone:  jsr     GetMapTile
         sta     map_y
         rts
 
-@LB4C9:  cmp     #$16
-        bne     @LB4EA
+@not_15:  cmp     #$16
+        bne     @not_16
         lda     #$14
         jsr     SetMapTile
         lda     map_y
@@ -2671,8 +2679,8 @@ ShrinkResZone:  jsr     GetMapTile
         sta     map_y
         rts
 
-@LB4EA:  cmp     #$17
-        bne     @LB50B
+@not_16:  cmp     #$17
+        bne     @not_17
         lda     #$14
         jsr     SetMapTile
         lda     map_x
@@ -2687,8 +2695,8 @@ ShrinkResZone:  jsr     GetMapTile
         sta     map_x
         rts
 
-@LB50B:  cmp     #$18
-        bne     @LB52C
+@not_17:  cmp     #$18
+        bne     @not_pair
         lda     #$14
         jsr     SetMapTile
         lda     map_x
@@ -2703,12 +2711,12 @@ ShrinkResZone:  jsr     GetMapTile
         sta     map_x
         rts
 
-@LB52C:  ldx     land_class
-        beq     @LB550
+@not_pair:  ldx     land_class
+        beq     @done
         lda     zone_level
-        beq     @LB550
+        beq     @done
         cmp     #$18
-        bcc     @LB548
+        bcc     @to_houses
         sec
         sbc     #$18
         lsr     a
@@ -2718,18 +2726,18 @@ ShrinkResZone:  jsr     GetMapTile
         lda     #$FF
         jmp     AddToGrowthMap
 
-@LB548:  lsr     a
+@to_houses:  lsr     a
         lsr     a
         sec
         sbc     #$01
         jmp     SetMapTile
 
-@LB550:  rts
+@done:  rts
 
 ; Same for commercial tiles; level 1 becomes the empty zone $20
 ShrinkComZone:  jsr     GetMapTile
         cmp     #$35
-        bne     @LB575
+        bne     @not_35
         lda     #$34
         jsr     SetMapTile
         lda     map_y
@@ -2744,8 +2752,8 @@ ShrinkComZone:  jsr     GetMapTile
         sta     map_y
         rts
 
-@LB575:  cmp     #$36
-        bne     @LB596
+@not_35:  cmp     #$36
+        bne     @not_36
         lda     #$34
         jsr     SetMapTile
         lda     map_y
@@ -2760,8 +2768,8 @@ ShrinkComZone:  jsr     GetMapTile
         sta     map_y
         rts
 
-@LB596:  cmp     #$37
-        bne     @LB5B7
+@not_36:  cmp     #$37
+        bne     @not_37
         lda     #$34
         jsr     SetMapTile
         lda     map_x
@@ -2776,8 +2784,8 @@ ShrinkComZone:  jsr     GetMapTile
         sta     map_x
         rts
 
-@LB5B7:  cmp     #$38
-        bne     @LB5D8
+@not_37:  cmp     #$38
+        bne     @not_pair
         lda     #$34
         jsr     SetMapTile
         lda     map_x
@@ -2792,20 +2800,20 @@ ShrinkComZone:  jsr     GetMapTile
         sta     map_x
         rts
 
-@LB5D8:  lda     zone_level
+@not_pair:  lda     zone_level
         sec
         sbc     #$02
-        bcc     @LB5E8
+        bcc     @lowest_level
         jsr     SetComTile
         lda     #$FF
         jmp     AddToGrowthMap
 
-@LB5E8:  lda     zone_level
+@lowest_level:  lda     zone_level
         cmp     #$01
-        bne     @LB5F4
+        bne     @done
         lda     #$20
         jsr     SetMapTile
-@LB5F4:  rts
+@done:  rts
 
 ; Same for industrial tiles; level 1 becomes the empty zone $40
 ShrinkIndZone:  lda     #$02
@@ -2814,17 +2822,17 @@ ShrinkIndZone:  lda     #$02
         lda     zone_level
         sec
         sbc     #$02
-        bcc     @LB60D
+        bcc     @lowest_level
         jsr     SetIndTile
         lda     #$FF
         jmp     AddToGrowthMap
 
-@LB60D:  lda     zone_level
+@lowest_level:  lda     zone_level
         cmp     #$01
-        bne     @LB619
+        bne     @done
         lda     #$40
         jsr     SetMapTile
-@LB619:  rts
+@done:  rts
 
 ; Sets tile 5 + A + 4 x $06C3
 SetResTile:  sta     sim_tmp
@@ -2869,15 +2877,15 @@ GetLandClass:  jsr     ReadMap19_816A
         sbc     sim_tmp+1
         ldx     #$00
         cmp     #$02
-        bcc     @LB66E
+        bcc     @store
         inx
         cmp     #$05
-        bcc     @LB66E
+        bcc     @store
         inx
         cmp     #$09
-        bcc     @LB66E
+        bcc     @store
         inx
-@LB66E:  stx     land_class
+@store:  stx     land_class
         rts
 
 ; Reads the 19x19 map picked by $06C4 (0 $816A, 1 $82D4, 2 $821F, 3 $80B5, 4 $8000, 5 $83ED)
@@ -2961,13 +2969,14 @@ ReadMap10:
         beq     ReadMap10_83BB
 ReadMap10_83ED:  ldx     #$ED
         ldy     #$83
-        bne     LB6FF
+        bne     ReadMap10XY
 ReadMap10_8389:  ldx     #$89
         ldy     #$83
-        bne     LB6FF
+        bne     ReadMap10XY
 ReadMap10_83BB:  ldx     #$BB
         ldy     #$83
-LB6FF:  tya
+; X/Y = base of a 10x10 nibble map; reads the value for the cursor (the 10x10 twin of ReadMap19)
+ReadMap10XY:  tya
         pha
         txa
         pha
@@ -3004,14 +3013,14 @@ ReadMapNibble:
         ldy     #$00
         lda     ($EE),y
         bit     sim_tmp
-        bmi     @LB748
+        bmi     @low_nibble
         lsr     a
         lsr     a
         lsr     a
         lsr     a
         rts
 
-@LB748:  and     #$0F
+@low_nibble:  and     #$0F
         rts
 
 ; $06D3 = 8 x (TileFlags bit 2 tiles in block $06C1,$06C2) + 2 x (those in the 4 neighbouring blocks)
@@ -3021,25 +3030,25 @@ CountFlag4AroundBlock:  lda     #$00
         asl     menu_row
         asl     menu_row
         dec     block_y
-        bmi     @LB761
+        bmi     @no_up
         jsr     CountFlag4InBlock
-@LB761:  inc     block_y
+@no_up:  inc     block_y
         inc     block_y
         lda     block_y
         cmp     #$13
-        bcs     @LB771
+        bcs     @no_down
         jsr     CountFlag4InBlock
-@LB771:  dec     block_y
+@no_down:  dec     block_y
         dec     block_x
-        bmi     @LB77C
+        bmi     @no_left
         jsr     CountFlag4InBlock
-@LB77C:  inc     block_x
+@no_left:  inc     block_x
         inc     block_x
         lda     block_x
         cmp     #$13
-        bcs     @LB78C
+        bcs     @no_right
         jsr     CountFlag4InBlock
-@LB78C:  dec     block_x
+@no_right:  dec     block_x
         asl     menu_row
         rts
 
@@ -3048,24 +3057,24 @@ CountFlag4InBlock:  lda     block_y
         asl     a
         asl     a
         sta     map_y
-@LB79B:  lda     block_x
+@row_loop:  lda     block_x
         asl     a
         asl     a
         sta     map_x
-@LB7A3:  jsr     GetMapTile
+@tile_loop:  jsr     GetMapTile
         tay
         lda     TileFlags,y
         and     #$04
-        beq     @LB7B1
+        beq     @next_tile
         inc     menu_row
-@LB7B1:  inc     map_x
+@next_tile:  inc     map_x
         lda     map_x
         and     #$03
-        bne     @LB7A3
+        bne     @tile_loop
         inc     map_y
         lda     map_y
         and     #$03
-        bne     @LB79B
+        bne     @row_loop
         rts
 
 ; Writes A (max 15) to the 19x19 map picked by $06C4, like ReadMap19Selected
@@ -3082,26 +3091,27 @@ WriteMap19Selected:  ldy     map_select
         bne     WriteMap19_83ED
 WriteMap19_816A:  ldx     #$6A
         ldy     #$81
-        bne     LB7FB
+        bne     WriteMap19
 WriteMap19_82D4:  ldx     #$D4
         ldy     #$82
-        bne     LB7FB
+        bne     WriteMap19
 ; Not in the candidate list (reached only by a branch), named to match the others
 WriteMap19_821F:  ldx     #$1F
         ldy     #$82
-        bne     LB7FB
+        bne     WriteMap19
 WriteMap19_80B5:  ldx     #$B5
         ldy     #$80
-        bne     LB7FB
+        bne     WriteMap19
 WriteMap19_8000:  ldx     #$00
         ldy     #$80
-        bne     LB7FB
+        bne     WriteMap19
 WriteMap19_83ED:  ldx     #$ED
         ldy     #$83
-LB7FB:  cmp     #$10
-        bcc     @LB801
+; X/Y = base of a 19x19 nibble map; writes A (max 15) for the cursor
+WriteMap19:  cmp     #$10
+        bcc     @clamped
         lda     #$0F
-@LB801:  sta     $E5
+@clamped:  sta     $E5
         tya
         pha
         txa
@@ -3123,9 +3133,9 @@ LB7FB:  cmp     #$10
 WriteMap38_7962:  ldx     #$62
         ldy     #$79
         cmp     #$10
-        bcc     @LB82C
+        bcc     @clamped
         lda     #$0F
-@LB82C:  sta     $E5
+@clamped:  sta     $E5
         tya
         pha
         txa
@@ -3148,16 +3158,17 @@ WriteMap10:  ldy     map_select
         beq     WriteMap10_83BB
 WriteMap10_83ED:  ldx     #$ED
         ldy     #$83
-        bne     LB863
+        bne     WriteMap10XY
 WriteMap10_8389:  ldx     #$89
         ldy     #$83
-        bne     LB863
+        bne     WriteMap10XY
 WriteMap10_83BB:  ldx     #$BB
         ldy     #$83
-LB863:  cmp     #$10
-        bcc     @LB869
+; X/Y = base of a 10x10 nibble map; writes A (max 15) for the cursor
+WriteMap10XY:  cmp     #$10
+        bcc     @clamped
         lda     #$0F
-@LB869:  sta     $E5
+@clamped:  sta     $E5
         tya
         pha
         txa
@@ -3195,7 +3206,7 @@ WriteMapNibble:  clc
         ldy     #$00
         lda     #$F0
         bit     sim_tmp
-        bmi     @LB8BB
+        bmi     @low_nibble
         asl     $E5
         asl     $E5
         asl     $E5
@@ -3204,7 +3215,7 @@ WriteMapNibble:  clc
         lsr     a
         lsr     a
         lsr     a
-@LB8BB:  and     ($EE),y
+@low_nibble:  and     ($EE),y
         ora     $E5
         jsr     WramWriteEnable
         sta     ($EE),y
@@ -3215,30 +3226,30 @@ BlockDistance:
         lda     city_centre_x
         sec
         sbc     map_x
-        bcs     @LB8D5
+        bcs     @have_dx
         eor     #$FF
         clc
         adc     #$01
-@LB8D5:  lsr     a
+@have_dx:  lsr     a
         lsr     a
         lsr     a
         sta     sim_tmp
         lda     city_centre_y
         sec
         sbc     map_y
-        bcs     @LB8E8
+        bcs     @have_dy
         eor     #$FF
         clc
         adc     #$01
-@LB8E8:  lsr     a
+@have_dy:  lsr     a
         lsr     a
         lsr     a
         clc
         adc     sim_tmp
         cmp     #$0F
-        bcc     @LB8F4
+        bcc     @done
         lda     #$0F
-@LB8F4:  rts
+@done:  rts
 
 ; Cursor = 4 x ($06C1, $06C2)
 BlockToCursor:  lda     block_x
@@ -3270,7 +3281,7 @@ CheckTrafficAt:  lda     map_x
         sty     map_y
         jsr     ReadMap38_7962
         cmp     #$0A
-        bcc     @LB93E
+        bcc     @restore
         lda     #$18
         sta     ticker_message
         ldy     #$00
@@ -3279,7 +3290,7 @@ CheckTrafficAt:  lda     map_x
         sty     ticker_active
         lda     #$02
         sta     sfx2_request
-@LB93E:  pla
+@restore:  pla
         sta     $05A3
         pla
         sta     $05A2
@@ -3302,9 +3313,9 @@ CanPowerNeighbour:  lda     map_x
         pha
         ldx     menu_cursor_shown
         jsr     StepCursorOpposite
-        bcs     @LB977
+        bcs     @cannot
         jsr     TileTakesPower
-        bcs     @LB977
+        bcs     @cannot
         pla
         sta     map_y
         pla
@@ -3312,7 +3323,7 @@ CanPowerNeighbour:  lda     map_x
         clc
         rts
 
-@LB977:  pla
+@cannot:  pla
         sta     map_y
         pla
         sta     map_x
@@ -3323,12 +3334,12 @@ CanPowerNeighbour:  lda     map_x
 TileTakesPower:  jsr     GetMapTile
         tay
         lda     TileFlags,y
-        bpl     @LB9DA
+        bpl     @no
         tya
         cmp     #$60
-        beq     @LB9DA
+        beq     @no
         cmp     #$61
-        beq     @LB9DA
+        beq     @no
         lda     map_y
         sta     $05A2
         sta     MMC5_MUL_B
@@ -3362,11 +3373,11 @@ TileTakesPower:  jsr     GetMapTile
         ldy     #$00
         lda     BitMasksMsbFirst,x
         and     (sim_tmp),y
-        bne     @LB9DA
+        bne     @no
         clc
         rts
 
-@LB9DA:  sec
+@no:  sec
         rts
 
 BitMasksMsbFirst:
@@ -3420,35 +3431,35 @@ IndZonePop:  .byte   $00,$01,$02,$03,$04,$01,$02,$03
 ; Runs RunScenarioDisaster, then the disaster for the lowest bit set in $33
 HandleDisasters:  jsr     RunScenarioDisaster
         lda     disaster_request
-        beq     @LBB47
+        beq     @none
         lsr     a
-        bcc     @LBB2C
+        bcc     @not_fire
         jmp     DisasterFire
 
-@LBB2C:  lsr     a
-        bcc     @LBB32
+@not_fire:  lsr     a
+        bcc     @not_flood
         jmp     DisasterFlood
 
-@LBB32:  lsr     a
-        bcc     @LBB38
+@not_flood:  lsr     a
+        bcc     @not_air_crash
         jmp     DisasterAirCrash
 
-@LBB38:  lsr     a
-        bcc     @LBB3E
+@not_air_crash:  lsr     a
+        bcc     @not_tornado
         jmp     DisasterTornado
 
-@LBB3E:  lsr     a
-        bcc     @LBB44
+@not_tornado:  lsr     a
+        bcc     @not_quake
         jmp     DisasterEarthquake
 
-@LBB44:  jmp     DisasterMonster
+@not_quake:  jmp     DisasterMonster
 
-@LBB47:  rts
+@none:  rts
 
         .byte   $A0,$14,$D0,$02
 ; 40 random tiles: sets fire to those with TileFlags $48; event 6, banner $20 (Fire)
 DisasterFire:  ldy     #$28
-@LBB4E:  tya
+@try_loop:  tya
         pha
         lda     #$4C
         jsr     RandomBelow
@@ -3461,13 +3472,13 @@ DisasterFire:  ldy     #$28
         lda     TileFlags,y
         and     #$48
         cmp     #$48
-        bne     @LBB73
+        bne     @next_try
         jsr     IgniteTile
         jsr     SetEventPosition
-@LBB73:  pla
+@next_try:  pla
         tay
         dey
-        bne     @LBB4E
+        bne     @try_loop
         lda     disaster_request
         and     #$FE
         sta     disaster_request
@@ -3483,7 +3494,7 @@ DisasterFire:  ldy     #$28
 DisasterFlood:  lda     #$00
         sta     shared_tmp_a
         ldy     #$FA
-@LBB9A:  tya
+@try_loop:  tya
         pha
         lda     #$4C
         jsr     RandomBelow
@@ -3493,11 +3504,11 @@ DisasterFlood:  lda     #$00
         sta     map_y
         jsr     GetMapTile
         cmp     #$BE
-        bcc     @LBC04
+        bcc     @next_try
         cmp     #$CE
-        bcs     @LBC04
+        bcs     @next_try
         ldy     #$03
-@LBBB9:  tya
+@dir_loop:  tya
         pha
         lda     map_x
         pha
@@ -3510,12 +3521,12 @@ DisasterFlood:  lda     #$00
         adc     Dir4DY,y
         sta     map_y
         jsr     CursorOffMap
-        bcs     @LBBF2
+        bcs     @next_dir
         jsr     GetMapTile
         tay
         lda     TileFlags,y
         and     #$02
-        beq     @LBBF2
+        beq     @next_dir
         jsr     FloodTile
         lda     disaster_request
         and     #$FD
@@ -3523,23 +3534,23 @@ DisasterFlood:  lda     #$00
         inc     shared_tmp_a
         lda     #$1E
         sta     flood_timer
-@LBBF2:  pla
+@next_dir:  pla
         sta     map_y
         pla
         sta     map_x
         pla
         tay
         lda     shared_tmp_a
-        bne     @LBC04
+        bne     @next_try
         dey
-        bpl     @LBBB9
-@LBC04:  pla
+        bpl     @dir_loop
+@next_try:  pla
         tay
         lda     shared_tmp_a
-        bne     @LBC0E
+        bne     @announce
         dey
-        bne     @LBB9A
-@LBC0E:  ldy     #$07
+        bne     @try_loop
+@announce:  ldy     #$07
         farcall_xy LogEvent, $00, $FA
         lda     #$21
         sta     banner_number
@@ -3555,11 +3566,11 @@ Dir4DY:  .byte   $FF,$00,$01,$00
 DisasterEarthquake:  jsr     NextRandom
         clc
         adc     #$64
-        bcc     @LBC38
+        bcc     @store_count
         lda     #$FF
-@LBC38:  sta     shared_tmp_b
+@store_count:  sta     shared_tmp_b
         sta     quake_timer
-@LBC3E:  lda     #$4C
+@try_loop:  lda     #$4C
         jsr     RandomBelow
         sta     map_x
         lda     #$4C
@@ -3569,19 +3580,19 @@ DisasterEarthquake:  jsr     NextRandom
         tay
         lda     TileFlags,y
         and     #$08
-        beq     @LBC69
+        beq     @next_try
         lda     shared_tmp_b
         and     #$03
-        beq     @LBC64
+        beq     @burn
         lda     #$E7
-        bne     @LBC66
-@LBC64:  lda     #$E6
-@LBC66:  jsr     DamageTile
-@LBC69:  dec     shared_tmp_b
-        bne     @LBC3E
-@LBC6E:  jsr     YieldToMainThread
+        bne     @damage
+@burn:  lda     #$E6
+@damage:  jsr     DamageTile
+@next_try:  dec     shared_tmp_b
+        bne     @try_loop
+@wait_quake:  jsr     YieldToMainThread
         lda     quake_timer
-        bne     @LBC6E
+        bne     @wait_quake
         ldy     #$0A
         farcall_xy LogEvent, $00, $FA
         lda     #$0A
@@ -3604,7 +3615,7 @@ DisasterAirCrash:  lda     #$01
 ; Starts mover $013E bit 5 at a random spot; event 9, banner $23, sfx2 $30
 DisasterTornado:  lda     movers_active
         and     #$30
-        bne     @LBCFC
+        bne     @busy
         lda     movers_active
         ora     #$20
         sta     movers_active
@@ -3639,37 +3650,37 @@ DisasterTornado:  lda     movers_active
         sta     sfx2_request
         jmp     SetEventPosition
 
-@LBCFC:  rts
+@busy:  rts
 
 ; Picks a random start and edge target for mover $013E bit 4; then LaunchMonster
 DisasterMonster:  lda     movers_active
         and     #$30
-        bne     LBD73
+        bne     DisasterMonsterDone
         ldy     #$00
         lda     #$4C
         jsr     RandomBelow
         sta     mover_pos+8
         sta     map_x
         cmp     #$26
-        bcs     @LBD17
+        bcs     @store_target_x
         ldy     #$4B
-@LBD17:  sty     mover_target+8
+@store_target_x:  sty     mover_target+8
         ldy     #$00
         lda     #$4C
         jsr     RandomBelow
         sta     mover_pos+9
         sta     map_y
         cmp     #$26
-        bcs     @LBD2D
+        bcs     @store_target_y
         ldy     #$4B
-@LBD2D:  sty     mover_target+8
+@store_target_y:  sty     mover_target+8
         lda     #$97
         jsr     RandomBelow
         lsr     a
-        bcs     @LBD3D
+        bcs     @random_y
         sta     mover_target+8
         bcc     LaunchMonster
-@LBD3D:  sta     mover_target+9
+@random_y:  sta     mover_target+9
 ; Shared tail: sets $013E bit 4, CHR bank $35, event $0B, banner $09 (Monster attack)
 LaunchMonster:  lda     movers_active
         ora     #$10
@@ -3691,7 +3702,8 @@ LaunchMonster:  lda     movers_active
         jsr     YieldToMainThread
         jmp     SetEventPosition
 
-LBD73:  rts
+; RTS: DisasterMonster exits here when mover bit 4 or 5 is already running
+DisasterMonsterDone:  rts
 
 ; X/Y = map position: 1 in 4 sets fire ($E6), else explosion ($E7); $06CA = 1 if DamageTile set carry. Keeps cursor and scratch
 ExplodeTileAt:  lda     map_x
@@ -3715,14 +3727,14 @@ ExplodeTileAt:  lda     map_x
         ldy     #$E7
         jsr     NextRandom
         cmp     #$40
-        bcs     @LBDA3
+        bcs     @damage
         ldy     #$E6
-@LBDA3:  tya
+@damage:  tya
         jsr     DamageTile
         ldy     #$00
-        bcc     @LBDAC
+        bcc     @store_result
         iny
-@LBDAC:  sty     $06CA
+@store_result:  sty     $06CA
         pla
         sta     $06CD
         pla
@@ -3755,25 +3767,25 @@ DamageTile:  sta     $06CD
         tay
         lda     TileFlags,y
         and     #$01
-        bne     @LBDFA
+        bne     @immune
         lda     TileFlags,y
         and     #$40
-        beq     @LBDF8
+        beq     @no_change
         lda     $06CD
         cmp     #$B5
-        beq     @LBDFC
+        beq     @damage
         cpy     #$90
-        bne     @LBDFC
-@LBDF8:  clc
+        bne     @damage
+@no_change:  clc
         rts
 
-@LBDFA:  sec
+@immune:  sec
         rts
 
-@LBDFC:  tya
+@damage:  tya
         and     #$F0
         cmp     #$80
-        bne     @LBE1B
+        bne     @at_corner
         tya
         and     #$0F
         tay
@@ -3785,23 +3797,23 @@ DamageTile:  sta     $06CD
         sec
         sbc     BuildingCornerDY,y
         sta     map_y
-@LBE1B:  jsr     GetMapTile
+@at_corner:  jsr     GetMapTile
         tay
         lda     TileFlags,y
         and     #$08
-        beq     @LBE76
+        beq     @single_tile
         cpy     #$64
-        bne     @LBE2E
+        bne     @not_4x4
         ldx     #$0E
-        bne     @LBE3C
-@LBE2E:  cpy     #$60
-        bcc     @LBE3A
+        bne     @fill_loop
+@not_4x4:  cpy     #$60
+        bcc     @size_2x2
         cpy     #$80
-        bcs     @LBE3A
+        bcs     @size_2x2
         ldx     #$07
-        bne     @LBE3C
-@LBE3A:  ldx     #$02
-@LBE3C:  txa
+        bne     @fill_loop
+@size_2x2:  ldx     #$02
+@fill_loop:  txa
         pha
         lda     map_x
         pha
@@ -3822,7 +3834,7 @@ DamageTile:  sta     $06CD
         pla
         tax
         dex
-        bpl     @LBE3C
+        bpl     @fill_loop
         lda     #$04
         sta     sfx2_request
         jsr     SetEventPosition
@@ -3831,40 +3843,40 @@ DamageTile:  sta     $06CD
         clc
         rts
 
-@LBE76:  lda     $06CD
+@single_tile:  lda     $06CD
         cpy     #$E0
-        bcc     @LBE83
+        bcc     @set_tile
         cpy     #$E6
-        bcs     @LBE83
+        bcs     @set_tile
         lda     #$BD
-@LBE83:  jsr     SetMapTile
+@set_tile:  jsr     SetMapTile
         sec
         rts
 
 ; Finds the first $61 tile, sets it on fire and puts $B6 on 80 random tiles within 15; event $0C
 DisasterMeltdown:  lda     #$00
-@LBE8A:  sta     map_y
+@row_loop:  sta     map_y
         lda     #$00
-@LBE8F:  sta     map_x
+@col_loop:  sta     map_x
         jsr     SnapToBuildingCorner
         lda     sim_cursor_tile
         cmp     #$61
-        bne     @LBE9F
-        jmp     @LBEB4
+        bne     @next_tile
+        jmp     @found_plant
 
-@LBE9F:  inc     map_x
+@next_tile:  inc     map_x
         lda     map_x
         cmp     #$4C
-        bne     @LBE8F
+        bne     @col_loop
         inc     map_y
         lda     map_y
         cmp     #$4C
-        bne     @LBE8A
+        bne     @row_loop
         rts
 
-@LBEB4:  jsr     IgniteTile
+@found_plant:  jsr     IgniteTile
         ldx     #$00
-@LBEB9:  txa
+@fallout_loop:  txa
         pha
         lda     map_x
         pha
@@ -3876,7 +3888,7 @@ DisasterMeltdown:  lda     #$00
         adc     map_x
         sbc     #$0F
         cmp     #$4B
-        bcs     @LBEEA
+        bcs     @next_fallout
         sta     map_x
         lda     #$1F
         jsr     RandomBelow
@@ -3884,10 +3896,10 @@ DisasterMeltdown:  lda     #$00
         adc     map_y
         sbc     #$0F
         cmp     #$4B
-        bcs     @LBEEA
+        bcs     @next_fallout
         sta     map_y
         jsr     IrradiateTile
-@LBEEA:  pla
+@next_fallout:  pla
         sta     map_y
         pla
         sta     map_x
@@ -3895,7 +3907,7 @@ DisasterMeltdown:  lda     #$00
         tax
         inx
         cpx     #$50
-        bne     @LBEB9
+        bne     @fallout_loop
         ldy     #$0C
         farcall_xy LogEvent, $00, $FA
 ; Stores the cursor in $0636/$0637 and sets $0634
@@ -3910,31 +3922,31 @@ SetEventPosition:  lda     map_x
 ; Scenario games: counts $059F down, then starts the scenario's disaster (0 quake, 3 monster, 4 meltdown; 5 floods every 16)
 RunScenarioDisaster:  lda     start_type
         cmp     #$02
-        bne     @LBF87
+        bne     @done
         lda     scenario_timer
-        beq     @LBF87
+        beq     @done
         dec     scenario_timer
         ldx     scenario
         cpx     #$05
-        bne     @LBF34
+        bne     @not_flood_scenario
         lda     scenario_timer
         and     #$0F
-        bne     @LBF87
+        bne     @done
         jmp     DisasterFlood
 
-@LBF34:  lda     scenario_timer
-        bne     @LBF87
+@not_flood_scenario:  lda     scenario_timer
+        bne     @done
         cpx     #$00
-        bne     @LBF40
+        bne     @not_quake
         jmp     DisasterEarthquake
 
-@LBF40:  dex
+@not_quake:  dex
         dex
         dex
-        bne     @LBF81
-@LBF45:  lda     movers_active
+        bne     @not_monster
+@wait_mover_free:  lda     movers_active
         and     #$30
-        bne     @LBF45
+        bne     @wait_mover_free
         lda     #$1A
         jsr     RandomBelow
         adc     #$2D
@@ -3951,17 +3963,17 @@ RunScenarioDisaster:  lda     start_type
         lda     #$97
         jsr     RandomBelow
         lsr     a
-        bcs     @LBF7B
+        bcs     @random_y
         sta     mover_target+8
-        bcc     @LBF7E
-@LBF7B:  sta     mover_target+9
-@LBF7E:  jmp     LaunchMonster
+        bcc     @launch
+@random_y:  sta     mover_target+9
+@launch:  jmp     LaunchMonster
 
-@LBF81:  dex
-        bne     @LBF87
+@not_monster:  dex
+        bne     @done
         jmp     DisasterMeltdown
 
-@LBF87:  rts
+@done:  rts
 
 ; Far-called by SurveyProblems: averages the 38x38 map where $8000 is nonzero, x 614, into $0656/$0657
 MeasureTraffic:  ldy     #$00
@@ -3971,31 +3983,31 @@ MeasureTraffic:  ldy     #$00
         iny
         sty     sim_tmp+5
         lda     #$00
-@LBF97:  sta     map_y
+@row_loop:  sta     map_y
         lda     #$00
-@LBF9C:  sta     map_x
+@col_loop:  sta     map_x
         jsr     ReadMap19_8000
         cmp     #$00
-        beq     @LBFBB
+        beq     @next
         jsr     ReadMap38_7962
         clc
         adc     shared_tmp_a
         sta     shared_tmp_a
-        bcc     @LBFB5
+        bcc     @no_sum_carry
         inc     $06CD
-@LBFB5:  inc     sim_tmp+4
-        bne     @LBFBB
+@no_sum_carry:  inc     sim_tmp+4
+        bne     @next
         inc     sim_tmp+5
-@LBFBB:  lda     map_x
+@next:  lda     map_x
         clc
         adc     #$02
         cmp     #$4C
-        bcc     @LBF9C
+        bcc     @col_loop
         lda     map_y
         clc
         adc     #$02
         cmp     #$4C
-        bcc     @LBF97
+        bcc     @row_loop
         lda     #$00
         sta     sim_tmp
         sta     sim_tmp+3

@@ -37,6 +37,16 @@ The proposals were then merged into the repository with these steps:
 
 Leads that haven't had that second check are kept in [leads.md](leads.md).
 
+A second round named the branch targets inside routines as local labels
+(`@loop`, `@too_dear`, `@not_road`), which only need to be unique within
+their routine. `tools/localize_labels.py` checks that every local name is
+defined once per routine and only branched to from inside it.
+
+"Every label has a name" is not the same as "every name is proven". Names
+come from one reading of the code; comments mark guesses **Tentative**, and
+a name can still be corrected when a later reading or a test in the emulator
+shows something else.
+
 ## Inputs
 
 | Input | Where it came from | Committed? |

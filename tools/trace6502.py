@@ -285,6 +285,8 @@ def write_info(path, tr, rom_rel, bank, names=None, part=(0, BANK_SIZE)):
         i = j
     labelled = set()
     for addr, (name, nsize, comment) in sorted(names.items()):
+        if name.startswith("@") and not tr.base + lo <= addr < tr.base + lo + size:
+            continue      # another bank's (or part's) local label means nothing here
         entry = f'LABEL {{ NAME "{name}"; ADDR ${addr:04X};'
         if nsize > 1:
             entry += f" SIZE {nsize};"

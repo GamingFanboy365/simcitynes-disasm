@@ -3,54 +3,150 @@
 # All names and comments here are this project's own.
 
 A000 FrontEndLoop ; Far-called by Reset: runs the front-end screens until $0583 changes
+A024 @set_start_state
+A02A @state_loop
 A038 FrontEndStartState 4 ; First $059C state for each start_type: load 3, new city 0, scenario 5, practice 9
 A03C RunFrontEndState ; Jumps to the handler for state $059C
 A04C FrontEndStateLo 17
 A05D FrontEndStateHi 17
 A06E StateScenarioSelectInit ; State 5: draws the scenario-select screen (bonus layout when $05EC is set), marks won scenarios, then state 6
+A0A5 @bonus_screen
+A0B2 @set_columns
 A0E2 MarkWonScenarios ; For each bit set in $05EB (bits 0-5, or 6-7 on the bonus screen) queues QueueScenarioMark over that slot and flushes the queues directly (rendering is off)
+A0FA @normal_screen
+A0FD @set_end
+A0FF @slot_loop
+A10B @flush_loop
+A11A @next_slot
 A122 QueueScenarioMark ; Y = slot: queues the 6x6 tiles of ScenarioMarkTiles at that slot's nametable address and their ExRAM colours (ScenarioMarkExram)
+A130 @tile_row_loop
+A144 @tile_loop
+A15B @next_tile_row
+A174 @exram_row_loop
+A188 @exram_loop
+A19F @next_exram_row
 A1A6 ScenarioSlotAddrLo 6 ; Nametable address low bytes of the scenario slots
 A1AC ScenarioSlotAddrHi 6 ; Nametable address high bytes of the scenario slots (+$3C gives the ExRAM address)
 A1B2 ScenarioMarkTiles 36 ; 6x6 tiles drawn over a won scenario's picture
 A1D6 ScenarioMarkExram 36 ; ExRAM colour bytes for ScenarioMarkTiles
 A1FA StateScenarioSelect ; State 6: runs MoveScenarioCursor and the blinking cursor; B returns to the title ($0142=2, $0583-1)
+A20C @not_b
 A20F MoveScenarioCursor ; Moves the scenario cursor ($06D2 column, $06D3 row) with the pad and sets its sprite position; A stores the scenario and goes to the next state
+A219 @check_right
+A229 @check_left
+A233 @check_up_down
+A23F @store_col
+A256 @set_x
+A273 @done
 A274 ScenarioCursorX 3 ; Cursor X for the 3 columns of the normal scenario screen
 A277 ScenarioCursorXBonus 4 ; Cursor X for the 4 columns of the bonus scenario screen
 A27B ScenarioCursorY 2 ; Cursor Y for the 2 rows
 A27D ScenarioByCursor 8 ; Scenario number for row*4 + column
 A285 StateScenarioInfoInit ; State 7: draws the chosen scenario's screen (ScenarioScreenLo/Hi) and starts its text (ScenarioTextLo/Hi), then state 8
 A2D6 StateScenarioInfo ; State 8: types the text; A loads the scenario city and starts the game, B goes back to state 5
+A2EC @not_a
+A2F7 @done
 A2F8 TypeTwoChars ; Calls TypeOneChar twice
 A2FB TypeOneChar ; Queues the next character of the text at $06D6/$06D7 (bytes $80+ insert a word from TextWords, $0A new line, $5B end) at row $06DA, column $06D9
+A30D @read_text
+A323 @read_byte
+A330 @not_word
+A33D @not_newline
+A347 @queue_char
+A36F @done
 A370 TextRowAddrLo 17 ; Nametable address low bytes of the 17 text rows (from $2104, 32 apart)
 A381 TextRowAddrHi 17 ; Nametable address high bytes of the 17 text rows
 A392 LoadScenarioCity ; Decodes scenario `scenario`'s map from CHR ROM into city_map and copies its name into $05B4
+A3F1 @copy_name
+A3FD @name_done
 A40B DecodeMapFromChr ; Reads the packed map through PPUDATA: $8F n t = n copies of t, $80-$8E = a tile pair from the table at tmp2, else one tile; ends at $7690
+A424 @run_loop
+A42D @tile_pair
+A449 @single_tile
 A451 PlaceDecodedTile ; Stores tile A in the next city_map cell (from tmp4) still holding $90; tiles below $80 also fill a 2x2, 3x3 ($60+) or 4x4 ($64) block
+A453 @find_empty
+A461 @check_end
+A46F @found_empty
+A49E @check_3x3
+A4BE @fill_2x2
+A4D6 @plain_tile
+A4DA @advance
+A4E0 @check_map_end
+A4EC @map_full
+A4EE @done
 A4F1 UnusedIncTmp0 ; inc tmp0 / bne / inc tmp0+1 / rts; nothing calls it
+A4F7 @done
 A4F8 StateNameEntryInit ; State 1: draws the name-entry screen with the on-screen keyboard and the first name, then state 2
+A549 @flush_loop
 A58A StateNameEntry ; State 2: keyboard cursor, key presses and name editing; B goes to NameEntryBack
+A5A9 @done
 A5AA NameEntryDone ; END key: moves from the first name ($05B4) to the second ($05BF), or from the second to state $0D
+A5C9 @leave_name_entry
 A5CF NameEntryBack ; B: moves from the second name back to the first, or from the first to state 0
+A5EE @back_to_menu
 A5F4 ClearNameBox ; Queues blank tiles ($DD) and colours over the name box, then waits for the queues to empty
 A602 FrontEndWaitQueues ; Waits for NMIs until both the PPU and RAM queues are empty
+A60A FrontEndWaitQueuesRts ; The rts ending FrontEndWaitQueues; DrawKeyPress branches here when no key press is being shown ($06DF = 0)
 A60B DrawBlinkingCursor ; Draws metasprite 0 at $06CC/$06CE, blinking on $06D1/$06D0; stays on once any pad 1 button is pressed
+A614 @no_press
+A62C @set_timer
+A62F @count_down
+A632 @draw
+A64A @hidden
 A64D DrawKeyPress ; While $06DF counts down, draws the pressed-key sprite (metasprite $A0) at $06E0/$06E1 and swaps the images of the wide keys
+A676 @not_space
+A688 @wide_key_later
+A69A @char_key
+A6AC @draw_press_sprite
+A6C9 @store_tile
+A6DB @done
 A6DC MoveKeyboardCursor ; Moves the keyboard cursor ($06D2 column 0-11, $06D3 row 0-3, skipping the halves of wide keys) and sets its sprite position
+A6E6 @check_right
+A6FF @skip_wide_half
+A700 @wrap_right
+A706 @check_left
+A713 @left_wide_key
+A71C @check_down
+A727 @down_skip_empty_row
+A72C @wrap_down
+A732 @check_up
+A73A @up_wide_column
+A741 @up_skip_empty_row
+A746 @set_position
 A761 PressKeyboardKey ; A: reads the key under the cursor from KeyboardText into $06DD; $FF (END) runs NameEntryDone
+A7A1 @normal_key
+A7BD @not_pressed
 A7C3 KeyboardText 48 ; Characters for the on-screen keyboard: digits, then QWERTY rows
 A7F3 ApplyKeyToName ; Applies key $06DD to the current name: $08 deletes, $0C clears, other keys append up to 10 characters
+A821 @not_delete
+A829 @clear_loop
+A834 @append
+A842 @done
 A843 QueueNameText ; Queues the current name's 10 characters to the nametable
+A86A @char_loop
 A878 QueueNameColours ; Queues ExRAM colours for the current name ($8B for blank $7C, $0B otherwise)
+A8A2 @char_loop
+A8AE @store_colour
 A8BD NameBufferLo 2 ; Low bytes of the two name buffers in page $05 ($05B4, $05BF)
 A8BF NameTextAddrLo 2 ; Nametable address low byte for each name
 A8C1 NameTextAddrHi 2 ; Nametable address high byte for each name
 A8C3 StateDifficultyInit ; State $0D: draws the difficulty screen, then state $0E
 A8EB StateDifficulty ; State $0E: A fills empty names with "SIMCITY" and starts the game; B goes back to state 1
+A907 @copy_name1
+A913 @name1_done
+A916 @check_name2
+A924 @copy_name2
+A930 @name2_done
+A933 @start_game
+A93D @not_a
+A944 @done
 A945 MoveDifficultyCursor ; Up/Down changes difficulty $05FE (0-2) and redraws
+A95D @move_up
+A966 @store_difficulty
+A96C @done
 A96D DrawDifficultyChoice ; Queues ExRAM colours that highlight the chosen difficulty row and moves the cursor to it
+A971 @row_loop
+A991 @colour_loop
 A9B0 DifficultyRowAddrLo 3 ; ExRAM address low bytes of the 3 difficulty rows
 A9B3 DifficultyRowAddrHi 3 ; ExRAM address high bytes of the 3 difficulty rows
 A9B6 DifficultyRowLen 3 ; Length in bytes of each difficulty row
@@ -58,16 +154,37 @@ A9B9 DifficultyCursorY 3 ; Cursor Y for each difficulty row
 A9BC StateLoadCity ; State 3: goes straight to state 4
 A9C0 StateStartGame ; State 4: leaves the front end ($0583+1) and fades out
 A9CA StateNewCity ; State 0: runs bank $09's menu (screen 7 in $0117) through $A000; if $0142 is then set goes back to the title, else state 1
+A9F4 @next_state
 A9F8 UnpackToPpuQueue ; X/Y = data pointer: copies a run-length packed stream (n + n bytes, or $80+n + byte; 0 ends) into ppu_queue
+AA00 @block_loop
+AA09 @literal_loop
+AA16 @run
+AA1D @run_loop
+AA28 @end
 AA2E UnpackToRamQueue ; Same as UnpackToPpuQueue, into ram_queue
+AA36 @block_loop
+AA3F @literal_loop
+AA4C @run
+AA53 @run_loop
+AA5E @end
 AA64 FrontEndQueuesBusy ; Returns Z clear while the PPU or RAM queue still has unread data (like bank $0C QueuesBusy, but the result is in Z, not carry)
+AA6E @done
 AA6F StatePracticeInit ; State 9: draws the practice text screen and starts page 1 or 2 by $06D5, then state $0A
+AAB0 @set_text
 AAD2 StatePractice ; State $0A: types the text; A on page 1 goes to page 2, on page 2 loads map 8 and starts the game; B returns to the title
+AAE4 @not_b
+AAF6 @start_practice
+AB0D @done
 AB0E StateResultInit ; State $0B: scenario over; if won sets the scenario's bit in $05EB and saves it, else shows the impeachment heading; starts the won/lost text
+AB49 @check_won
+AB6C @start_text
 AB98 ScenarioWonBits 8 ; $01, $02 ... $80: the $05EB bit for each scenario
 ABA0 StateResult ; State $0C: types the text; A or B goes to state 5, or to $0F when all six scenarios are won and $05EC is clear
+ABBE @set_state
+ABC1 @done
 ABC2 StateBonusInit ; State $0F: shows the all-scenarios-cleared text, sets $05EC and saves it, then state $10
 AC31 StateBonus ; State $10: types the text; A or B goes to state 5
+AC44 @done
 AEFE CityNameOffsets 9 ; Offset in CityNames of each scenario's city name, plus 8 for the default
 AF07 CityNames 62 ; $FF-terminated ASCII city names: CISCO, BERN, DETROIT, TOKYO, BOSTON, RIO, LAS VEGAS, FREEDOM, SIMCITY
 AF45 ScenarioScreenLo 8 ; WritePpuStrings data for each scenario's information screen, low bytes

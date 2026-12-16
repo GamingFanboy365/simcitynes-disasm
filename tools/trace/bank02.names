@@ -8,8 +8,16 @@ A03F BannerChr1 36
 A063 BannerChr2 36
 A087 BannerChr3 36
 A0AB DrawPresentIcons ; Copies the icon panel into work RAM, then one icon for each present waiting to be placed ($0616-$0619)
+A0B0 @copy_panel
+A0C1 @slot_loop
+A0CD @next_slot
 A0D4 DrawPresentIcon ; X = slot 0-3: copies the 5x5 icon for type $0616,x (tiles and ExRAM bytes) into the WRAM panel at that slot's place
+A102 @row_loop
+A104 @byte_loop
 A116 NextIconRow ; Moves the icon source pointers (tmp0, tmp4) on 5 bytes and the WRAM pointers (tmp2, tmp6) on one 15-byte row
+A121 @tiles_src_ok
+A12C @dest_tiles
+A137 @dest_exram
 A142 IconPanelTiles ; The rts before the table: DrawPresentIcons copies +1..+240 to $7D30; the 15x15 tile grid is $A143-$A223
 A223 IconPanelExram ; Last byte of the tile grid; DrawPresentIcons copies +1..+240 to $7F10; the 15x15 ExRAM grid is $A224-$A304
 A305 PresentIconTilesLo 15 ; Low bytes of the 25-byte tile image for slot types 1-15
@@ -21,3 +29,11 @@ A33A PresentIconExramHi 15
 A349 PresentIconExramDestLo 4 ; Low bytes of the WRAM ExRAM address ($7F32...) for slots 0-3
 A34D PresentIconExramDestHi 4
 A63F ChoosePresentLoop ; Moves a cursor (metasprite 0) over the 2x2 slots with the d-pad, skipping empty ones, until A or B; leaves the slot in $0527 and tool_size = 3
+A64B @input_loop
+A68B @dpad
+A69E @right
+A6A3 @up_down
+A6A9 @wrap
+A6AF @store_slot
+A6BD @slot_ok
+A6C7 @confirm

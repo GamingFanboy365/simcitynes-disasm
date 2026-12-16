@@ -3,18 +3,69 @@
 # All names and comments here are this project's own.
 
 A000 YearLastDigit ; Returns sim_year mod 10 in $E6 (subtracts 1000s, 100s, then 10s)
+A00C @subtract_loop
+A028 @next_power
 A02E PowersOfTenLo 3 ; 10, 100, 1000
 A031 PowersOfTenHi 3
 A034 UpdateDemand ; Recomputes the residential, commercial and industrial demand values ($05F3-$05F5)
+A09D @res_ratio_ok
+A0A8 @adjust_res
+A0D8 @ind_ratio_ok
+A0EA @ind_ratio_capped
+A150 @divide_by_com
+A15F @adjust_com
 A161 AdjustDemand ; X = 0-2 picks which of the three demand values to change
+A16D @apply_change
+A17B @high_byte_set
+A181 @have_magnitude
+A18A @have_weight
+A199 @have_change
+A1A8 @tax_capped
+A1BB @clamp_max
+A1BD @store_demand
+A1DB @scale_positive
+A1E4 @store_scaled
 A1E8 TaxDemandEffect 21 ; Signed demand change, indexed by tax rate + difficulty (0-20)
 A1FD SpreadPower ; Clears the power bitmap, then floods power outwards from every power plant
+A203 @clear_bitmap
+A20F @clear_bitmap_tail
+A253 @capacity_fits
+A265 @pop_tile
+A26E @list_not_empty
+A27F @low_half
+A285 @have_tile
+A296 @no_borrow
+A29B @walk_step
+A2A3 @check_capacity
+A2C2 @neighbour_loop
+A2E2 @next_dir
+A2E7 @neighbours_done
+A2F1 @no_branch_point
+A2F9 @capacity_used
 A2FA StepCursorDir ; X = direction 0-3 (up, right, down, left); stops at the map edge
+A307 @not_up
+A315 @not_right
+A323 @not_down
+A32E @done
 A32F PushPowerTile ; Adds the cursor position to the list of tiles still to visit
+A33C @no_carry
+A35C @low_half
+A368 @done
 A36B MarkPowered ; Sets the cursor tile's bit in the power bitmap
 A3B6 BitMaskTable 8
 A3BE InitNewGame ; Sets up a city for the start type in $05A1 (called from bank $0F)
+A3C4 @clear_history
+A3D1 @clear_stats
+A3FF @not_saved_city
+A428 @not_new_city
+A45D @copy_notice_mask
+A476 @practice_game
 A494 InitNewGameCommon ; Shared tail of InitNewGame: music by class, tax rate 7, funding levels, centre, then clears work RAM tables
+A4A3 @no_music
+A4D0 @clear_wram_pages
+A4DA @clear_wram_tail
+A4EE @clear_prg_ram_pages
+A4F8 @clear_prg_ram_tail
 A505 ClassSoundTable 6 ; Value for $F0 (sound driver), by city class
 A50B StartFundsLo 3 ; New city funds by difficulty: 20000, 10000, 5000
 A50E StartFundsHi 3
@@ -25,33 +76,144 @@ A526 ScenarioLength 7 ; Years until the scenario is judged
 A52D ScenarioNoticeMask 28 ; Four bytes per scenario, copied to $060C
 A549 ScenarioCityClass 7
 A550 ShiftHistory10 ; Yearly: scrolls the six 10-year graph series and adds this year's values
+A559 @scroll_loop
+A565 @res_not_max
+A571 @com_not_max
+A57D @ind_not_max
+A5E9 @crime_no_clip
+A5FE @funds_no_clip
+A625 @cashflow_clip
+A627 @store_cashflow
+A63B @below_a
+A63F @above_a
+A641 @store_a
+A652 @below_b
+A656 @above_b
+A658 @store_b
 A65C ShiftHistory100 ; Once a decade: scrolls the long graph series
+A665 @scroll_loop
+A671 @res_not_max
+A67D @com_not_max
+A689 @ind_not_max
 A6CC YearlyBudget ; Collects taxes and pays for roads, rails, police and fire
+A6EB @budget_not_pending
+A7BF @have_population
+A7C7 @wait_budget_screen
+A7E4 @income_no_carry
+A7FC @roads_paid
+A814 @fire_paid
+A82C @police_paid
+A844 @cost_0645_paid
+A856 @loan_flag_kept
+A86C @loan_done
+A8A9 @road_cost_nonzero
+A8D7 @store_road_funding
+A8E6 @police_cost_nonzero
+A90B @police_ratio_ok
+A914 @store_police_funding
+A923 @fire_cost_nonzero
+A948 @fire_ratio_ok
+A951 @store_fire_funding
 A955 DifficultyTaxLo 3
 A958 DifficultyTaxHi 3
 A95B DifficultyCostLo 3
 A95E DifficultyCostHi 3
 A961 EvaluateCity ; Yearly evaluation: assessed value, population, problems, score and poll
+A97B @no_population
+A97E @done
 A981 ClearEvaluation
 A9B8 AssessCityValue ; Weighted sum of roads, rails and buildings into $0663-$0665
 AAC0 UpdatePopulationClass ; Population change and city class ($05FF)
+AAF0 @find_class
+AB07 @store_class
 AB0B ClassThresholdHi 6 ; Populations 0, 2000, 10000, 50000, 100000, 500000 (24-bit)
 AB11 ClassThresholdMid 6
 AB17 ClassThresholdLo 6
 AB1D SurveyProblems ; Ranks seven problems by a random survey; top four go to $066A/$066E
+AB8F @clear_picked
+AB99 @pick_next_rank
+AB9D @scan_problem
+ABB7 @not_better
+ABC8 @next_rank
 ABCE CastProblemVotes
+ABD1 @clear_votes
+ABE1 @vote_loop
+AC0C @no_vote
+AC18 @no_wrap
+AC1E @no_carry
+AC2A @done
 AC2B ZoneBalanceProblem ; Residential count compared with commercial + industrial
+AC4C @have_jobs
+AC67 @done
 AC68 Problem6Value ; 5 x $067D
+AC75 @done
 AC76 UpdateCityScore ; City score 0-1000 in $0600, averaged with last year's
+AC8E @sum_problems
+ACB1 @average_fits
+ACD4 @score_capped
+ACDC @stadium_ok
+ACE4 @airport_ok
+ACEC @seaport_ok
+ACFE @no_carry
+AD0A @road_funding_done
+AD14 @police_funding_done
+AD1E @fire_funding_done
+AD28 @res_demand_done
+AD32 @com_demand_done
+AD3C @ind_demand_done
+AD6A @no_growth_scale
+AD6D @scale_by_growth
+ADAE @shrinking
+ADF9 @clamp
+AE05 @not_negative
+AE17 @average_with_last
 AE40 ScaleScore85 ; tmp = tmp x $D9 / 256 (about 85%)
 AE54 ScaleScoreByFunding
 AE6B PollApproval ; 100 random votes against the score: yes in $065B, no in $065C
+AE75 @vote_loop
+AE9A @vote_no
+AE9D @next_vote
 AEA1 CheckMessages ; Scenario end, practice-game messages, advisor demands and milestones
+AEB7 @next_byte
+AEBC @next_bit
+AECB @skip_check
+AED8 @done
 AED9 RunMilestoneCheck ; Y = check number 0-26, jumps through MilestoneCheckLo/Hi
+AEE6 MilestoneNoCheck0 ; check 0: does nothing
+AEE7 MilestoneCityClass ; checks 1-5: population reaches MilestonePop entry Y-1; sets city_class = Y, logs event Y
+AEFC MilestoneHeavyTraffic ; check 6: traffic_level >= $0700; sets bit 7 of its high byte as a "told" flag, QueueMessage (not one-time)
+AF0D MilestoneTraffic ; check 7: traffic_level >= $0200, same flag scheme as MilestoneHeavyTraffic
+AF1E MilestoneHighCrime ; check 8: avg_crime >= $0700, sets bit 7 of avg_crime+1, QueueMessage
+AF2F MilestoneNoCheck9 ; checks 9 and 10: do nothing
+AF30 MilestonePresentDue ; check 11: present slot free and sim_year >= slot_due_year
+AF46 MilestoneNotMet ; shared rts for checks that don't fire
+AF47 MilestonePop150k ; check 12: population >= 150,000
+AF51 MilestonePop120k ; check 13: present slot free and population >= 120,000
+AF60 MilestonePop250k ; check 14: present slot free and population >= 250,000
+AF6F MilestonePop200k ; check 15: present slot free and population >= 200,000
+AF7E MilestoneTwoSeaports ; check 16: present slot free and seaport_count >= 2
+AF8D MilestoneTenPolice ; check 17: present slot free and police_count >= 10
+AF9C MilestoneTenFireStations ; check 18: present slot free and fire_station_count >= 10
+AFAB MilestoneYear1910 ; check 19: present slot free and sim_year >= 1910
+AFBF MilestoneYear2000 ; check 20: present slot free and sim_year >= 2000
+AFD3 MilestoneYear1950 ; check 21: sim_year = 1950
+AFE3 MilestoneFollowUp15 ; check 22: present slot free and sim_year >= $0612 (banner $15's year + 1, set in bank $03)
+AFF8 MilestoneFollowUp0C ; check 23: present slot free and sim_year >= $0614 (banner $0C's year + 10, set in bank $03)
+B00D MilestonePop70k ; check 24: present slot free and population >= 70,000
+B01B MilestoneTileB2Count ; check 25: present slot free and $0698 (count of tiles $B2-$B3) >= 200
+B029 MilestoneRails150 ; check 26: present slot free and rail_count low byte >= 150
+B037 MilestoneNotMet2 ; shared rts for checks 20-26
 B038 MilestoneReached ; Marks check Y done in $060C and queues its message
 B04E QueueMessage
+B050 RequestBannerIfNew ; shared tail of MilestoneReached/QueueMessage: sets banner_request unless Y = $D9, then returns from CheckMessages
+B059 @same_banner
 B05E PresentListFull ; Z clear if present slot 2 (slot 3 when $060C bit 2 is set) is taken; milestone checks then give no present
+B069 @check_slot
+B071 @done
 B072 LogEvent ; Adds event Y with the current year to the 7-entry log at $061A
+B076 @find_free
+B084 @drop_oldest
+B08F @store_event
 B0A0 ComparePopulation ; Carry set if population >= threshold X
 B0B3 BitTable 8
 B0BB MilestoneCheckLo 27
@@ -61,12 +223,46 @@ B0FB MilestonePopMid 10
 B105 MilestonePopHi 10
 B10F AdvisorRequest ; Drops the caller's return address and asks for message $EA
 B118 QueueAdvisorMessage ; A = advisor message: stores it in $053B, clears $053C, sets $0539 to $FF (no repeat check)
+B124 AdvisorRequestDone ; shared rts: AdvisorRequest's "already showing" exit and QueueAdvisorMessage's end
 B125 CheckScenarioEnd ; In the scenario's last year, sets $059E to 1 (won) or 2 (lost)
+B142 @not_scenario_0
+B153 @not_scenario_1
+B164 @not_scenario_2
+B175 @not_scenario_3
+B186 @not_scenario_4
+B197 @no_end
+B198 @won
+B19C @lost
+B19E @store_result
 B1AA CheckPracticeMessages ; Start type 3: messages in January 1900 and 1901
+B1D1 @not_1900
 B1D9 PracticeGoalCheck ; Unreachable: would judge the practice city in January 1905
+B1F4 PracticeShowBanner ; X = banner number: stores it in banner_number and sets banner_request
+B1FB PracticeNoMessage ; rts shared by CheckPracticeMessages and PracticeGoalCheck
 B1FC CheckAdvisors ; Runs the 16 advisor checks, starting from a random one
+B204 @check_loop
+B212 @no_wrap
 B217 RunAdvisorCheck ; $EA = check number 0-15
 B232 AdvisorCheckTable 32
+B252 AdvisorFewResZones ; advisor check 0: res_zones <= zone total / 4
+B26B AdvisorFewComZones ; advisor check 1: com_zones <= zone total / 8
+B287 AdvisorFewIndZones ; advisor check 2: ind_zones <= zone total / 8
+B2A3 AdvisorFewRoads ; advisor check 3: zone total >= 10 and road_count < zone total
+B2C0 AdvisorNoRequest ; shared rts for advisor checks that don't fire
+B2C1 AdvisorFewRails ; advisor check 4: zone total >= 50 and rail_count < zone total
+B2DE AdvisorCheck5 ; advisor check 5: zone total >= 10 and $06CC (shared_tmp_a) = 0
+B2EA @enough_zones
+B2F2 AdvisorNeedStadium ; advisor check 6: res_pop >= 500 and no stadium; sets $06AE
+B310 AdvisorNeedSeaport ; advisor check 7: ind_pop >= 100 and no seaport; sets $06B0
+B32E AdvisorNeedAirport ; advisor check 8: com_pop >= 150 and no airport; sets $06AF
+B34C AdvisorNeedFireDept ; advisor check 9: $0672 >= 60 and no fire station
+B360 AdvisorNeedPolice ; advisor check 10: $0672 >= 60 and no police station
+B374 AdvisorNoCheck11 ; advisor check 11: does nothing
+B375 AdvisorHighTax ; advisor check 12: tax_rate >= 12
+B37F AdvisorLowRoadFunding ; advisor check 13: road_funding < $16 and road_count >= 30
+B395 AdvisorLowFireFunding ; advisor check 14: fire_funding < 11 and $0672 >= 20
+B3AB AdvisorLowPoliceFunding ; advisor check 15: police_funding < 11 and $0672 >= 20
+B3C1 AdvisorNoRequest2 ; shared rts for advisor checks 8-15
 B3C2 PackedScreenA ; Packed nametable for UnpackToVram (far-called from bank $01)
 B681 PackedScreenB ; Packed nametable for UnpackToVram (far-called from bank $01)
 B7B4 Bank0A_Filler 76 ; Not used; looks like leftover data

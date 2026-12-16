@@ -21,13 +21,13 @@
 .export YearToDigits, NextYearDigit, MonthToText, YearDigitPowers
 .export MonthNames, DateDisplayAddress, QueueDateText, RunSaveMenuChoice
 .export SaveCityWithPrompt, SaveCity, AskYesNo, RunYesNoPrompt
-.export DrawYesNoCursor, DrawYesChosen, DrawNoChosen, LoadCityWithPrompt
-.export AskYesNoLoad, LoadCity, QuitToPowerOff, QuitToTitle, PowerOffScreen
-.export ClearScreenAndExram, DrawPowerOffText, DrawPowerOffSprites
-.export PowerOffAnimSteps, GenerateMap, GenBorderedMap, SetGenTile
-.export ClearCityMap, PickGenStart, GenWalksFromStart, WalkWideBrush
-.export WalkSmallBrush, GenScatterPatches, ScatterWalk, GenBlobs
-.export StepPlotPoint, StepWalkPoint, DirectionDx, DirectionDy
+.export DrawYesNoCursor, DrawYesChosen, DrawNoChosen, DrawChosenMarkAtX
+.export LoadCityWithPrompt, AskYesNoLoad, LoadCity, QuitToPowerOff
+.export QuitToTitle, PowerOffScreen, ClearScreenAndExram, DrawPowerOffText
+.export DrawPowerOffSprites, PowerOffAnimSteps, GenerateMap, GenBorderedMap
+.export SetGenTile, ClearCityMap, PickGenStart, GenWalksFromStart
+.export WalkWideBrush, WalkSmallBrush, GenScatterPatches, ScatterWalk
+.export GenBlobs, StepPlotPoint, StepWalkPoint, DirectionDx, DirectionDy
 .export StampWideBrush, WideBrushValues, WideBrushDx, WideBrushDy
 .export StampSmallBrush, SmallBrushValues, SmallBrushDx, SmallBrushDy
 .export PlotGenTile, PlotPointInBounds, WalkPointInRange, ShapeScatterEdges
@@ -63,35 +63,40 @@ FundsToDigits:
         ldx     #$06
         lda     #$DF
         sta     tile_buffer
-@LA026:  jsr     NextFundsDigit
+@digit_loop:
+        jsr     NextFundsDigit
         cmp     #$00
-        bne     @LA03C
+        bne     @store_digit
         lda     tmp2+1
-        bne     @LA04F
+        bne     @inner_zero
         cpx     #$00
-        beq     @LA03C
+        beq     @store_digit
         lda     #$DF
         sta     tile_buffer,y
-        bne     @LA04A
-@LA03C:  sta     tile_buffer,y
+        bne     @next_digit
+@store_digit:
+        sta     tile_buffer,y
         lda     tmp2+1
-        bne     @LA04A
+        bne     @next_digit
         lda     #$30
         sta     $06FF,y
         dec     tmp2+1
-@LA04A:  iny
+@next_digit:
+        iny
         dex
-        bpl     @LA026
+        bpl     @digit_loop
         rts
 
-@LA04F:  lda     #$00
+@inner_zero:
+        lda     #$00
         sta     tile_buffer,y
-        beq     @LA04A
+        beq     @next_digit
 ; Digit X of the 24-bit value in tmp0-tmp2: subtracts FundsPow* entry X until it goes negative; A = count, value keeps the remainder
 NextFundsDigit:
         lda     #$00
         sta     tmp4
-@LA05A:  sec
+@subtract_loop:
+        sec
         lda     tmp0
         sbc     FundsPowLo,x
         sta     tmp0
@@ -101,10 +106,11 @@ NextFundsDigit:
         lda     tmp2
         sbc     FundsPowHi,x
         sta     tmp2
-        bcc     @LA076
+        bcc     @undo_subtract
         inc     tmp4
-        bne     @LA05A
-@LA076:  clc
+        bne     @subtract_loop
+@undo_subtract:
+        clc
         lda     tmp0
         adc     FundsPowLo,x
         sta     tmp0
@@ -133,33 +139,35 @@ FundsDisplayAddress:
         clc
         adc     #$1C
         cmp     #$1E
-        bcc     @LA0B0
+        bcc     @row_ok
         sbc     #$1E
-@LA0B0:  sta     tmp0+1
+@row_ok:sta     tmp0+1
         lda     scroll_x
         lsr     a
         clc
         adc     #$16
         cmp     #$20
-        bcc     @LA0BE
+        bcc     @col_ok
         sbc     #$20
-@LA0BE:  sta     tmp0
+@col_ok:sta     tmp0
         clc
         adc     #$07
         cmp     #$20
-        bcc     @LA0D4
+        bcc     @no_wrap
         sbc     #$1F
         sta     tmp2+1
         lda     #$08
         sec
         sbc     tmp2+1
         sta     tmp2
-        bne     @LA0DC
-@LA0D4:  lda     #$08
+        bne     @calc_address
+@no_wrap:
+        lda     #$08
         sta     tmp2
         lda     #$00
         sta     tmp2+1
-@LA0DC:  lda     tmp0+1
+@calc_address:
+        lda     tmp0+1
         ldx     #$20
         stx     MMC5_MUL_B
         sta     MMC5_MUL_A
@@ -167,9 +175,10 @@ FundsDisplayAddress:
         ldx     MMC5_MUL_B
         clc
         adc     tmp0
-        bcc     @LA0F2
+        bcc     @no_carry
         inx
-@LA0F2:  sta     tmp0
+@no_carry:
+        sta     tmp0
         txa
         ora     #$20
         sta     tmp0+1
@@ -188,14 +197,15 @@ QueueFundsText:
         lda     tmp2
         sta     ppu_queue,x
         inx
-@LA110:  lda     tile_buffer,y
+@tile_loop:
+        lda     tile_buffer,y
         iny
         sta     ppu_queue,x
         inx
         dec     tmp2
-        bne     @LA110
+        bne     @tile_loop
         lda     tmp2+1
-        beq     @LA13D
+        beq     @done
         sta     tmp2
         lda     #$00
         sta     tmp2+1
@@ -209,16 +219,17 @@ QueueFundsText:
         lda     tmp2
         sta     ppu_queue,x
         inx
-        jmp     @LA110
+        jmp     @tile_loop
 
-@LA13D:  stx     ppu_queue_write
+@done:  stx     ppu_queue_write
         rts
 
 ; Far-called from bank $0C with bank $04 at $8000 (the only mapping of bank $04)
 ShowBannerScreen:
         ldx     #$03
         lda     #$00
-@LA144:  sta     $70,x
+@clear_loop:
+        sta     $70,x
         sta     $76,x
         sta     $78,x
         sta     $7A,x
@@ -226,7 +237,7 @@ ShowBannerScreen:
         sta     $7E,x
         sta     $80,x
         dex
-        bpl     @LA144
+        bpl     @clear_loop
         sta     banner_side_mode
         sta     picture_anim_state
         sta     $0529
@@ -254,7 +265,8 @@ ShowBannerScreen:
         lda     #$00
         sta     frames_in_second
         sta     second_counter
-@LA1A4:  lda     tmp0
+@frame_loop:
+        lda     tmp0
         pha
         jsr     WaitForNmi
         lda     #$00
@@ -269,24 +281,25 @@ ShowBannerScreen:
         sta     tmp0
         lda     second_counter
         cmp     #$1E
-        bcs     @LA1EC
+        bcs     @leave_banner
         lda     pad1_pressed
         and     #$C0
-        beq     @LA1A4
+        beq     @frame_loop
         lda     tmp0
         clc
         adc     #$01
         ldx     banner_number
         cmp     $8DFE,x
-        bcs     @LA1EC
+        bcs     @leave_banner
         sta     tmp0
         jsr     DrawBannerPage
         lda     #$00
         sta     frames_in_second
         sta     second_counter
-        jmp     @LA1A4
+        jmp     @frame_loop
 
-@LA1EC:  lda     #$20
+@leave_banner:
+        lda     #$20
         sta     $0531
         jsr     HideAllSprites
         jsr     WaitForNmi
@@ -320,17 +333,18 @@ ShowBannerScreen:
 BannerMusic:
         ldx     banner_number
         lda     BannerMusicTable,x
-        beq     @LA24B
+        beq     @done
         cmp     #$01
-        bne     @LA243
+        bne     @music_type_2
         lda     #$60
         sta     music_request
-        bne     @LA24B
-@LA243:  lda     #$10
+        bne     @done
+@music_type_2:
+        lda     #$10
         sta     sfx_request
         lda     #$21
         sta     music_request
-@LA24B:  rts
+@done:  rts
 
 ; Stops the music, waits a frame, then requests BannerEndMusic for city_class if bit 3 of option_flags (music on) is set
 ResumeCityMusic:
@@ -341,9 +355,10 @@ ResumeCityMusic:
         ldy     BannerEndMusic,x
         lda     option_flags
         and     #$08
-        bne     @LA262
+        bne     @set_music
         ldy     #$80
-@LA262:  sty     music_request
+@set_music:
+        sty     music_request
         rts
 
 ; Per banner_number: 0 = no change, 1 = music $60, 2 = effect $10 plus music $21 (read by BannerMusic)
@@ -365,7 +380,8 @@ DrawBannerPage:
         sta     tmp0
         lda     #$00
         sta     tmp0+1
-@LA29C:  lda     tmp0
+@line_loop:
+        lda     tmp0
         pha
         lda     tmp0+1
         pha
@@ -385,7 +401,7 @@ DrawBannerPage:
         ldy     tmp0
         lda     tmp0+1
         cmp     (tmp2),y
-        bcc     @LA29C
+        bcc     @line_loop
         jsr     DrawBanner1CExtras
         jsr     DrawBannerPicture
         rts
@@ -403,33 +419,35 @@ BannerLineAddress:
         adc     #$04
         adc     tmp0+1
         cmp     #$1E
-        bcc     @LA2E4
+        bcc     @row_ok
         sbc     #$1E
-@LA2E4:  sta     tmp2
+@row_ok:sta     tmp2
         lda     scroll_x
         lsr     a
         clc
         adc     #$08
         cmp     #$20
-        bcc     @LA2F2
+        bcc     @col_ok
         sbc     #$20
-@LA2F2:  sta     tmp2+1
+@col_ok:sta     tmp2+1
         lda     #$20
         sec
         sbc     tmp2+1
         cmp     #$17
-        bcs     @LA308
+        bcs     @no_wrap
         sta     tmp4
         lda     #$17
         sec
         sbc     tmp4
         sta     tmp4+1
-        bne     @LA310
-@LA308:  lda     #$17
+        bne     @calc_offset
+@no_wrap:
+        lda     #$17
         sta     tmp4
         lda     #$00
         sta     tmp4+1
-@LA310:  lda     tmp2
+@calc_offset:
+        lda     tmp2
         ldx     #$20
         stx     MMC5_MUL_B
         sta     MMC5_MUL_A
@@ -485,13 +503,14 @@ QueueBannerLine:
         lda     tmp4
         sta     ram_queue,x
         inx
-@LA371:  lda     #$0B
+@colour_loop:
+        lda     #$0B
         sta     ram_queue,x
         inx
         dec     tmp4
-        bne     @LA371
+        bne     @colour_loop
         lda     tmp4+1
-        beq     @LA39E
+        beq     @colours_done
         sta     tmp4
         lda     #$00
         sta     tmp4+1
@@ -506,9 +525,10 @@ QueueBannerLine:
         lda     tmp4
         sta     ram_queue,x
         inx
-        jmp     @LA371
+        jmp     @colour_loop
 
-@LA39E:  stx     ram_queue_write
+@colours_done:
+        stx     ram_queue_write
         pla
         sta     tmp4+1
         pla
@@ -525,20 +545,22 @@ QueueBannerLine:
         lda     tmp4
         sta     ppu_queue,x
         inx
-@LA3BE:  lda     (tmp6),y
+@text_loop:
+        lda     (tmp6),y
         iny
         cmp     #$40
-        beq     @LA3FA
+        beq     @escape
         cmp     #$0F
-        bne     @LA3CC
+        bne     @store_char
         dey
         lda     #$20
-@LA3CC:  sta     ppu_queue,x
+@store_char:
+        sta     ppu_queue,x
         inx
         dec     tmp4
-        bne     @LA3BE
+        bne     @text_loop
         lda     tmp4+1
-        beq     @LA3F7
+        beq     @done
         sta     tmp4
         lda     #$00
         sta     tmp4+1
@@ -553,16 +575,16 @@ QueueBannerLine:
         lda     tmp4
         sta     ppu_queue,x
         inx
-        jmp     @LA3BE
+        jmp     @text_loop
 
-@LA3F7:  stx     ppu_queue_write
+@done:  stx     ppu_queue_write
         rts
 
-@LA3FA:  lda     (tmp6),y
+@escape:lda     (tmp6),y
         iny
         jsr     BannerTextEscape
-        bcs     @LA3F7
-        jmp     @LA3BE
+        bcs     @done
+        jmp     @text_loop
 
 ; Writes the CHR bank 1 copy ($05B1) back to MMC5_CHR_BANK1
 RestoreChrBank1:
@@ -573,30 +595,34 @@ RestoreChrBank1:
 ; Adds two columns of 7 sprites (tile $BA, behind the background) at x $38 and $F8; $0523 picks the mode per banner: $FA none, $FC no left column, $FD no right column
 DrawBannerSideSprites:
         lda     banner_side_mode
-        bne     @LA419
+        bne     @mode_set
         ldx     banner_number
         lda     $83D9,x
         sta     banner_side_mode
-@LA419:  cmp     #$FA
-        beq     @LA46D
+@mode_set:
+        cmp     #$FA
+        beq     @done
         ldy     #$CF
         ldx     oam_used
         lda     #$07
         sta     tmp0
-@LA425:  lda     #$F4
+@sprite_loop:
+        lda     #$F4
         sta     oam_buffer,x
         sta     oam_buffer+4,x
         lda     banner_side_mode
         cmp     #$FC
-        beq     @LA438
+        beq     @left_done
         tya
         sta     oam_buffer,x
-@LA438:  lda     banner_side_mode
+@left_done:
+        lda     banner_side_mode
         cmp     #$FD
-        beq     @LA443
+        beq     @right_done
         tya
         sta     oam_buffer+4,x
-@LA443:  lda     #$BA
+@right_done:
+        lda     #$BA
         sta     oam_buffer+1,x
         sta     oam_buffer+5,x
         lda     #$20
@@ -615,23 +641,25 @@ DrawBannerSideSprites:
         sbc     #$08
         tay
         dec     tmp0
-        bne     @LA425
+        bne     @sprite_loop
         stx     oam_used
-@LA46D:  rts
+@done:  rts
 
 ; When $0528 is 2 (the picture animation reached its $FE mark), blanks the 3x3 picture area and sets $0528 to 3
 ClearPictureWhenDone:
         lda     picture_anim_state
         cmp     #$02
-        beq     @LA476
+        beq     @clear_picture
         rts
 
-@LA476:  lda     #$02
+@clear_picture:
+        lda     #$02
         sta     tmp0+1
-@LA47A:  jsr     PictureRowAddress
+@row_loop:
+        jsr     PictureRowAddress
         jsr     QueueBlankPictureRow
         dec     tmp0+1
-        bpl     @LA47A
+        bpl     @row_loop
         inc     picture_anim_state
         rts
 
@@ -643,33 +671,35 @@ PictureRowAddress:
         adc     #$0C
         adc     tmp0+1
         cmp     #$1E
-        bcc     @LA496
+        bcc     @row_ok
         sbc     #$1E
-@LA496:  sta     tmp2
+@row_ok:sta     tmp2
         lda     scroll_x
         lsr     a
         clc
         adc     #$11
         cmp     #$20
-        bcc     @LA4A4
+        bcc     @col_ok
         sbc     #$20
-@LA4A4:  sta     tmp2+1
+@col_ok:sta     tmp2+1
         lda     #$20
         sec
         sbc     tmp2+1
         cmp     #$03
-        bcs     @LA4BA
+        bcs     @no_wrap
         sta     tmp4
         lda     #$03
         sec
         sbc     tmp4
         sta     tmp4+1
-        bne     @LA4C2
-@LA4BA:  lda     #$03
+        bne     @calc_offset
+@no_wrap:
+        lda     #$03
         sta     tmp4
         lda     #$00
         sta     tmp4+1
-@LA4C2:  lda     tmp2
+@calc_offset:
+        lda     tmp2
         ldx     #$20
         stx     MMC5_MUL_B
         sta     MMC5_MUL_A
@@ -700,13 +730,14 @@ QueueBlankPictureRow:
         lda     tmp4+1
         sta     tmp6+1
         inx
-@LA4FB:  tya
+@colour_loop:
+        tya
         sta     ram_queue,x
         inx
         dec     tmp6
-        bne     @LA4FB
+        bne     @colour_loop
         lda     tmp6+1
-        beq     @LA527
+        beq     @colours_done
         sta     tmp6
         lda     #$00
         sta     tmp6+1
@@ -721,9 +752,10 @@ QueueBlankPictureRow:
         lda     tmp6
         sta     ram_queue,x
         inx
-        jmp     @LA4FB
+        jmp     @colour_loop
 
-@LA527:  stx     ram_queue_write
+@colours_done:
+        stx     ram_queue_write
         ldx     ppu_queue_write
         ldy     #$20
         lda     tmp2
@@ -736,13 +768,14 @@ QueueBlankPictureRow:
         lda     tmp4
         sta     ppu_queue,x
         inx
-@LA541:  tya
+@tile_loop:
+        tya
         sta     ppu_queue,x
         inx
         dec     tmp4
-        bne     @LA541
+        bne     @tile_loop
         lda     tmp4+1
-        beq     @LA56D
+        beq     @done
         sta     tmp4
         lda     #$00
         sta     tmp4+1
@@ -757,26 +790,28 @@ QueueBlankPictureRow:
         lda     tmp4
         sta     ppu_queue,x
         inx
-        jmp     @LA541
+        jmp     @tile_loop
 
-@LA56D:  stx     ppu_queue_write
+@done:  stx     ppu_queue_write
         rts
 
 ; For banners with BannerHasPictureAnim set: steps two fixed metasprite scripts, one moving from (x $98, y $A8) by PictureAnimDx/Dy, one at (x $28, y $A8); state in $0528-$0530
 AnimatePictureSprites:
         ldx     banner_number
         lda     BannerHasPictureAnim,x
-        bne     @LA578
+        bne     @has_anim
         rts
 
-@LA578:  lda     #$FF
+@has_anim:
+        lda     #$FF
         sta     tool_label_request
         lda     picture_anim_state
-        beq     @LA586
-        bpl     @LA5A5
-        jmp     @LA614
+        beq     @start_anim
+        bpl     @step_mover
+        jmp     @step_second
 
-@LA586:  lda     #$98
+@start_anim:
+        lda     #$98
         sta     $0529
         lda     #$A8
         sta     $052A
@@ -787,43 +822,48 @@ AnimatePictureSprites:
         sta     $052D
         lda     PictureAnim2Times
         sta     $052F
-@LA5A5:  ldy     $052C
+@step_mover:
+        ldy     $052C
         ldx     $052B
         cpx     #$00
-        bne     @LA5CA
+        bne     @get_frame
         iny
         lda     PictureAnimFrameTimes,y
         tax
         cmp     #$FF
-        bne     @LA5BE
+        bne     @not_end
         sta     picture_anim_state
-        jmp     @LA614
+        jmp     @step_second
 
-@LA5BE:  cmp     #$FE
-        bne     @LA5CA
+@not_end:
+        cmp     #$FE
+        bne     @get_frame
         iny
         lda     PictureAnimFrameTimes,y
         tax
         inc     picture_anim_state
-@LA5CA:  lda     PictureAnimFrames,y
+@get_frame:
+        lda     PictureAnimFrames,y
         cmp     #$FD
-        bne     @LA5DB
+        bne     @draw_mover
         dex
         stx     $052B
         sty     $052C
-        jmp     @LA614
+        jmp     @step_second
 
-@LA5DB:  sta     sprite_id
+@draw_mover:
+        sta     sprite_id
         dex
         stx     $052B
         sty     $052C
         ldy     $052E
         ldx     $052D
         cpx     #$00
-        bne     @LA5F2
+        bne     @move_mover
         iny
         ldx     PictureAnimMoveTimes,y
-@LA5F2:  lda     PictureAnimDx,y
+@move_mover:
+        lda     PictureAnimDx,y
         clc
         adc     $0529
         sta     $0529
@@ -837,17 +877,19 @@ AnimatePictureSprites:
         stx     $052D
         sty     $052E
         jsr     DrawMetaspriteFlip
-@LA614:  ldy     $0530
+@step_second:
+        ldy     $0530
         ldx     $052F
         cpx     #$00
-        bne     @LA622
+        bne     @get_frame2
         iny
         ldx     PictureAnim2Times,y
-@LA622:  lda     PictureAnim2Frames,y
+@get_frame2:
+        lda     PictureAnim2Frames,y
         cmp     #$FF
-        beq     @LA641
+        beq     @done
         cmp     #$FE
-        beq     @LA642
+        beq     @blank_frame2
         sta     sprite_id
         dex
         stx     $052F
@@ -857,9 +899,10 @@ AnimatePictureSprites:
         lda     #$A8
         sta     sprite_y
         jsr     DrawMetaspriteFlip
-@LA641:  rts
+@done:  rts
 
-@LA642:  dex
+@blank_frame2:
+        dex
         stx     $052F
         sty     $0530
         rts
@@ -904,7 +947,8 @@ RunBannerSpriteScripts:
         ldx     banner_number
         lda     $8401,x
         sta     banner_sprite_count
-@LA6DE:  ldx     banner_number
+@sprite_loop:
+        ldx     banner_number
         lda     $8429,x
         sta     tmp0
         lda     $844D,x
@@ -914,15 +958,17 @@ RunBannerSpriteScripts:
         lda     (tmp0),y
         tax
         lda     $70,y
-        beq     @LA6FB
-        bpl     @LA707
-        jmp     @LA86E
+        beq     @init_sprite
+        bpl     @running
+        jmp     @next_sprite
 
-@LA6FB:  lda     $847E,x
+@init_sprite:
+        lda     $847E,x
         sta     $72,y
         lda     $8491,x
         sta     $74,y
-@LA707:  lda     $72,y
+@running:
+        lda     $72,y
         sta     sprite_x
         lda     $74,y
         sta     sprite_y
@@ -948,28 +994,32 @@ RunBannerSpriteScripts:
         lda     $78,y
         tay
         cpx     #$00
-        bne     @LA751
-@LA748:  lda     (tmp2),y
-        beq     @LA760
+        bne     @set_frame
+@read_frame_time:
+        lda     (tmp2),y
+        beq     @script_end
         cmp     #$F8
-        bcs     @LA76C
+        bcs     @frame_control
         tax
-@LA751:  lda     (tmp0),y
+@set_frame:
+        lda     (tmp0),y
         sta     sprite_id
         dex
-        bne     @LA7C5
+        bne     @save_frame_state
         iny
-        jmp     @LA7C5
+        jmp     @save_frame_state
 
         .byte   $B1,$02,$D0,$0C
-@LA760:  ldy     banner_sprite_count
+@script_end:
+        ldy     banner_sprite_count
         dey
         lda     #$FF
         sta     $70,y
-        jmp     @LA86E
+        jmp     @next_sprite
 
-@LA76C:  cmp     #$FE
-        bne     @LA77E
+@frame_control:
+        cmp     #$FE
+        bne     @not_frame_jump
         iny
         lda     (tmp2),y
         iny
@@ -978,10 +1028,11 @@ RunBannerSpriteScripts:
         sec
         sbc     $82
         tay
-        jmp     @LA748
+        jmp     @read_frame_time
 
-@LA77E:  cmp     #$FF
-        bne     @LA7BE
+@not_frame_jump:
+        cmp     #$FF
+        bne     @set_side_mode
         iny
         lda     (tmp2),y
         iny
@@ -990,22 +1041,24 @@ RunBannerSpriteScripts:
         ldy     banner_sprite_count
         dey
         lda     $7E,y
-        beq     @LA7AA
+        beq     @frame_repeat_start
         sec
         sbc     #$01
         sta     $7E,y
-        beq     @LA7A4
+        beq     @frame_repeat_done
         lda     $83
         sec
         sbc     $82
         tay
-        jmp     @LA748
+        jmp     @read_frame_time
 
-@LA7A4:  ldy     $83
+@frame_repeat_done:
+        ldy     $83
         iny
-        jmp     @LA748
+        jmp     @read_frame_time
 
-@LA7AA:  ldy     $83
+@frame_repeat_start:
+        ldy     $83
         lda     (tmp2),y
         ldy     banner_sprite_count
         dey
@@ -1014,13 +1067,15 @@ RunBannerSpriteScripts:
         sec
         sbc     $82
         tay
-        jmp     @LA748
+        jmp     @read_frame_time
 
-@LA7BE:  iny
+@set_side_mode:
+        iny
         sta     banner_side_mode
-        jmp     @LA748
+        jmp     @read_frame_time
 
-@LA7C5:  tya
+@save_frame_state:
+        tya
         ldy     banner_sprite_count
         dey
         sta     $78,y
@@ -1030,15 +1085,17 @@ RunBannerSpriteScripts:
         lda     $7C,y
         tay
         cpx     #$00
-        bne     @LA7DE
+        bne     @move_timer
         lda     (tmp6),y
         tax
-@LA7DE:  dex
-        bne     @LA837
+@move_timer:
+        dex
+        bne     @apply_move
         iny
-@LA7E2:  lda     (tmp6),y
+@read_move_time:
+        lda     (tmp6),y
         cmp     #$FE
-        bne     @LA7F6
+        bne     @not_move_jump
         iny
         lda     (tmp6),y
         iny
@@ -1047,10 +1104,11 @@ RunBannerSpriteScripts:
         sec
         sbc     $82
         tay
-        jmp     @LA7E2
+        jmp     @read_move_time
 
-@LA7F6:  cmp     #$FF
-        bne     @LA836
+@not_move_jump:
+        cmp     #$FF
+        bne     @new_move_time
         iny
         lda     (tmp6),y
         iny
@@ -1059,22 +1117,24 @@ RunBannerSpriteScripts:
         ldy     banner_sprite_count
         dey
         lda     $80,y
-        beq     @LA822
+        beq     @move_repeat_start
         sec
         sbc     #$01
         sta     $80,y
-        beq     @LA81C
+        beq     @move_repeat_done
         lda     $83
         sec
         sbc     $82
         tay
-        jmp     @LA7E2
+        jmp     @read_move_time
 
-@LA81C:  ldy     $83
+@move_repeat_done:
+        ldy     $83
         iny
-        jmp     @LA7E2
+        jmp     @read_move_time
 
-@LA822:  ldy     $83
+@move_repeat_start:
+        ldy     $83
         lda     (tmp6),y
         ldy     banner_sprite_count
         dey
@@ -1083,10 +1143,12 @@ RunBannerSpriteScripts:
         sec
         sbc     $82
         tay
-        jmp     @LA7E2
+        jmp     @read_move_time
 
-@LA836:  tax
-@LA837:  lda     (tmp4),y
+@new_move_time:
+        tax
+@apply_move:
+        lda     (tmp4),y
         pha
         tya
         ldy     banner_sprite_count
@@ -1098,9 +1160,9 @@ RunBannerSpriteScripts:
         tax
         and     #$0F
         cmp     #$08
-        bcc     @LA850
+        bcc     @add_dx
         ora     #$F0
-@LA850:  clc
+@add_dx:clc
         adc     $72,y
         sta     $72,y
         txa
@@ -1110,29 +1172,31 @@ RunBannerSpriteScripts:
         lsr     a
         lsr     a
         cmp     #$08
-        bcc     @LA864
+        bcc     @add_dy
         ora     #$F0
-@LA864:  clc
+@add_dy:clc
         adc     $74,y
         sta     $74,y
         jsr     DrawMetaspriteClip
-@LA86E:  dec     banner_sprite_count
-        beq     @LA876
-        jmp     @LA6DE
+@next_sprite:
+        dec     banner_sprite_count
+        beq     @done
+        jmp     @sprite_loop
 
-@LA876:  rts
+@done:  rts
 
 ; After a $40 in banner text: '#' runs InsertNumber, '$' runs InsertNameString, anything else is ignored
 BannerTextEscape:
         cmp     #$23
-        bne     @LA87E
+        bne     @not_number
         jmp     InsertNumber
 
-@LA87E:  cmp     #$24
-        bne     @LA885
+@not_number:
+        cmp     #$24
+        bne     @done
         jmp     InsertNameString
 
-@LA885:  rts
+@done:  rts
 
 ; '$' + digit in banner text: copies name string N ($05B4 + 11*N) into the PPU queue; carry set if the line ran out of room
 InsertNameString:
@@ -1142,21 +1206,23 @@ InsertNameString:
         sbc     #$30
         jsr     SelectNameString
         lda     $051A
-        bne     @LA896
+        bne     @has_text
         clc
         rts
 
-@LA896:  tya
+@has_text:
+        tya
         pha
         ldy     #$00
-@LA89A:  lda     ($DA),y
+@char_loop:
+        lda     ($DA),y
         iny
         sta     ppu_queue,x
         inx
         dec     tmp4
-        bne     @LA8C5
+        bne     @next_char
         lda     tmp4+1
-        beq     @LA8CE
+        beq     @line_full
         sta     tmp4
         lda     #$00
         sta     tmp4+1
@@ -1171,14 +1237,16 @@ InsertNameString:
         lda     tmp4
         sta     ppu_queue,x
         inx
-@LA8C5:  dec     $051A
-        bne     @LA89A
+@next_char:
+        dec     $051A
+        bne     @char_loop
         pla
         tay
         clc
         rts
 
-@LA8CE:  pla
+@line_full:
+        pla
         tay
         sec
         rts
@@ -1186,15 +1254,15 @@ InsertNameString:
 ; A = 0-4: points $DA/$DB at the text of name string A ($05B5 + 11*A) and sets $051A to its length
 SelectNameString:
         cmp     #$00
-        beq     @LA8E4
+        beq     @name0
         cmp     #$01
-        beq     @LA8F6
+        beq     @name1
         cmp     #$02
-        beq     @LA908
+        beq     @name2
         cmp     #$03
-        beq     @LA91A
-        bne     @LA92C
-@LA8E4:  lda     name_strings
+        beq     @name3
+        bne     @name4
+@name0: lda     name_strings
         sec
         sbc     #$01
         sta     $051A
@@ -1204,7 +1272,7 @@ SelectNameString:
         sta     $DB
         rts
 
-@LA8F6:  lda     name_strings+11
+@name1: lda     name_strings+11
         sec
         sbc     #$01
         sta     $051A
@@ -1214,7 +1282,7 @@ SelectNameString:
         sta     $DB
         rts
 
-@LA908:  lda     name_strings+22
+@name2: lda     name_strings+22
         sec
         sbc     #$01
         sta     $051A
@@ -1224,7 +1292,7 @@ SelectNameString:
         sta     $DB
         rts
 
-@LA91A:  lda     name_strings+33
+@name3: lda     name_strings+33
         sec
         sbc     #$01
         sta     $051A
@@ -1234,7 +1302,7 @@ SelectNameString:
         sta     $DB
         rts
 
-@LA92C:  lda     name_strings+44
+@name4: lda     name_strings+44
         sec
         sbc     #$01
         sta     $051A
@@ -1256,23 +1324,26 @@ InsertNumber:
         tya
         pha
         ldy     #$05
-@LA950:  lda     $051C,y
+@digit_loop:
+        lda     $051C,y
         dey
         cmp     #$30
-        bne     @LA963
+        bne     @queue_digit
         lda     $051B
-        beq     @LA961
+        beq     @print_zero
         cpy     #$FF
-        bne     @LA950
-@LA961:  lda     #$30
-@LA963:  sta     ppu_queue,x
+        bne     @digit_loop
+@print_zero:
+        lda     #$30
+@queue_digit:
+        sta     ppu_queue,x
         inx
         lda     #$00
         sta     $051B
         dec     tmp4
-        bne     @LA990
+        bne     @next_digit
         lda     tmp4+1
-        beq     @LA998
+        beq     @line_full
         sta     tmp4
         lda     #$00
         sta     tmp4+1
@@ -1287,14 +1358,16 @@ InsertNumber:
         lda     tmp4
         sta     ppu_queue,x
         inx
-@LA990:  cpy     #$FF
-        bne     @LA950
+@next_digit:
+        cpy     #$FF
+        bne     @digit_loop
         pla
         tay
         clc
         rts
 
-@LA998:  pla
+@line_full:
+        pla
         tay
         sec
         rts
@@ -1302,29 +1375,34 @@ InsertNumber:
 ; A = 0: population, 1: the constant 10,000; writes 6 ASCII digits ($30-$39) to $051C-$0521, most significant last
 FormatBannerNumber:
         cmp     #$00
-        beq     @LA9A4
+        beq     @population
         cmp     #$01
-        beq     @LA9B9
-@LA9A4:  lda     population
+        beq     @ten_thousand
+@population:
+        lda     population
         sta     $0517
         lda     population+1
         sta     $0518
         lda     population+2
         sta     $0519
-        jmp     @LA9C8
+        jmp     @convert
 
-@LA9B9:  lda     #$10
+@ten_thousand:
+        lda     #$10
         sta     $0517
         lda     #$27
         sta     $0518
         lda     #$00
         sta     $0519
-@LA9C8:  tya
+@convert:
+        tya
         pha
         ldy     #$05
-@LA9CC:  lda     #$00
+@digit_loop:
+        lda     #$00
         sta     $051C,y
-@LA9D1:  sec
+@subtract_loop:
+        sec
         lda     $0517
         sbc     BannerNumPowLo,y
         sta     $0517
@@ -1334,13 +1412,14 @@ FormatBannerNumber:
         lda     $0519
         sbc     BannerNumPowHi,y
         sta     $0519
-        bcc     @LA9FA
+        bcc     @undo_subtract
         lda     $051C,y
         clc
         adc     #$01
         sta     $051C,y
-        bne     @LA9D1
-@LA9FA:  clc
+        bne     @subtract_loop
+@undo_subtract:
+        clc
         lda     $0517
         adc     BannerNumPowLo,y
         sta     $0517
@@ -1355,7 +1434,7 @@ FormatBannerNumber:
         adc     #$30
         sta     $051C,y
         dey
-        bpl     @LA9CC
+        bpl     @digit_loop
         pla
         tay
         rts
@@ -1374,51 +1453,56 @@ StoreBannerItem:
         ldx     #$0F
         lda     banner_number
         cmp     #$02
-        beq     @LAA5A
+        beq     @store_item
         ldx     #$01
         cmp     #$0B
-        beq     @LAA5A
+        beq     @store_item
         cmp     #$15
-        beq     @LAA6D
+        beq     @done
         cmp     #$0D
-        bcc     @LAA6D
+        bcc     @done
         cmp     #$1B
-        bcs     @LAA6D
+        bcs     @done
         sec
         sbc     #$0B
         tax
         cpx     #$0B
-        bcc     @LAA5A
+        bcc     @store_item
         dex
-@LAA5A:  txa
+@store_item:
+        txa
         pha
         ldx     #$FF
         ldy     #$04
-@LAA60:  inx
+@find_slot:
+        inx
         lda     building_slots,x
-        beq     @LAA69
+        beq     @slot_found
         dey
-        bne     @LAA60
-@LAA69:  pla
+        bne     @find_slot
+@slot_found:
+        pla
         sta     building_slots,x
-@LAA6D:  rts
+@done:  rts
 
 ; Banner $0C: $0614/$0615 = sim_year + 10; banner $15: $0612/$0613 = sim_year + 1 (bank $0A milestones compare sim_year with these)
 SetBannerFollowUpYear:
         lda     banner_number
         cmp     #$0C
-        beq     @LAA79
+        beq     @banner_0c
         cmp     #$15
-        beq     @LAA85
+        beq     @banner_15
         rts
 
-@LAA79:  lda     #$0A
+@banner_0c:
+        lda     #$0A
         jsr     SimYearPlusA
         sta     $0614
         stx     $0615
         rts
 
-@LAA85:  lda     #$01
+@banner_15:
+        lda     #$01
         jsr     SimYearPlusA
         sta     $0612
         stx     $0613
@@ -1430,9 +1514,9 @@ SimYearPlusA:
         clc
         adc     sim_year
         lda     sim_year
-        bcc     @LAA9E
+        bcc     @done
         inx
-@LAA9E:  rts
+@done:  rts
 
 ; Waits until BannerQueuesBusy is clear, then queues the 21-row, 25-tile banner box one row per frame
 DrawBannerFrame:
@@ -1440,7 +1524,8 @@ DrawBannerFrame:
         bcs     DrawBannerFrame
         lda     #$00
         sta     tmp0
-@LAAA8:  lda     tmp0
+@row_loop:
+        lda     tmp0
         pha
         jsr     FrameRowAddress
         jsr     QueueFrameRow
@@ -1450,7 +1535,7 @@ DrawBannerFrame:
         inc     tmp0
         lda     tmp0
         cmp     #$15
-        bcc     @LAAA8
+        bcc     @row_loop
         rts
 
 ; For frame row tmp0: tmp0+1/tmp2 = nametable offset of that row, column 7 (from the scroll); tmp2+1/tmp4 = tiles before/after the row wraps
@@ -1460,33 +1545,35 @@ FrameRowAddress:
         clc
         adc     tmp0
         cmp     #$1E
-        bcc     @LAACC
+        bcc     @row_ok
         sbc     #$1E
-@LAACC:  sta     tmp0+1
+@row_ok:sta     tmp0+1
         lda     scroll_x
         lsr     a
         clc
         adc     #$07
         cmp     #$20
-        bcc     @LAADA
+        bcc     @col_ok
         sbc     #$20
-@LAADA:  sta     tmp2
+@col_ok:sta     tmp2
         lda     #$20
         sec
         sbc     tmp2
         cmp     #$19
-        bcs     @LAAF0
+        bcs     @no_wrap
         sta     tmp2+1
         lda     #$19
         sec
         sbc     tmp2+1
         sta     tmp4
-        bne     @LAAF8
-@LAAF0:  lda     #$19
+        bne     @calc_offset
+@no_wrap:
+        lda     #$19
         sta     tmp2+1
         lda     #$00
         sta     tmp4
-@LAAF8:  lda     tmp0+1
+@calc_offset:
+        lda     tmp0+1
         ldx     #$20
         stx     MMC5_MUL_B
         sta     MMC5_MUL_A
@@ -1520,14 +1607,15 @@ QueueFrameRow:
         lda     tmp4+1
         sta     ppu_queue,x
         inx
-@LAB38:  lda     FrameRowTiles,y
+@tile_loop:
+        lda     FrameRowTiles,y
         iny
         sta     ppu_queue,x
         inx
         dec     tmp4+1
-        bne     @LAB38
+        bne     @tile_loop
         lda     tmp6
-        beq     @LAB67
+        beq     @tiles_done
         sta     tmp4+1
         lda     #$00
         sta     tmp6
@@ -1542,9 +1630,10 @@ QueueFrameRow:
         lda     tmp4+1
         sta     ppu_queue,x
         inx
-        jmp     @LAB38
+        jmp     @tile_loop
 
-@LAB67:  ldy     tmp6+1
+@tiles_done:
+        ldy     tmp6+1
         stx     tmp6+1
         ldx     ram_queue_write
         lda     tmp0+1
@@ -1557,14 +1646,15 @@ QueueFrameRow:
         lda     tmp2+1
         sta     ram_queue,x
         inx
-@LAB81:  lda     FrameRowAttrs,y
+@attr_loop:
+        lda     FrameRowAttrs,y
         iny
         sta     ram_queue,x
         inx
         dec     tmp2+1
-        bne     @LAB81
+        bne     @attr_loop
         lda     tmp4
-        beq     @LABB0
+        beq     @done
         sta     tmp2+1
         lda     #$00
         sta     tmp4
@@ -1579,9 +1669,9 @@ QueueFrameRow:
         lda     tmp2+1
         sta     ram_queue,x
         inx
-        jmp     @LAB81
+        jmp     @attr_loop
 
-@LABB0:  ldy     tmp6+1
+@done:  ldy     tmp6+1
         sty     ppu_queue_write
         stx     ram_queue_write
         rts
@@ -1631,14 +1721,14 @@ FrameRowTiles:
 BannerQueuesBusy:
         lda     ppu_queue_read
         cmp     ppu_queue_write
-        bne     @LACD4
+        bne     @busy
         lda     ram_queue_read
         cmp     ram_queue_write
-        bne     @LACD4
+        bne     @busy
         clc
         rts
 
-@LACD4:  sec
+@busy:  sec
         rts
 
         .byte   $A5,$40,$F0,$01,$60,$AD,$3C,$05
@@ -1696,30 +1786,33 @@ YearToDigits:
         lda     #$04
         sta     tmp2
         ldy     #$00
-@LADE7:  jsr     NextYearDigit
+@digit_loop:
+        jsr     NextYearDigit
         sta     tile_buffer,x
         inx
         iny
         iny
         dec     tmp2
-        bne     @LADE7
+        bne     @digit_loop
         rts
 
 ; Digit Y/2 of the 16-bit value in tmp0: subtracts YearDigitPowers entry Y until negative; A = count
 NextYearDigit:
         lda     #$00
         sta     tmp2+1
-@LADF9:  lda     tmp0
+@subtract_loop:
+        lda     tmp0
         sec
         sbc     YearDigitPowers,y
         sta     tmp0
         lda     tmp0+1
         sbc     YearDigitPowers+1,y
         sta     tmp0+1
-        bcc     @LAE0E
+        bcc     @undo_subtract
         inc     tmp2+1
-        bne     @LADF9
-@LAE0E:  lda     tmp0
+        bne     @subtract_loop
+@undo_subtract:
+        lda     tmp0
         clc
         adc     YearDigitPowers,y
         sta     tmp0
@@ -1739,12 +1832,13 @@ MonthToText:
         tay
         lda     #$03
         sta     tmp0
-@LAE2E:  lda     MonthNames,y
+@letter_loop:
+        lda     MonthNames,y
         iny
         sta     tile_buffer,x
         inx
         dec     tmp0
-        bne     @LAE2E
+        bne     @letter_loop
         rts
 
 ; Interleaved pairs (read as +0 and +1). 16-bit words 1000, 100, 10, 1
@@ -1764,33 +1858,35 @@ DateDisplayAddress:
         clc
         adc     #$1A
         cmp     #$1E
-        bcc     @LAE73
+        bcc     @row_ok
         sbc     #$1E
-@LAE73:  sta     tmp0+1
+@row_ok:sta     tmp0+1
         lda     scroll_x
         lsr     a
         clc
         adc     #$16
         cmp     #$20
-        bcc     @LAE81
+        bcc     @col_ok
         sbc     #$20
-@LAE81:  sta     tmp0
+@col_ok:sta     tmp0
         clc
         adc     #$07
         cmp     #$20
-        bcc     @LAE97
+        bcc     @no_wrap
         sbc     #$1F
         sta     tmp2+1
         lda     #$08
         sec
         sbc     tmp2+1
         sta     tmp2
-        bne     @LAE9F
-@LAE97:  lda     #$08
+        bne     @calc_address
+@no_wrap:
+        lda     #$08
         sta     tmp2
         lda     #$00
         sta     tmp2+1
-@LAE9F:  lda     tmp0+1
+@calc_address:
+        lda     tmp0+1
         ldx     #$20
         stx     MMC5_MUL_B
         sta     MMC5_MUL_A
@@ -1798,9 +1894,10 @@ DateDisplayAddress:
         ldx     MMC5_MUL_B
         clc
         adc     tmp0
-        bcc     @LAEB5
+        bcc     @no_carry
         inx
-@LAEB5:  sta     tmp0
+@no_carry:
+        sta     tmp0
         stx     tmp0+1
         rts
 
@@ -1822,14 +1919,15 @@ QueueDateText:
         lda     tmp4
         sta     ppu_queue,x
         inx
-@LAEDA:  lda     tile_buffer,y
+@tile_loop:
+        lda     tile_buffer,y
         iny
         sta     ppu_queue,x
         inx
         dec     tmp4
-        bne     @LAEDA
+        bne     @tile_loop
         lda     tmp4+1
-        beq     @LAF09
+        beq     @done
         sta     tmp4
         lda     #$00
         sta     tmp4+1
@@ -1844,9 +1942,9 @@ QueueDateText:
         lda     tmp4
         sta     ppu_queue,x
         inx
-        jmp     @LAEDA
+        jmp     @tile_loop
 
-@LAF09:  stx     ppu_queue_write
+@done:  stx     ppu_queue_write
         rts
 
         .byte   $A6,$10,$A5,$00,$9D,$00,$04,$E8
@@ -1869,35 +1967,38 @@ RunSaveMenuChoice:
         pla
         tax
         cpx     #$00
-        bne     @LAF72
+        bne     @not_save
         lda     #$01
         sta     sfx_request
         farcall SaveCityWithPrompt, $00, $F3
-        jmp     @LAF9B
+        jmp     @done
 
-@LAF72:  dex
-        bne     @LAF7F
+@not_save:
+        dex
+        bne     @not_load
         farcall LoadCityWithPrompt, $00, $F3
-        jmp     @LAF9B
+        jmp     @done
 
-@LAF7F:  dex
-        bne     @LAF90
+@not_load:
+        dex
+        bne     @power_off
         lda     #$01
         sta     sfx_request
         farcall QuitToTitle, $00, $F3
-        jmp     @LAF9B
+        jmp     @done
 
-@LAF90:  lda     #$01
+@power_off:
+        lda     #$01
         sta     sfx_request
         farcall QuitToPowerOff, $00, $F3
-@LAF9B:  lda     #$00
+@done:  lda     #$00
         sta     display_mode
         rts
 
 ; Asks yes/no; on Yes runs SaveCity, closes the window and returns carry set; otherwise carry clear
 SaveCityWithPrompt:
         jsr     AskYesNo
-        bcs     @LAFBA
+        bcs     @declined
         jsr     SaveCity
         jsr     HideAllSprites
         jsr     WaitForNmi
@@ -1906,7 +2007,8 @@ SaveCityWithPrompt:
         sec
         rts
 
-@LAFBA:  clc
+@declined:
+        clc
         rts
 
 ; Copies city_map/power_bitmap to $88DF, $87ED-$8864 to $8867, and $05B4-$0633 to $9F6F; sets save_exists and $9FEF to 1 and stores the checksum
@@ -1922,32 +2024,37 @@ SaveCity:
         lda     #$88
         sta     tmp2+1
         ldy     #$00
-@LAFD3:  lda     (tmp0),y
+@map_loop:
+        lda     (tmp0),y
         sta     (tmp2),y
         inc     tmp0
-        bne     @LAFDD
+        bne     @inc_dest
         inc     tmp0+1
-@LAFDD:  inc     tmp2
-        bne     @LAFE3
+@inc_dest:
+        inc     tmp2
+        bne     @check_end
         inc     tmp2+1
-@LAFE3:  lda     tmp0
+@check_end:
+        lda     tmp0
         cmp     #$90
-        bne     @LAFD3
+        bne     @map_loop
         lda     tmp0+1
         cmp     #$76
-        bne     @LAFD3
+        bne     @map_loop
         ldx     #$00
-@LAFF1:  lda     $87ED,x
+@copy_block2:
+        lda     $87ED,x
         sta     $8867,x
         inx
         cpx     #$78
-        bne     @LAFF1
+        bne     @copy_block2
         ldx     #$00
-@LAFFE:  lda     name_strings,x
+@copy_names:
+        lda     name_strings,x
         sta     $9F6F,x
         inx
         cpx     #$80
-        bne     @LAFFE
+        bne     @copy_names
         lda     #$01
         sta     save_exists
         sta     $9FEF
@@ -1978,7 +2085,8 @@ RunYesNoPrompt:
         lda     #$00
         sta     yes_no_choice
         farcall OpenWindow, $FC, $FD
-@LB047:  lda     #$00
+@input_loop:
+        lda     #$00
         sta     oam_used
         jsr     WaitForNmi
         lda     #$37
@@ -1986,41 +2094,47 @@ RunYesNoPrompt:
         jsr     DrawYesNoCursor
         lda     pad1_pressed
         and     #$80
-        bne     @LB07B
+        bne     @a_pressed
         lda     pad1_pressed
         and     #$40
-        bne     @LB09C
+        bne     @b_pressed
         lda     pad1_pressed
         and     #$0F
-        beq     @LB047
+        beq     @input_loop
         lda     #$40
         sta     sfx2_request
         lda     yes_no_choice
-        beq     @LB076
+        beq     @select_second
         dec     yes_no_choice
-        beq     @LB047
-@LB076:  inc     yes_no_choice
-        bne     @LB047
-@LB07B:  lda     yes_no_choice
-        bne     @LB097
+        beq     @input_loop
+@select_second:
+        inc     yes_no_choice
+        bne     @input_loop
+@a_pressed:
+        lda     yes_no_choice
+        bne     @no_chosen
         jsr     HideAllSprites
         jsr     DrawYesChosen
         lda     #$20
         sta     sfx2_request
         lda     #$18
         sta     tmp0
-@LB08E:  jsr     WaitForNmi
+@wait_loop:
+        jsr     WaitForNmi
         dec     tmp0
-        bne     @LB08E
+        bne     @wait_loop
         clc
         rts
 
-@LB097:  lda     #$00
+@no_chosen:
+        lda     #$00
         pha
-        beq     @LB09F
-@LB09C:  lda     #$FF
+        beq     @close_window
+@b_pressed:
+        lda     #$FF
         pha
-@LB09F:  jsr     HideAllSprites
+@close_window:
+        jsr     HideAllSprites
         jsr     DrawNoChosen
         lda     #$20
         sta     sfx2_request
@@ -2038,9 +2152,9 @@ RunYesNoPrompt:
 DrawYesNoCursor:
         lda     #$00
         ldx     yes_no_choice
-        beq     @LB0C9
+        beq     @set_x
         lda     #$30
-@LB0C9:  clc
+@set_x: clc
         adc     #$78
         sta     sprite_x
         lda     #$90
@@ -2056,13 +2170,15 @@ DrawYesChosen:
         lda     #$0C
         sta     sprite_id
         lda     #$60
-        bne     LB0EB
+        bne     DrawChosenMarkAtX
 ; Draws metasprite $0D at (x $90, y $88)
 DrawNoChosen:
         lda     #$0D
         sta     sprite_id
         lda     #$90
-LB0EB:  sta     sprite_x
+; A = x: draws metasprite sprite_id at (A, y $88) with attributes 0; shared tail of DrawYesChosen/DrawNoChosen
+DrawChosenMarkAtX:
+        sta     sprite_x
         lda     #$88
         sta     sprite_y
         lda     #$00
@@ -2072,16 +2188,17 @@ LB0EB:  sta     sprite_x
 ; If save_exists is 0 plays effect 2 and returns. Otherwise sets start_type 0, asks (AskYesNoLoad), and on Yes runs LoadCity, fades out and drops 16 bytes of stack. Tentative: that restarts the game with the loaded city
 LoadCityWithPrompt:
         lda     save_exists
-        bne     @LB103
+        bne     @has_save
         lda     #$02
         sta     sfx_request
-        bne     @LB12E
-@LB103:  lda     #$00
+        bne     @done
+@has_save:
+        lda     #$00
         sta     start_type
         lda     #$01
         sta     sfx_request
         jsr     AskYesNoLoad
-        bcs     @LB12E
+        bcs     @done
         jsr     LoadCity
         jsr     HideAllSprites
         jsr     WaitForNmi
@@ -2094,7 +2211,7 @@ LoadCityWithPrompt:
         adc     #$10
         tax
         txs
-@LB12E:  clc
+@done:  clc
         rts
 
 ; Like AskYesNo but with $8B = $10 (a different window)
@@ -2122,32 +2239,37 @@ LoadCity:
         lda     #$60
         sta     tmp2+1
         ldy     #$00
-@LB15A:  lda     (tmp0),y
+@map_loop:
+        lda     (tmp0),y
         sta     (tmp2),y
         inc     tmp0
-        bne     @LB164
+        bne     @inc_dest
         inc     tmp0+1
-@LB164:  inc     tmp2
-        bne     @LB16A
+@inc_dest:
+        inc     tmp2
+        bne     @check_end
         inc     tmp2+1
-@LB16A:  lda     tmp2
+@check_end:
+        lda     tmp2
         cmp     #$90
-        bne     @LB15A
+        bne     @map_loop
         lda     tmp2+1
         cmp     #$76
-        bne     @LB15A
+        bne     @map_loop
         ldx     #$00
-@LB178:  lda     $8867,x
+@copy_block2:
+        lda     $8867,x
         sta     $87ED,x
         inx
         cpx     #$78
-        bne     @LB178
+        bne     @copy_block2
         ldx     #$00
-@LB185:  lda     $9F6F,x
+@copy_names:
+        lda     $9F6F,x
         sta     name_strings,x
         inx
         cpx     #$80
-        bne     @LB185
+        bne     @copy_names
         jsr     WramWriteDisable
         inc     bankswitch_lock
         rts
@@ -2155,35 +2277,39 @@ LoadCity:
 ; Asks yes/no: B returns; Yes saves first; Yes or No then goes to PowerOffScreen
 QuitToPowerOff:
         jsr     AskYesNo
-        bcc     @LB1A1
+        bcc     @save_first
         cmp     #$FF
-        bne     @LB1B7
+        bne     @power_off
         clc
         rts
 
-@LB1A1:  jsr     SaveCity
+@save_first:
+        jsr     SaveCity
         jsr     HideAllSprites
         jsr     WaitForNmi
         farcall CloseWindow, $FC, $FD
         jsr     SetDefaultChrBanks
         jsr     FadeOut
-@LB1B7:  jmp     PowerOffScreen
+@power_off:
+        jmp     PowerOffScreen
 
 ; Asks yes/no: B returns; Yes saves first; then sets $0583 to 0 (title screen), fades out and drops 16 bytes of stack
 QuitToTitle:
         jsr     AskYesNo
-        bcc     @LB1C5
+        bcc     @save_first
         cmp     #$FF
-        bne     @LB1D8
+        bne     @to_title
         clc
         rts
 
-@LB1C5:  jsr     SaveCity
+@save_first:
+        jsr     SaveCity
         jsr     HideAllSprites
         jsr     WaitForNmi
         farcall CloseWindow, $FC, $FD
         jsr     SetDefaultChrBanks
-@LB1D8:  lda     #$00
+@to_title:
+        lda     #$00
         sta     $0583
         jsr     FadeOut
         tsx
@@ -2222,12 +2348,13 @@ PowerOffScreen:
         sta     PPUMASK
         jsr     FadeIn
         jsr     DrawPowerOffSprites
-@LB229:  lda     #$FF
+@forever:
+        lda     #$FF
         sta     main_thread_busy
         jsr     WaitForNmi
         jsr     DrawPowerOffSprites
         jsr     HideUnusedSprites
-        jmp     @LB229
+        jmp     @forever
 
 ; Fills the 960 tiles of nametable $2000 with $20 and all of ExRAM ($5C00-$5FFF) with $59
 ClearScreenAndExram:
@@ -2237,12 +2364,14 @@ ClearScreenAndExram:
         stx     PPUADDR
         ldy     #$1E
         lda     #$20
-@LB248:  ldx     #$20
-@LB24A:  sta     PPUDATA
+@row_loop:
+        ldx     #$20
+@tile_loop:
+        sta     PPUDATA
         dex
-        bne     @LB24A
+        bne     @tile_loop
         dey
-        bne     @LB248
+        bne     @row_loop
         lda     #$02
         sta     MMC5_EXRAM_MODE
         lda     #$5C
@@ -2252,14 +2381,15 @@ ClearScreenAndExram:
         ldy     #$00
         ldx     #$04
         lda     #$59
-@LB266:  sta     (tmp0),y
+@exram_loop:
+        sta     (tmp0),y
         iny
-        bne     @LB266
+        bne     @exram_loop
         dex
-        beq     @LB272
+        beq     @done
         inc     tmp0+1
-        bne     @LB266
-@LB272:  lda     #$01
+        bne     @exram_loop
+@done:  lda     #$01
         sta     MMC5_EXRAM_MODE
         rts
 
@@ -2274,22 +2404,24 @@ DrawPowerOffText:
         ldx     #$E6
         sta     PPUADDR
         stx     PPUADDR
-@LB28C:  lda     (tmp0),y
-        bmi     @LB296
+@line1_loop:
+        lda     (tmp0),y
+        bmi     @line2
         sta     PPUDATA
         iny
-        bne     @LB28C
-@LB296:  iny
+        bne     @line1_loop
+@line2: iny
         lda     #$22
         ldx     #$26
         sta     PPUADDR
         stx     PPUADDR
-@LB2A1:  lda     (tmp0),y
-        bmi     @LB2AB
+@line2_loop:
+        lda     (tmp0),y
+        bmi     @done
         sta     PPUDATA
         iny
-        bne     @LB2A1
-@LB2AB:  rts
+        bne     @line2_loop
+@done:  rts
 
         .byte   $54,$75,$72,$6E,$20,$6F,$66,$66
         .byte   $20,$70,$6F,$77,$65,$72,$20,$73
@@ -2307,26 +2439,30 @@ DrawPowerOffSprites:
         jsr     DrawMetaspriteFlip
         lda     $0582
         ldx     #$00
-@LB2E4:  cmp     PowerOffAnimSteps,x
-        bcc     @LB2ED
+@find_step:
+        cmp     PowerOffAnimSteps,x
+        bcc     @found_step
         inx
         inx
-        bcs     @LB2E4
-@LB2ED:  lda     PowerOffAnimSteps+1,x
+        bcs     @find_step
+@found_step:
+        lda     PowerOffAnimSteps+1,x
         cmp     #$FF
-        beq     @LB301
+        beq     @advance_counter
         sta     sprite_id
         lda     #$78
         sta     sprite_x
         lda     #$48
         sta     sprite_y
         jsr     DrawMetaspriteFlip
-@LB301:  ldx     $0582
+@advance_counter:
+        ldx     $0582
         inx
         cpx     #$52
-        bcc     @LB30B
+        bcc     @store_counter
         ldx     #$00
-@LB30B:  stx     $0582
+@store_counter:
+        stx     $0582
         rts
 
 ; Interleaved pairs (read as +0 and +1). Pairs (limit, metasprite): the first pair whose limit is above $0582 is drawn; $FF = nothing
@@ -2356,13 +2492,14 @@ GenerateMap:
         jsr     NextRandom
         jsr     NextRandom
         cmp     #$2B
-        bcs     @LB354
+        bcs     @normal_map
         jsr     GenBorderedMap
         lda     #$00
         sta     bankswitch_lock
         rts
 
-@LB354:  jsr     ClearCityMap
+@normal_map:
+        jsr     ClearCityMap
         jsr     PickGenStart
         jsr     GenWalksFromStart
         jsr     GenBlobs
@@ -2379,30 +2516,34 @@ GenBorderedMap:
         lda     #$4B
         sta     gen_x
         sta     gen_y
-@LB379:  lda     #$02
+@fill_loop:
+        lda     #$02
         ldx     gen_x
         cpx     #$02
-        bcc     @LB393
+        bcc     @set_value
         cpx     #$4A
-        bcs     @LB393
+        bcs     @set_value
         ldx     gen_y
         cpx     #$02
-        bcc     @LB393
+        bcc     @set_value
         cpx     #$4A
-        bcs     @LB393
+        bcs     @set_value
         lda     #$00
-@LB393:  jsr     SetGenTile
+@set_value:
+        jsr     SetGenTile
         dec     gen_y
-        bpl     @LB379
+        bpl     @fill_loop
         dec     gen_x
-        bmi     @LB3A8
+        bmi     @start_roughen
         lda     #$4B
         sta     gen_y
-        jmp     @LB379
+        jmp     @fill_loop
 
-@LB3A8:  lda     #$00
+@start_roughen:
+        lda     #$00
         sta     gen_x
-@LB3AD:  ldx     #$09
+@top_bottom_loop:
+        ldx     #$09
         jsr     RandomBelowX
         sta     gen_walk_y
         lda     gen_x
@@ -2427,10 +2568,11 @@ GenBorderedMap:
         inx
         stx     gen_x
         cpx     #$4C
-        bcc     @LB3AD
+        bcc     @top_bottom_loop
         lda     #$00
         sta     gen_y
-@LB3F1:  ldx     #$09
+@left_right_loop:
+        ldx     #$09
         jsr     RandomBelowX
         sta     gen_walk_x
         lda     gen_y
@@ -2455,7 +2597,7 @@ GenBorderedMap:
         inx
         stx     gen_y
         cpx     #$4C
-        bcc     @LB3F1
+        bcc     @left_right_loop
         jsr     ShapeValue3Edges
         jsr     ConvertGenValues
         jsr     GenScatterPatches
@@ -2489,17 +2631,19 @@ ClearCityMap:
         lda     #$60
         sta     tmp0+1
         ldy     #$00
-@LB46A:  lda     #$00
+@clear_loop:
+        lda     #$00
         sta     (tmp0),y
         inc     tmp0
-        bne     @LB474
+        bne     @check_end
         inc     tmp0+1
-@LB474:  lda     tmp0+1
+@check_end:
+        lda     tmp0+1
         cmp     #$76
-        bcc     @LB46A
+        bcc     @clear_loop
         lda     tmp0
         cmp     #$90
-        bcc     @LB46A
+        bcc     @clear_loop
         rts
 
 ; Sets ($0573, $0574) and ($0575, $0576) to the same random point, each 26-50
@@ -2547,48 +2691,52 @@ GenWalksFromStart:
 ; Random walk from ($0575, $0576) in direction $057E, running StampWideBrush each step until the point leaves the map; sometimes snaps back to $057F
 WalkWideBrush:
         jsr     WalkPointInRange
-        bcs     @LB50D
+        bcs     @done
         jsr     StampWideBrush
         jsr     NextRandom
         and     #$01
-        beq     @LB4F0
+        beq     @try_turn_left
         inc     gen_dir
-@LB4F0:  jsr     NextRandom
+@try_turn_left:
+        jsr     NextRandom
         and     #$01
-        beq     @LB4FA
+        beq     @try_snap_back
         dec     gen_dir
-@LB4FA:  jsr     NextRandom
+@try_snap_back:
+        jsr     NextRandom
         cmp     #$18
-        bcs     @LB507
+        bcs     @step
         lda     gen_base_dir
         sta     gen_dir
-@LB507:  jsr     StepWalkPoint
+@step:  jsr     StepWalkPoint
         jmp     WalkWideBrush
 
-@LB50D:  rts
+@done:  rts
 
 ; Same as WalkWideBrush but with StampSmallBrush
 WalkSmallBrush:
         jsr     WalkPointInRange
-        bcs     @LB53D
+        bcs     @done
         jsr     StampSmallBrush
         jsr     NextRandom
         and     #$01
-        beq     @LB520
+        beq     @try_turn_left
         inc     gen_dir
-@LB520:  jsr     NextRandom
+@try_turn_left:
+        jsr     NextRandom
         and     #$01
-        beq     @LB52A
+        beq     @try_snap_back
         dec     gen_dir
-@LB52A:  jsr     NextRandom
+@try_snap_back:
+        jsr     NextRandom
         cmp     #$14
-        bcs     @LB537
+        bcs     @step
         lda     gen_base_dir
         sta     gen_dir
-@LB537:  jsr     StepWalkPoint
+@step:  jsr     StepWalkPoint
         jmp     WalkSmallBrush
 
-@LB53D:  rts
+@done:  rts
 
 ; Runs ScatterWalk at 23-72 random points, then ShapeScatterEdges twice. Tentative: forests
 GenScatterPatches:
@@ -2597,7 +2745,8 @@ GenScatterPatches:
         clc
         adc     #$17
         sta     $057C
-@LB549:  ldx     #$4C
+@patch_loop:
+        ldx     #$4C
         jsr     RandomBelowX
         sta     gen_walk_x
         ldx     #$4C
@@ -2605,7 +2754,7 @@ GenScatterPatches:
         sta     gen_walk_y
         jsr     ScatterWalk
         dec     $057C
-        bne     @LB549
+        bne     @patch_loop
         jsr     ShapeScatterEdges
         jsr     ShapeScatterEdges
         rts
@@ -2621,12 +2770,13 @@ ScatterWalk:
         sta     gen_plot_x
         lda     gen_walk_y
         sta     gen_plot_y
-@LB57F:  ldx     #$08
+@step_loop:
+        ldx     #$08
         jsr     RandomBelowX
         sta     gen_dir
         jsr     StepPlotPoint
         jsr     PlotPointInBounds
-        bcs     @LB5BA
+        bcs     @done
         lda     gen_plot_y
         ldx     #$4C
         stx     MMC5_MUL_B
@@ -2641,12 +2791,13 @@ ScatterWalk:
         sta     tmp0+1
         ldy     #$00
         lda     (tmp0),y
-        bne     @LB5B5
+        bne     @next_step
         lda     #$05
         sta     (tmp0),y
-@LB5B5:  dec     $057D
-        bne     @LB57F
-@LB5BA:  rts
+@next_step:
+        dec     $057D
+        bne     @step_loop
+@done:  rts
 
 ; 1-5 random centres, each with 1-7 stamps (StampSmallBrush or, 20%, StampWideBrush) within 3 cells of it. Tentative: lakes
 GenBlobs:
@@ -2655,7 +2806,8 @@ GenBlobs:
         tax
         inx
         stx     $0580
-@LB5C5:  ldx     #$3E
+@centre_loop:
+        ldx     #$3E
         jsr     RandomBelowX
         clc
         adc     #$03
@@ -2669,7 +2821,8 @@ GenBlobs:
         jsr     RandomBelowX
         adc     #$01
         sta     $0581
-@LB5E5:  ldx     #$07
+@stamp_loop:
+        ldx     #$07
         jsr     RandomBelowX
         sec
         sbc     #$03
@@ -2685,15 +2838,17 @@ GenBlobs:
         sta     gen_plot_y
         jsr     NextRandom
         cmp     #$34
-        bcc     @LB610
+        bcc     @wide_stamp
         jsr     StampSmallBrush
-        jmp     @LB613
+        jmp     @next_stamp
 
-@LB610:  jsr     StampWideBrush
-@LB613:  dec     $0581
-        bne     @LB5E5
+@wide_stamp:
+        jsr     StampWideBrush
+@next_stamp:
+        dec     $0581
+        bne     @stamp_loop
         dec     $0580
-        bne     @LB5C5
+        bne     @centre_loop
         rts
 
 ; Moves ($0577, $0578) one cell in direction $057E (0-7, masked)
@@ -2738,7 +2893,8 @@ DirectionDy:
 StampWideBrush:
         lda     #$00
         sta     $0579
-@LB673:  ldx     $0579
+@cell_loop:
+        ldx     $0579
         lda     gen_walk_x
         clc
         adc     WideBrushDx,x
@@ -2748,13 +2904,14 @@ StampWideBrush:
         adc     WideBrushDy,x
         sta     gen_plot_y
         lda     WideBrushValues,x
-        beq     @LB692
+        beq     @next_cell
         jsr     PlotGenTile
-@LB692:  ldx     $0579
+@next_cell:
+        ldx     $0579
         inx
         stx     $0579
         cpx     #$31
-        bcc     @LB673
+        bcc     @cell_loop
         rts
 
 ; 7x7 pattern: 4 in the centre, 2 around it, 3 at the edge, 0 at the corners
@@ -2788,7 +2945,8 @@ WideBrushDy:
 StampSmallBrush:
         lda     #$00
         sta     $057A
-@LB736:  ldx     $057A
+@cell_loop:
+        ldx     $057A
         lda     gen_walk_x
         clc
         adc     SmallBrushDx,x
@@ -2798,13 +2956,14 @@ StampSmallBrush:
         adc     SmallBrushDy,x
         sta     gen_plot_y
         lda     SmallBrushValues,x
-        beq     @LB755
+        beq     @next_cell
         jsr     PlotGenTile
-@LB755:  ldx     $057A
+@next_cell:
+        ldx     $057A
         inx
         stx     $057A
         cpx     #$10
-        bcc     @LB736
+        bcc     @cell_loop
         rts
 
 ; 4x4 pattern: 2 in the middle, 3 around it, 0 at the corners
@@ -2823,7 +2982,7 @@ SmallBrushDy:
 PlotGenTile:
         pha
         jsr     PlotPointInBounds
-        bcs     @LB7C7
+        bcs     @keep_cell
         lda     gen_plot_y
         ldx     #$4C
         stx     MMC5_MUL_B
@@ -2838,59 +2997,66 @@ PlotGenTile:
         sta     tmp0+1
         ldy     #$00
         lda     (tmp0),y
-        beq     @LB7C9
+        beq     @write_value
         cmp     #$04
-        beq     @LB7C7
+        beq     @keep_cell
         cmp     #$02
-        bne     @LB7C9
+        bne     @write_value
         pla
         cmp     #$04
-        beq     @LB7CA
+        beq     @store
         rts
 
-@LB7C7:  pla
+@keep_cell:
+        pla
         rts
 
-@LB7C9:  pla
-@LB7CA:  sta     (tmp0),y
+@write_value:
+        pla
+@store: sta     (tmp0),y
         rts
 
 ; Carry clear if $0577 and $0578 are both below 76
 PlotPointInBounds:
         lda     gen_plot_x
         cmp     #$4C
-        bcs     @LB7DD
+        bcs     @out_of_bounds
         lda     gen_plot_y
         cmp     #$4C
-        bcs     @LB7DD
+        bcs     @out_of_bounds
         clc
         rts
 
-@LB7DD:  sec
+@out_of_bounds:
+        sec
         rts
 
 ; Carry clear if $0575 and $0576 are each in -4..73
 WalkPointInRange:
         lda     gen_walk_x
-        bpl     @LB7EA
+        bpl     @x_positive
         cmp     #$FC
-        bcc     @LB800
-        bcs     @LB7EE
-@LB7EA:  cmp     #$4A
-        bcs     @LB800
-@LB7EE:  lda     gen_walk_y
-        bpl     @LB7F9
+        bcc     @out_of_range
+        bcs     @check_y
+@x_positive:
+        cmp     #$4A
+        bcs     @out_of_range
+@check_y:
+        lda     gen_walk_y
+        bpl     @y_positive
         cmp     #$FC
-        bcc     @LB800
+        bcc     @out_of_range
         clc
         rts
 
-@LB7F9:  cmp     #$4A
-        bcs     @LB800
-        bcs     @LB800
+@y_positive:
+        cmp     #$4A
+        bcs     @out_of_range
+        bcs     @out_of_range
         rts
 
-@LB800:  sec
+@out_of_range:
+        sec
         rts
 
 ; For each cell holding 1-127, builds a mask of which of its 4 neighbours are on the map and hold 1-127, and replaces it with ScatterEdgeShapes[mask] (cells with too few neighbours become 0)
@@ -2898,7 +3064,8 @@ ShapeScatterEdges:
         lda     #$00
         sta     gen_walk_x
         sta     gen_walk_y
-@LB80A:  lda     gen_walk_y
+@cell_loop:
+        lda     gen_walk_y
         ldx     #$4C
         stx     MMC5_MUL_B
         sta     MMC5_MUL_A
@@ -2912,14 +3079,15 @@ ShapeScatterEdges:
         sta     tmp0+1
         ldy     #$00
         lda     (tmp0),y
-        bmi     @LB88D
-        beq     @LB88D
+        bmi     @next_cell
+        beq     @next_cell
         lda     #$00
         sta     $057B
         sty     tmp4
-@LB835:  ldy     tmp4
+@neighbour_loop:
+        ldy     tmp4
         cpy     #$04
-        bcs     @LB883
+        bcs     @replace_cell
         lda     gen_walk_x
         clc
         adc     NeighbourDx,y
@@ -2929,7 +3097,7 @@ ShapeScatterEdges:
         adc     NeighbourDy,y
         sta     gen_plot_y
         jsr     PlotPointInBounds
-        bcs     @LB87B
+        bcs     @bit_clear
         lda     gen_plot_y
         ldx     #$4C
         stx     MMC5_MUL_B
@@ -2944,33 +3112,38 @@ ShapeScatterEdges:
         sta     tmp2+1
         ldy     #$00
         lda     (tmp2),y
-        bmi     @LB87B
-        beq     @LB87B
+        bmi     @bit_clear
+        beq     @bit_clear
         sec
-        bcs     @LB87C
-@LB87B:  clc
-@LB87C:  rol     $057B
+        bcs     @shift_bit
+@bit_clear:
+        clc
+@shift_bit:
+        rol     $057B
         inc     tmp4
-        bne     @LB835
-@LB883:  ldx     $057B
+        bne     @neighbour_loop
+@replace_cell:
+        ldx     $057B
         lda     ScatterEdgeShapes,x
         ldy     #$00
         sta     (tmp0),y
-@LB88D:  inc     gen_walk_x
+@next_cell:
+        inc     gen_walk_x
         lda     gen_walk_x
         cmp     #$4C
-        bcs     @LB89A
-        jmp     @LB80A
+        bcs     @next_row
+        jmp     @cell_loop
 
-@LB89A:  inc     gen_walk_y
+@next_row:
+        inc     gen_walk_y
         lda     gen_walk_y
         cmp     #$4C
-        bcs     @LB8AC
+        bcs     @done
         lda     #$00
         sta     gen_walk_x
-        jmp     @LB80A
+        jmp     @cell_loop
 
-@LB8AC:  rts
+@done:  rts
 
 ; Replacement value per neighbour mask (bit 3 left, 2 right, 1 down, 0 up)
 ScatterEdgeShapes:
@@ -2981,7 +3154,8 @@ ShapeValue3Edges:
         lda     #$00
         sta     gen_walk_x
         sta     gen_walk_y
-@LB8C5:  lda     gen_walk_y
+@cell_loop:
+        lda     gen_walk_y
         ldx     #$4C
         stx     MMC5_MUL_B
         sta     MMC5_MUL_A
@@ -2996,18 +3170,21 @@ ShapeValue3Edges:
         ldy     #$00
         lda     (tmp0),y
         cmp     #$03
-        beq     @LB8EC
-        jmp     @LB991
+        beq     @is_value_3
+        jmp     @next_cell
 
-@LB8EC:  lda     #$00
+@is_value_3:
+        lda     #$00
         sta     $057B
         sty     tmp4
-@LB8F3:  ldy     tmp4
+@neighbour_loop:
+        ldy     tmp4
         cpy     #$04
-        bcc     @LB8FC
-        jmp     @LB987
+        bcc     @check_neighbour
+        jmp     @replace_cell
 
-@LB8FC:  lda     gen_walk_x
+@check_neighbour:
+        lda     gen_walk_x
         clc
         adc     NeighbourDx,y
         sta     gen_plot_x
@@ -3016,7 +3193,7 @@ ShapeValue3Edges:
         adc     NeighbourDy,y
         sta     gen_plot_y
         jsr     PlotPointInBounds
-        bcc     @LB957
+        bcc     @on_map
         ldy     tmp4
         lda     NeighbourDx,y
         eor     #$FF
@@ -3045,10 +3222,10 @@ ShapeValue3Edges:
         sta     tmp2+1
         ldy     #$00
         lda     (tmp2),y
-        bne     @LB97C
+        bne     @bit_clear
         sec
-        bcs     @LB97D
-@LB957:  lda     gen_plot_y
+        bcs     @shift_bit
+@on_map:lda     gen_plot_y
         ldx     #$4C
         stx     MMC5_MUL_B
         sta     MMC5_MUL_A
@@ -3062,34 +3239,39 @@ ShapeValue3Edges:
         sta     tmp2+1
         ldy     #$00
         lda     (tmp2),y
-        beq     @LB97C
+        beq     @bit_clear
         sec
-        bcs     @LB97D
-@LB97C:  clc
-@LB97D:  rol     $057B
+        bcs     @shift_bit
+@bit_clear:
+        clc
+@shift_bit:
+        rol     $057B
         inc     tmp4
-        beq     @LB987
-        jmp     @LB8F3
+        beq     @replace_cell
+        jmp     @neighbour_loop
 
-@LB987:  ldx     $057B
+@replace_cell:
+        ldx     $057B
         lda     Value3EdgeShapes,x
         ldy     #$00
         sta     (tmp0),y
-@LB991:  inc     gen_walk_x
+@next_cell:
+        inc     gen_walk_x
         lda     gen_walk_x
         cmp     #$4C
-        bcs     @LB99E
-        jmp     @LB8C5
+        bcs     @next_row
+        jmp     @cell_loop
 
-@LB99E:  inc     gen_walk_y
+@next_row:
+        inc     gen_walk_y
         lda     gen_walk_y
         cmp     #$4C
-        bcs     @LB9B0
+        bcs     @done
         lda     #$00
         sta     gen_walk_x
-        jmp     @LB8C5
+        jmp     @cell_loop
 
-@LB9B0:  rts
+@done:  rts
 
 ; X offsets of the four neighbours: left, right, down, up
 NeighbourDx:
@@ -3108,35 +3290,39 @@ ConvertRemainingGenValues:
         lda     #$60
         sta     tmp0+1
         ldy     #$00
-@LB9D3:  lda     (tmp0),y
-        bmi     @LB9E8
-        beq     @LB9FB
+@cell_loop:
+        lda     (tmp0),y
+        bmi     @next_cell
+        beq     @empty_land
         clc
         adc     #$BE
         pha
         jsr     NextRandom
         lsr     a
         pla
-        bcs     @LB9E6
+        bcs     @store
         adc     #$09
-@LB9E6:  sta     (tmp0),y
-@LB9E8:  inc     tmp0
-        bne     @LB9EE
+@store: sta     (tmp0),y
+@next_cell:
+        inc     tmp0
+        bne     @check_end
         inc     tmp0+1
-@LB9EE:  lda     tmp0+1
+@check_end:
+        lda     tmp0+1
         cmp     #$76
-        bcc     @LB9D3
+        bcc     @cell_loop
         lda     tmp0
         cmp     #$90
-        bcc     @LB9D3
+        bcc     @cell_loop
         rts
 
-@LB9FB:  lda     #$90
+@empty_land:
+        lda     #$90
         sta     (tmp0),y
-        bne     @LB9E8
+        bne     @next_cell
         lda     #$D2
         sta     (tmp0),y
-        bne     @LB9E8
+        bne     @next_cell
 ; 2 and 7 become tile $BD, 4 becomes $FE, other 1-127 become value + $AE (or + $B6 at random); 0 is left alone (the lda #$90 there is never stored)
 ConvertGenValues:
         lda     #$00
@@ -3144,42 +3330,48 @@ ConvertGenValues:
         lda     #$60
         sta     tmp0+1
         ldy     #$00
-@LBA11:  lda     (tmp0),y
-        beq     @LBA43
+@cell_loop:
+        lda     (tmp0),y
+        beq     @leave_zero
         cmp     #$02
-        beq     @LBA47
+        beq     @to_tile_bd
         cmp     #$07
-        beq     @LBA47
+        beq     @to_tile_bd
         cmp     #$04
-        beq     @LBA4D
+        beq     @to_tile_fe
         clc
         adc     #$AE
         pha
         jsr     NextRandom
         lsr     a
         pla
-        bcs     @LBA2E
+        bcs     @store
         adc     #$08
-@LBA2E:  sta     (tmp0),y
-@LBA30:  inc     tmp0
-        bne     @LBA36
+@store: sta     (tmp0),y
+@next_cell:
+        inc     tmp0
+        bne     @check_end
         inc     tmp0+1
-@LBA36:  lda     tmp0+1
+@check_end:
+        lda     tmp0+1
         cmp     #$76
-        bcc     @LBA11
+        bcc     @cell_loop
         lda     tmp0
         cmp     #$90
-        bcc     @LBA11
+        bcc     @cell_loop
         rts
 
-@LBA43:  lda     #$90
-        bne     @LBA30
-@LBA47:  lda     #$BD
+@leave_zero:
+        lda     #$90
+        bne     @next_cell
+@to_tile_bd:
+        lda     #$BD
         sta     (tmp0),y
-        bne     @LBA30
-@LBA4D:  lda     #$FE
+        bne     @next_cell
+@to_tile_fe:
+        lda     #$FE
         sta     (tmp0),y
-        bne     @LBA30
+        bne     @next_cell
 ; A = random 0..X-1 (NextRandom * X / 256 through the MMC5 multiplier)
 RandomBelowX:
         jsr     NextRandom
@@ -3213,31 +3405,36 @@ PopulationToDigits:
         sta     tmp2+1
         ldy     #$00
         ldx     #$05
-@LBA88:  jsr     NextPopulationDigit
+@digit_loop:
+        jsr     NextPopulationDigit
         cmp     #$00
-        bne     @LBA9E
+        bne     @store_digit
         lda     tmp2+1
-        bne     @LBAA8
+        bne     @inner_zero
         cpx     #$00
-        beq     @LBA9E
+        beq     @store_digit
         lda     #$DF
         sta     tile_buffer,y
-        bne     @LBAA3
-@LBA9E:  sta     tile_buffer,y
+        bne     @next_digit
+@store_digit:
+        sta     tile_buffer,y
         dec     tmp2+1
-@LBAA3:  iny
+@next_digit:
+        iny
         dex
-        bpl     @LBA88
+        bpl     @digit_loop
         rts
 
-@LBAA8:  lda     #$00
+@inner_zero:
+        lda     #$00
         sta     tile_buffer,y
-        beq     @LBAA3
+        beq     @next_digit
 ; Digit X of tmp0-tmp2: subtracts PopDigitPow* entry X until negative; A = count
 NextPopulationDigit:
         lda     #$00
         sta     tmp4
-@LBAB3:  sec
+@subtract_loop:
+        sec
         lda     tmp0
         sbc     PopDigitPowLo,x
         sta     tmp0
@@ -3247,10 +3444,11 @@ NextPopulationDigit:
         lda     tmp2
         sbc     PopDigitPowHi,x
         sta     tmp2
-        bcc     @LBACF
+        bcc     @undo_subtract
         inc     tmp4
-        bne     @LBAB3
-@LBACF:  clc
+        bne     @subtract_loop
+@undo_subtract:
+        clc
         lda     tmp0
         adc     PopDigitPowLo,x
         sta     tmp0
@@ -3279,33 +3477,35 @@ PopulationDisplayAddress:
         clc
         adc     #$1A
         cmp     #$1E
-        bcc     @LBB06
+        bcc     @row_ok
         sbc     #$1E
-@LBB06:  sta     tmp0+1
+@row_ok:sta     tmp0+1
         lda     scroll_x
         lsr     a
         clc
         adc     #$0E
         cmp     #$20
-        bcc     @LBB14
+        bcc     @col_ok
         sbc     #$20
-@LBB14:  sta     tmp0
+@col_ok:sta     tmp0
         clc
         adc     #$05
         cmp     #$20
-        bcc     @LBB2A
+        bcc     @no_wrap
         sbc     #$1F
         sta     tmp2+1
         lda     #$06
         sec
         sbc     tmp2+1
         sta     tmp2
-        bne     @LBB32
-@LBB2A:  lda     #$06
+        bne     @calc_address
+@no_wrap:
+        lda     #$06
         sta     tmp2
         lda     #$00
         sta     tmp2+1
-@LBB32:  lda     tmp0+1
+@calc_address:
+        lda     tmp0+1
         ldx     #$20
         stx     MMC5_MUL_B
         sta     MMC5_MUL_A
@@ -3313,9 +3513,10 @@ PopulationDisplayAddress:
         ldx     MMC5_MUL_B
         clc
         adc     tmp0
-        bcc     @LBB48
+        bcc     @no_carry
         inx
-@LBB48:  sta     tmp0
+@no_carry:
+        sta     tmp0
         txa
         ora     #$20
         sta     tmp0+1
@@ -3334,14 +3535,15 @@ QueuePopulationText:
         lda     tmp2
         sta     ppu_queue,x
         inx
-@LBB66:  lda     tile_buffer,y
+@tile_loop:
+        lda     tile_buffer,y
         iny
         sta     ppu_queue,x
         inx
         dec     tmp2
-        bne     @LBB66
+        bne     @tile_loop
         lda     tmp2+1
-        beq     @LBB93
+        beq     @done
         sta     tmp2
         lda     #$00
         sta     tmp2+1
@@ -3355,9 +3557,9 @@ QueuePopulationText:
         lda     tmp2
         sta     ppu_queue,x
         inx
-        jmp     @LBB66
+        jmp     @tile_loop
 
-@LBB93:  stx     ppu_queue_write
+@done:  stx     ppu_queue_write
         rts
 
 ; Each banner frame: sets bit 0 of banner_pad_combo if the two pads together hold A+B+Up+Down+Left+Right, bit 1 if both pads share a button and pad1_held > pad2_held
@@ -3366,33 +3568,34 @@ CheckBannerPadCombo:
         ora     pad2_held
         and     #$CF
         cmp     #$CF
-        bne     @LBBA9
+        bne     @check_shared
         lda     banner_pad_combo
         ora     #$01
         sta     banner_pad_combo
         rts
 
-@LBBA9:  lda     pad1_held
+@check_shared:
+        lda     pad1_held
         and     pad2_held
-        beq     @LBBBF
+        beq     @done
         lda     pad1_held
         cmp     pad2_held
-        beq     @LBBBF
-        bcc     @LBBBF
+        beq     @done
+        bcc     @done
         lda     banner_pad_combo
         ora     #$02
         sta     banner_pad_combo
-@LBBBF:  rts
+@done:  rts
 
 ; If banner_pad_combo is 3, toggles bit 4 of option_flags (with it set, bank $07 $8461 charges nothing for building)
 ApplyBannerPadCombo:
         lda     banner_pad_combo
         cmp     #$03
-        bne     @LBBCF
+        bne     @done
         lda     option_flags
         eor     #$10
         sta     option_flags
-@LBBCF:  rts
+@done:  rts
 
 ; Bumps the stored checksum so the next boot fails the check and clears save RAM, then jumps to Reset
 EraseSaveAndReset:
@@ -3434,13 +3637,14 @@ ClearSaveRam:
         sta     tmp0
         sta     save_exists
         tay
-@LBC1A:  sta     (tmp0),y
+@clear_loop:
+        sta     (tmp0),y
         iny
-        bne     @LBC1A
+        bne     @clear_loop
         inc     tmp0+1
         ldx     tmp0+1
         cpx     #$A0
-        bne     @LBC1A
+        bne     @clear_loop
         inc     $8865
         rts
 
@@ -3456,14 +3660,15 @@ SaveChecksum:
         lda     #$88
         sta     tmp0+1
         ldy     #$67
-@LBC3F:  lda     (tmp0),y
+@byte_loop:
+        lda     (tmp0),y
         jsr     CrcAddByte
         iny
-        bne     @LBC3F
+        bne     @byte_loop
         inc     tmp0+1
         lda     tmp0+1
         cmp     #$A0
-        bne     @LBC3F
+        bne     @byte_loop
         lda     #$00
         jsr     CrcAddByte
         lda     #$00
@@ -3475,19 +3680,21 @@ CrcAddByte:
         lda     tmp2+1
         sta     tmp4+1
         ldx     #$00
-@LBC62:  lsr     tmp6
+@bit_loop:
+        lsr     tmp6
         ror     tmp4+1
         ror     tmp4
-        bcc     @LBC76
+        bcc     @next_bit
         lda     tmp4
         eor     #$05
         sta     tmp4
         lda     tmp4+1
         eor     #$C0
         sta     tmp4+1
-@LBC76:  inx
+@next_bit:
+        inx
         cpx     #$08
-        bne     @LBC62
+        bne     @bit_loop
         lda     tmp4
         sta     tmp2
         lda     tmp4+1

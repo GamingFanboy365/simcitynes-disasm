@@ -28,12 +28,21 @@ NAME_RE = re.compile(r"@?[A-Za-z_]\w*")
 
 
 def localize(lines):
-    defs = {}                                     # name -> line index
+    # Normal labels and automatic labels (Lxxxx / @Lxxxx) are unique in a
+    # file, so they are keyed by name. Named locals (@loop ...) repeat from
+    # routine to routine, so they are kept as a list and checked per scope.
+    defs, named_locals = {}, []
     for i, line in enumerate(lines):
         m = DEF_RE.match(line)
         if m:
-            defs[m.group(1)] = i
+            n = m.group(1)
+            if n.startswith("@") and not AUTO_RE.match(n):
+                named_locals.append((n, i))
+            else:
+                defs[n] = i
     refs = {n: [] for n in defs}                  # name -> [(line, is_flow)]
+    local_refs = []                               # (name, line, is_flow)
+    local_names = {n for n, _ in named_locals}
     for i, line in enumerate(lines):
         code = line.split(";", 1)[0]
         m = INSN_RE.match(code)
@@ -42,10 +51,13 @@ def localize(lines):
         op, arg = m.groups()
         indirect = op == "jmp" and arg.lstrip().startswith("(")
         for tok in NAME_RE.findall(arg):
+            flow = op in FLOW and not indirect
             if tok in refs:
-                refs[tok].append((i, op in FLOW and not indirect))
+                refs[tok].append((i, flow))
+            elif tok in local_names:
+                local_refs.append((tok, i, flow))
 
-    cand = {n for n in defs if (AUTO_RE.match(n) or n.startswith("@"))
+    cand = {n for n in defs if AUTO_RE.match(n)
             and refs[n] and all(flow for _, flow in refs[n])}
     while True:
         starts = sorted(i for n, i in defs.items() if n not in cand)
@@ -66,16 +78,23 @@ def localize(lines):
         cand -= bad
 
     errors = []
-    for n in defs:
-        if n.startswith("@") and n not in cand:
-            errors.append(f"{n} (line {defs[n] + 1}) cannot be a local label here")
     seen = {}
     for n in cand:
         new = n if n.startswith("@") else "@" + n
-        key = (scope(defs[n]), new)
+        seen[(scope(defs[n]), new)] = defs[n]
+    for n in defs:
+        if n.startswith("@") and n not in cand:
+            errors.append(f"{n} (line {defs[n] + 1}) cannot be a local label here")
+    for n, i in named_locals:
+        key = (scope(i), n)
         if key in seen:
-            errors.append(f"{new} used twice in one scope (line {defs[n] + 1})")
-        seen[key] = n
+            errors.append(f"{n} used twice in one routine (lines {seen[key] + 1} and {i + 1})")
+        seen[key] = i
+    for n, i, flow in local_refs:
+        if (scope(i), n) not in seen:
+            errors.append(f"{n} at line {i + 1} has no label of that name in its routine")
+        elif not flow:
+            errors.append(f"{n} at line {i + 1} is used as data; it needs a normal label")
 
     rename = {n: "@" + n for n in cand if not n.startswith("@")}
     if rename:

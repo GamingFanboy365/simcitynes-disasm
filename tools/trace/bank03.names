@@ -4,27 +4,83 @@
 
 A000 DrawFunds ; Far-called by bank $0C/$0D when the status line is redrawn: formats funds into tile_buffer and queues it at screen row 28, column 22 (relative to the scroll)
 A00A FundsToDigits ; Writes funds as 7 digit tiles at $0701-$0707 (leading zeros become $DF blanks) and puts tile $30 just before the first digit. Tentative: $30 is the "$" sign
+A026 @digit_loop
+A03C @store_digit
+A04A @next_digit
+A04F @inner_zero
 A056 NextFundsDigit ; Digit X of the 24-bit value in tmp0-tmp2: subtracts FundsPow* entry X until it goes negative; A = count, value keeps the remainder
+A05A @subtract_loop
+A076 @undo_subtract
 A08F FundsPowLo 7 ; Low bytes of 1, 10, 100 ... 1,000,000
 A096 FundsPowMid 7 ; Middle bytes of the same powers of ten
 A09D FundsPowHi 7 ; High bytes of the same powers of ten
 A0A4 FundsDisplayAddress ; tmp0 = nametable address of the funds field (row 28, column 22 from the scroll); tmp2 = tiles before the row wraps, tmp2+1 = tiles after (8 in all)
+A0B0 @row_ok
+A0BE @col_ok
+A0D4 @no_wrap
+A0DC @calc_address
+A0F2 @no_carry
 A0FA QueueFundsText ; Queues tmp2 bytes of tile_buffer to the PPU at tmp0, then tmp2+1 more at the start of the same row
+A110 @tile_loop
+A13D @done
 A140 ShowBannerScreen ; Far-called from bank $0C with bank $04 at $8000 (the only mapping of bank $04)
+A144 @clear_loop
+A1A4 @frame_loop
+A1EC @leave_banner
 A232 BannerMusic ; Picks music_request for banner_number
+A243 @music_type_2
+A24B @done
 A24C ResumeCityMusic ; Stops the music, waits a frame, then requests BannerEndMusic for city_class if bit 3 of option_flags (music on) is set
+A262 @set_music
 A265 BannerMusicTable 36 ; Per banner_number: 0 = no change, 1 = music $60, 2 = effect $10 plus music $21 (read by BannerMusic)
 A289 BannerEndMusic 6 ; music_request per city_class after a banner; same values as ClassSoundTable in bank $0A
 A28F DrawBannerPage ; tmp0 = page: draws the banner title (DrawBanner), then one text line per frame until the page's line count (bank $04 data), then DrawBanner1CExtras and DrawBannerPicture
+A29C @line_loop
 A2CE CallDrawBanner ; Far-calls DrawBanner in bank $00
 A2D6 BannerLineAddress ; For text line tmp0+1: tmp2 = nametable offset of row 4+line, column 8 (from the scroll); tmp4 = tiles before the row wraps, tmp4+1 = tiles after (23 in all)
+A2E4 @row_ok
+A2F2 @col_ok
+A308 @no_wrap
+A310 @calc_offset
 A32B QueueBannerLine ; Queues 23 ExRAM bytes of $0B and the text of page tmp0, line tmp0+1 (pointers in bank $04); $0F pads with spaces, $40 starts a BannerTextEscape
+A371 @colour_loop
+A39E @colours_done
+A3BE @text_loop
+A3CC @store_char
+A3F7 @done
+A3FA @escape
 A405 RestoreChrBank1 ; Writes the CHR bank 1 copy ($05B1) back to MMC5_CHR_BANK1
 A40C DrawBannerSideSprites ; Adds two columns of 7 sprites (tile $BA, behind the background) at x $38 and $F8; $0523 picks the mode per banner: $FA none, $FC no left column, $FD no right column
+A419 @mode_set
+A425 @sprite_loop
+A438 @left_done
+A443 @right_done
+A46D @done
 A46E ClearPictureWhenDone ; When $0528 is 2 (the picture animation reached its $FE mark), blanks the 3x3 picture area and sets $0528 to 3
+A476 @clear_picture
+A47A @row_loop
 A488 PictureRowAddress ; Also called from bank $04. For row tmp0+1 of the 3x3 picture: tmp2 = nametable offset of row 12+row, column 17 (from the scroll); tmp4/tmp4+1 = tiles before/after the row wraps
+A496 @row_ok
+A4A4 @col_ok
+A4BA @no_wrap
+A4C2 @calc_offset
 A4DD QueueBlankPictureRow ; Queues ExRAM $0B and tile $20 over the 3 tiles at tmp2 (as set by PictureRowAddress)
+A4FB @colour_loop
+A527 @colours_done
+A541 @tile_loop
+A56D @done
 A570 AnimatePictureSprites ; For banners with BannerHasPictureAnim set: steps two fixed metasprite scripts, one moving from (x $98, y $A8) by PictureAnimDx/Dy, one at (x $28, y $A8); state in $0528-$0530
+A578 @has_anim
+A586 @start_anim
+A5A5 @step_mover
+A5BE @not_end
+A5CA @get_frame
+A5DB @draw_mover
+A5F2 @move_mover
+A614 @step_second
+A622 @get_frame2
+A641 @done
+A642 @blank_frame2
 A64A PictureAnimFrames 15 ; Metasprite numbers for the moving sprite; $FD = draw nothing this step
 A659 PictureAnimFrameTimes 15 ; Frames per PictureAnimFrames entry; $FE = next byte is the time and $0528 goes to 2, $FF = end
 A668 PictureAnimDx 14 ; X change per move step (all $FD, i.e. -3)
@@ -34,100 +90,303 @@ A692 PictureAnim2Frames 16 ; Metasprite numbers for the sprite at (x $28, y $A8)
 A6A2 PictureAnim2Times 16 ; Frames per PictureAnim2Frames entry
 A6B2 BannerHasPictureAnim 36 ; Per banner_number: 1 = run AnimatePictureSprites (banners 2, 11, 13-20, 22-26: the same ones that have a picture)
 A6D6 RunBannerSpriteScripts ; Runs up to two scripted metasprites for banner_number (count, start positions and scripts are tables in bank $04); state per sprite in $70-$83, drawn with DrawMetaspriteClip
+A6DE @sprite_loop
+A6FB @init_sprite
+A707 @running
+A748 @read_frame_time
+A751 @set_frame
+A760 @script_end
+A76C @frame_control
+A77E @not_frame_jump
+A7A4 @frame_repeat_done
+A7AA @frame_repeat_start
+A7BE @set_side_mode
+A7C5 @save_frame_state
+A7DE @move_timer
+A7E2 @read_move_time
+A7F6 @not_move_jump
+A81C @move_repeat_done
+A822 @move_repeat_start
+A836 @new_move_time
+A837 @apply_move
+A850 @add_dx
+A864 @add_dy
+A86E @next_sprite
+A876 @done
 A877 BannerTextEscape ; After a $40 in banner text: '#' runs InsertNumber, '$' runs InsertNameString, anything else is ignored
+A87E @not_number
+A885 @done
 A886 InsertNameString ; '$' + digit in banner text: copies name string N ($05B4 + 11*N) into the PPU queue; carry set if the line ran out of room
+A896 @has_text
+A89A @char_loop
+A8C5 @next_char
+A8CE @line_full
 A8D2 SelectNameString ; A = 0-4: points $DA/$DB at the text of name string A ($05B5 + 11*A) and sets $051A to its length
+A8E4 @name0
+A8F6 @name1
+A908 @name2
+A91A @name3
+A92C @name4
 A93E InsertNumber ; '#' + digit in banner text: formats the number with FormatBannerNumber and queues it without leading zeros; carry set if the line ran out of room
+A950 @digit_loop
+A961 @print_zero
+A963 @queue_digit
+A990 @next_digit
+A998 @line_full
 A99C FormatBannerNumber ; A = 0: population, 1: the constant 10,000; writes 6 ASCII digits ($30-$39) to $051C-$0521, most significant last
+A9A4 @population
+A9B9 @ten_thousand
+A9C8 @convert
+A9CC @digit_loop
+A9D1 @subtract_loop
+A9FA @undo_subtract
 AA25 BannerNumPowLo 6 ; Low bytes of 1, 10 ... 100,000
 AA2B BannerNumPowMid 6 ; Middle bytes of the same powers of ten
 AA31 BannerNumPowHi 6 ; High bytes of the same powers of ten
 AA37 StoreBannerItem ; For banners 2, 11 and 13-26 (not 21) stores an item number ($0F, 1, or 2-14) in the first free slot of $0616-$0619. Tentative: the slots hold gifts the player places later, see notes
+AA5A @store_item
+AA60 @find_slot
+AA69 @slot_found
+AA6D @done
 AA6E SetBannerFollowUpYear ; Banner $0C: $0614/$0615 = sim_year + 10; banner $15: $0612/$0613 = sim_year + 1 (bank $0A milestones compare sim_year with these)
+AA79 @banner_0c
+AA85 @banner_15
 AA91 SimYearPlusA ; A/X = sim_year + A (low/high)
+AA9E @done
 AA9F DrawBannerFrame ; Waits until BannerQueuesBusy is clear, then queues the 21-row, 25-tile banner box one row per frame
+AAA8 @row_loop
 AAC0 FrameRowAddress ; For frame row tmp0: tmp0+1/tmp2 = nametable offset of that row, column 7 (from the scroll); tmp2+1/tmp4 = tiles before/after the row wraps
+AACC @row_ok
+AADA @col_ok
+AAF0 @no_wrap
+AAF8 @calc_offset
 AB13 QueueFrameRow ; Queues frame row tmp0: tiles from FrameRowTiles and ExRAM bytes from FrameRowAttrs, starting at FrameRowOffsets[tmp0]
+AB38 @tile_loop
+AB67 @tiles_done
+AB81 @attr_loop
+ABB0 @done
 ABB7 FrameRowOffsets 21 ; Per frame row, offset (0, 25, 50, 75, 100) into FrameRowTiles/FrameRowAttrs: top, two plain rows, a divider, 16 inner rows, bottom
 ABCC FrameRowAttrs 125 ; 5 rows of 25 ExRAM bytes for the banner box
 AC49 FrameRowTiles 125 ; 5 rows of 25 tiles for the banner box
 ACC6 BannerQueuesBusy ; Carry set if the PPU queue or the RAM queue still holds data (same as QueuesBusy in bank $0C)
+ACD4 @busy
 ADBE DrawDate ; Far-called by bank $0C/$0D: formats sim_year and the month into tile_buffer and queues it at row 26, column 22 (from the scroll)
 ADC8 DateToText ; tile_buffer = 4 year digits, a blank ($DF), and 3 month letters; X = index in tile_buffer
 ADD7 YearToDigits ; Writes sim_year as 4 digit tiles at tile_buffer+X
+ADE7 @digit_loop
 ADF5 NextYearDigit ; Digit Y/2 of the 16-bit value in tmp0: subtracts YearDigitPowers entry Y until negative; A = count
+ADF9 @subtract_loop
+AE0E @undo_subtract
 AE20 MonthToText ; Copies the 3 letters for sim_month from MonthNames to tile_buffer+X
+AE2E @letter_loop
 AE3B YearDigitPowers 8 ; Interleaved pairs (read as +0 and +1). 16-bit words 1000, 100, 10, 1
 AE43 MonthNames 36 ; JAN FEB ... DEC in the status font (A = $0A)
 AE67 DateDisplayAddress ; tmp0 = nametable offset of the date field (row 26, column 22 from the scroll); tmp2/tmp2+1 = tiles before/after the row wraps (8 in all)
+AE73 @row_ok
+AE81 @col_ok
+AE97 @no_wrap
+AE9F @calc_address
+AEB5 @no_carry
 AEBA QueueDateText ; Queues the date field from tile_buffer to the PPU, splitting it where the row wraps
+AEDA @tile_loop
+AF09 @done
 AF52 RunSaveMenuChoice ; Far-called by bank $0C with X = menu item: 0 SaveCityWithPrompt, 1 LoadCityWithPrompt, 2 QuitToTitle, 3 QuitToPowerOff (each far-called with PRG RAM bank 0 at $8000)
+AF72 @not_save
+AF7F @not_load
+AF90 @power_off
+AF9B @done
 AFA0 SaveCityWithPrompt ; Asks yes/no; on Yes runs SaveCity, closes the window and returns carry set; otherwise carry clear
+AFBA @declined
 AFBC SaveCity ; Copies city_map/power_bitmap to $88DF, $87ED-$8864 to $8867, and $05B4-$0633 to $9F6F; sets save_exists and $9FEF to 1 and stores the checksum
+AFD3 @map_loop
+AFDD @inc_dest
+AFE3 @check_end
+AFF1 @copy_block2
+AFFE @copy_names
 B01A AskYesNo ; Sets the window parameters ($89, $8B = $0B, $94, $96) and runs RunYesNoPrompt
 B02A RunYesNoPrompt ; Opens the window (bank $0C $943F) and moves a cursor between two choices. A on the first: carry clear, window left open. A on the second or B: window closed, carry set, A = 0 or $FF
+B047 @input_loop
+B076 @select_second
+B07B @a_pressed
+B08E @wait_loop
+B097 @no_chosen
+B09C @b_pressed
+B09F @close_window
 B0C0 DrawYesNoCursor ; Draws metasprite 0 at y $90, x $78 or $A8 for yes_no_choice 0 or 1
+B0C9 @set_x
 B0DD DrawYesChosen ; Draws metasprite $0C at (x $60, y $88)
 B0E5 DrawNoChosen ; Draws metasprite $0D at (x $90, y $88)
+B0EB DrawChosenMarkAtX ; A = x: draws metasprite sprite_id at (A, y $88) with attributes 0; shared tail of DrawYesChosen/DrawNoChosen
 B0F8 LoadCityWithPrompt ; If save_exists is 0 plays effect 2 and returns. Otherwise sets start_type 0, asks (AskYesNoLoad), and on Yes runs LoadCity, fades out and drops 16 bytes of stack. Tentative: that restarts the game with the loaded city
+B103 @has_save
+B12E @done
 B130 AskYesNoLoad ; Like AskYesNo but with $8B = $10 (a different window)
 B143 LoadCity ; Far-called by InitNewGame (bank $0A) with PRG RAM bank 0 at $8000: copies the saved map ($88DF) into city_map and power_bitmap, then two smaller blocks
+B15A @map_loop
+B164 @inc_dest
+B16A @check_end
+B178 @copy_block2
+B185 @copy_names
 B196 QuitToPowerOff ; Asks yes/no: B returns; Yes saves first; Yes or No then goes to PowerOffScreen
+B1A1 @save_first
+B1B7 @power_off
 B1BA QuitToTitle ; Asks yes/no: B returns; Yes saves first; then sets $0583 to 0 (title screen), fades out and drops 16 bytes of stack
+B1C5 @save_first
+B1D8 @to_title
 B1E8 PowerOffScreen ; Stops the music, clears the screen, prints "Turn off power switch / with reset...", fades in and animates sprites forever
+B229 @forever
 B23A ClearScreenAndExram ; Fills the 960 tiles of nametable $2000 with $20 and all of ExRAM ($5C00-$5FFF) with $59
+B248 @row_loop
+B24A @tile_loop
+B266 @exram_loop
+B272 @done
 B278 DrawPowerOffText ; Writes the two lines of text at $B2AC to VRAM $21E6 and $2226 (each ends with a byte >= $80)
+B28C @line1_loop
+B296 @line2
+B2A1 @line2_loop
+B2AB @done
 B2D0 DrawPowerOffSprites ; Draws metasprite $A2 at (x $78, y $40) and a frame from PowerOffAnimSteps at (x $78, y $48); $0582 counts 0-$51 and repeats
+B2E4 @find_step
+B2ED @found_step
+B301 @advance_counter
+B30B @store_counter
 B30F PowerOffAnimSteps 14 ; Interleaved pairs (read as +0 and +1). Pairs (limit, metasprite): the first pair whose limit is above $0582 is drawn; $FF = nothing
 B31D GenerateMap ; Far-called by bank $09 for a new city: seeds rng_state from map_number and builds a random map in city_map; about 1 in 6 maps use GenBorderedMap
+B354 @normal_map
 B371 GenBorderedMap ; Fills a 2-tile border of value 2 around a 0 interior, roughens its inner edge with StampSmallBrush, then runs the usual finishing passes. Tentative: an island map
+B379 @fill_loop
+B393 @set_value
+B3A8 @start_roughen
+B3AD @top_bottom_loop
+B3F1 @left_right_loop
 B43D SetGenTile ; Writes A to city_map at ($0573, $0574)
 B460 ClearCityMap ; Zeroes city_map and power_bitmap ($6000-$768F)
+B46A @clear_loop
+B474 @check_end
 B481 PickGenStart ; Sets ($0573, $0574) and ($0575, $0576) to the same random point, each 26-50
 B49E GenWalksFromStart ; From the start point: WalkWideBrush in a random direction, then in the opposite one, then WalkSmallBrush in a random direction 0-3. Tentative: a river
 B4DE WalkWideBrush ; Random walk from ($0575, $0576) in direction $057E, running StampWideBrush each step until the point leaves the map; sometimes snaps back to $057F
+B4F0 @try_turn_left
+B4FA @try_snap_back
+B507 @step
+B50D @done
 B50E WalkSmallBrush ; Same as WalkWideBrush but with StampSmallBrush
+B520 @try_turn_left
+B52A @try_snap_back
+B537 @step
+B53D @done
 B53E GenScatterPatches ; Runs ScatterWalk at 23-72 random points, then ShapeScatterEdges twice. Tentative: forests
+B549 @patch_loop
 B568 ScatterWalk ; Random walk of 23-82 steps from ($0575, $0576), writing 5 to each empty (0) cell it visits
+B57F @step_loop
+B5B5 @next_step
+B5BA @done
 B5BB GenBlobs ; 1-5 random centres, each with 1-7 stamps (StampSmallBrush or, 20%, StampWideBrush) within 3 cells of it. Tentative: lakes
+B5C5 @centre_loop
+B5E5 @stamp_loop
+B610 @wide_stamp
+B613 @next_stamp
 B61E StepPlotPoint ; Moves ($0577, $0578) one cell in direction $057E (0-7, masked)
 B63E StepWalkPoint ; Moves ($0575, $0576) one cell in direction $057E (0-7, masked)
 B65E DirectionDx 8 ; X step for directions 0-7 (0 = up, then clockwise)
 B666 DirectionDy 8 ; Y step for directions 0-7
 B66E StampWideBrush ; Writes the 7x7 pattern WideBrushValues with its top-left at ($0575, $0576) through PlotGenTile (0 entries skipped)
+B673 @cell_loop
+B692 @next_cell
 B69E WideBrushValues 49 ; 7x7 pattern: 4 in the centre, 2 around it, 3 at the edge, 0 at the corners
 B6CF WideBrushDx 49 ; Column (0-6) of each WideBrushValues entry
 B700 WideBrushDy 49 ; Row (0-6) of each WideBrushValues entry
 B731 StampSmallBrush ; Writes the 4x4 pattern SmallBrushValues with its top-left at ($0575, $0576) through PlotGenTile
+B736 @cell_loop
+B755 @next_cell
 B761 SmallBrushValues 16 ; 4x4 pattern: 2 in the middle, 3 around it, 0 at the corners
 B771 SmallBrushDx 16 ; Column (0-3) of each SmallBrushValues entry
 B781 SmallBrushDy 16 ; Row (0-3) of each SmallBrushValues entry
 B791 PlotGenTile ; Writes A to city_map at ($0577, $0578) if that is on the map; a cell holding 4 is kept, a cell holding 2 only takes 4
+B7C7 @keep_cell
+B7C9 @write_value
+B7CA @store
 B7CD PlotPointInBounds ; Carry clear if $0577 and $0578 are both below 76
+B7DD @out_of_bounds
 B7DF WalkPointInRange ; Carry clear if $0575 and $0576 are each in -4..73
+B7EA @x_positive
+B7EE @check_y
+B7F9 @y_positive
+B800 @out_of_range
 B802 ShapeScatterEdges ; For each cell holding 1-127, builds a mask of which of its 4 neighbours are on the map and hold 1-127, and replaces it with ScatterEdgeShapes[mask] (cells with too few neighbours become 0)
+B80A @cell_loop
+B835 @neighbour_loop
+B87B @bit_clear
+B87C @shift_bit
+B883 @replace_cell
+B88D @next_cell
+B89A @next_row
+B8AC @done
 B8AD ScatterEdgeShapes 16 ; Replacement value per neighbour mask (bit 3 left, 2 right, 1 down, 0 up)
 B8BD ShapeValue3Edges ; For each cell holding 3, builds a mask of its non-zero neighbours (off the map: uses the opposite neighbour, inverted) and replaces it with Value3EdgeShapes[mask]
+B8C5 @cell_loop
+B8EC @is_value_3
+B8F3 @neighbour_loop
+B8FC @check_neighbour
+B957 @on_map
+B97C @bit_clear
+B97D @shift_bit
+B987 @replace_cell
+B991 @next_cell
+B99E @next_row
+B9B0 @done
 B9B1 NeighbourDx 4 ; X offsets of the four neighbours: left, right, down, up
 B9B5 NeighbourDy 4 ; Y offsets of the four neighbours
 B9B9 Value3EdgeShapes 16 ; Replacement value per neighbour mask for ShapeValue3Edges
 B9C9 ConvertRemainingGenValues ; Last pass: 0 becomes map tile $90 (empty land); 1-127 becomes value + $BE, or + $C7 at random; tiles $80 and up are left alone
+B9D3 @cell_loop
+B9E6 @store
+B9E8 @next_cell
+B9EE @check_end
+B9FB @empty_land
 BA07 ConvertGenValues ; 2 and 7 become tile $BD, 4 becomes $FE, other 1-127 become value + $AE (or + $B6 at random); 0 is left alone (the lda #$90 there is never stored)
+BA11 @cell_loop
+BA2E @store
+BA30 @next_cell
+BA36 @check_end
+BA43 @leave_zero
+BA47 @to_tile_bd
+BA4D @to_tile_fe
 BA53 RandomBelowX ; A = random 0..X-1 (NextRandom * X / 256 through the MMC5 multiplier)
 BA63 DrawPopulation ; Far-called by bank $0C/$0D: formats population into tile_buffer and queues it at row 26, column 14 (from the scroll)
 BA70 LoadPopulationTmp ; tmp0-tmp2 = population (3 bytes)
 BA80 PopulationToDigits ; Writes the value in tmp0-tmp2 as 6 digit tiles at tile_buffer, leading zeros as $DF blanks
+BA88 @digit_loop
+BA9E @store_digit
+BAA3 @next_digit
+BAA8 @inner_zero
 BAAF NextPopulationDigit ; Digit X of tmp0-tmp2: subtracts PopDigitPow* entry X until negative; A = count
+BAB3 @subtract_loop
+BACF @undo_subtract
 BAE8 PopDigitPowLo 6 ; Low bytes of 1, 10 ... 100,000
 BAEE PopDigitPowMid 6 ; Middle bytes of the same powers of ten
 BAF4 PopDigitPowHi 6 ; High bytes of the same powers of ten
 BAFA PopulationDisplayAddress ; tmp0 = nametable address of the population field (row 26, column 14 from the scroll); tmp2/tmp2+1 = tiles before/after the row wraps (6 in all)
+BB06 @row_ok
+BB14 @col_ok
+BB2A @no_wrap
+BB32 @calc_address
+BB48 @no_carry
 BB50 QueuePopulationText ; Queues tmp2 bytes of tile_buffer to the PPU at tmp0, then tmp2+1 more at the start of the row
+BB66 @tile_loop
+BB93 @done
 BB96 CheckBannerPadCombo ; Each banner frame: sets bit 0 of banner_pad_combo if the two pads together hold A+B+Up+Down+Left+Right, bit 1 if both pads share a button and pad1_held > pad2_held
+BBA9 @check_shared
+BBBF @done
 BBC0 ApplyBannerPadCombo ; If banner_pad_combo is 3, toggles bit 4 of option_flags (with it set, bank $07 $8461 charges nothing for building)
+BBCF @done
 BBD0 EraseSaveAndReset ; Bumps the stored checksum so the next boot fails the check and clears save RAM, then jumps to Reset
 BBDC StoreSaveChecksum ; Computes SaveChecksum and stores it at $8865/$8866 (PRG RAM bank 0 at $8000)
 BBEA CheckSaveRam ; Called by Reset: if the checksum doesn't match, clears $8000-$9FFF and bumps $8865
 BC0E ClearSaveRam
+BC1A @clear_loop
 BC2B SaveChecksum ; 16-bit CRC-style value (shift right, XOR $C005) over $8867-$9FFF and two zero bytes
+BC3F @byte_loop
 BC56 CrcAddByte ; Adds A to the running SaveChecksum value in tmp2/tmp2+1 (8 shift-right steps, XOR $C005 when a 1 falls out)
+BC62 @bit_loop
+BC76 @next_bit
