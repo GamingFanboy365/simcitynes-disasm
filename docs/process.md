@@ -78,6 +78,10 @@ SHA-1  6ba9ea7000b2beb1a8ffabd198f4dc1338cb850e   (262,160 bytes, iNES header in
      `.export` block complete and writes far calls with the target's name
      (`farcall LoadCity, $00, $F3`), looking the name up in whichever bank
      the call maps at the target address.
+   - `tools/localize_labels.py` (also run by the reimport scripts) turns a
+     branch target that is only reached from inside its own routine into a
+     ca65 local label: `@Lxxxx` until it has a name, `@name` after. Labels
+     reached from anywhere else stay global.
    - Banks `$08` (metasprites) and `$0E` (DMC samples) hold no code, so
      `tools/gen_data_banks.py` lays them out by structure instead of going
      through da65.

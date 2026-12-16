@@ -20,6 +20,174 @@
 
 .segment "BANK00"
 
+@LE00B          := $E00B
+@LE023          := $E023
+@LE030          := $E030
+@LE033          := $E033
+@LE03C          := $E03C
+@LE049          := $E049
+@LE053          := $E053
+@LE09D          := $E09D
+@LE0F0          := $E0F0
+@LE13A          := $E13A
+@LE148          := $E148
+@LE178          := $E178
+@LE193          := $E193
+@LE196          := $E196
+@LE1B8          := $E1B8
+@LE1DE          := $E1DE
+@LE1EA          := $E1EA
+@LE213          := $E213
+@LE258          := $E258
+@LE27C          := $E27C
+@LE284          := $E284
+@LE28D          := $E28D
+@LE295          := $E295
+@LE2A1          := $E2A1
+@LE2B4          := $E2B4
+@LE2BC          := $E2BC
+@LE2CA          := $E2CA
+@LE2CE          := $E2CE
+@LE2D6          := $E2D6
+@LE2E5          := $E2E5
+@LE2FC          := $E2FC
+@LE30D          := $E30D
+@LE324          := $E324
+@LE328          := $E328
+@LE32E          := $E32E
+@LE356          := $E356
+@LE382          := $E382
+@LE3A6          := $E3A6
+@LE3B2          := $E3B2
+@LE3BD          := $E3BD
+@LE3CF          := $E3CF
+@LE41F          := $E41F
+@LE438          := $E438
+@LE448          := $E448
+@LE44B          := $E44B
+@LE457          := $E457
+@LE45A          := $E45A
+@LE478          := $E478
+@LE48B          := $E48B
+@LE50A          := $E50A
+@LE50C          := $E50C
+@LE51E          := $E51E
+@LE525          := $E525
+@LE54E          := $E54E
+@LE557          := $E557
+@LE560          := $E560
+@LE57B          := $E57B
+@LE587          := $E587
+@LE58E          := $E58E
+@LE590          := $E590
+@LE5AE          := $E5AE
+@LE5BD          := $E5BD
+@LE5C2          := $E5C2
+@LE5C8          := $E5C8
+@LE5D9          := $E5D9
+@LE603          := $E603
+@LE615          := $E615
+@LE639          := $E639
+@LE643          := $E643
+@LE666          := $E666
+@LE692          := $E692
+@LE69D          := $E69D
+@LE6A4          := $E6A4
+@LE6C1          := $E6C1
+@LE6C7          := $E6C7
+@LE6E8          := $E6E8
+@LE6ED          := $E6ED
+@LE6EF          := $E6EF
+@LE6FB          := $E6FB
+@LE714          := $E714
+@LE71A          := $E71A
+@LE739          := $E739
+@LE740          := $E740
+@LE74F          := $E74F
+@LE765          := $E765
+@LE865          := $E865
+@LE866          := $E866
+@LE881          := $E881
+@LE889          := $E889
+@LE894          := $E894
+@LE8CA          := $E8CA
+@LE8DD          := $E8DD
+@LE8E3          := $E8E3
+@LE916          := $E916
+@LE92B          := $E92B
+@LE97B          := $E97B
+@LE986          := $E986
+@LE99B          := $E99B
+@LE9A4          := $E9A4
+@LE9B9          := $E9B9
+@LE9C6          := $E9C6
+@LE9CB          := $E9CB
+@LEA19          := $EA19
+@LEA20          := $EA20
+@LEA60          := $EA60
+@LEA64          := $EA64
+@LEA6D          := $EA6D
+@LEA7A          := $EA7A
+@LEA80          := $EA80
+@LEA9F          := $EA9F
+@LEAA3          := $EAA3
+@LEAAF          := $EAAF
+@LEAB5          := $EAB5
+@LEAC5          := $EAC5
+@LEAC9          := $EAC9
+@LEAD2          := $EAD2
+@LEADF          := $EADF
+@LEAE5          := $EAE5
+@LEB01          := $EB01
+@LEB07          := $EB07
+@LEB3D          := $EB3D
+@LEB49          := $EB49
+@LEB4E          := $EB4E
+@LEB55          := $EB55
+@LEB71          := $EB71
+@LEB79          := $EB79
+@LEB7B          := $EB7B
+@LEB87          := $EB87
+@LEB8C          := $EB8C
+@LEB98          := $EB98
+@LEBB5          := $EBB5
+@LEC59          := $EC59
+@LEC83          := $EC83
+@LECA7          := $ECA7
+@LECA9          := $ECA9
+@LECBA          := $ECBA
+@LECC0          := $ECC0
+@LECD8          := $ECD8
+@LECE4          := $ECE4
+@LECEB          := $ECEB
+@LED00          := $ED00
+@LED15          := $ED15
+@LED45          := $ED45
+@LED78          := $ED78
+@LED80          := $ED80
+@LED8D          := $ED8D
+@LEDA1          := $EDA1
+@LEDB8          := $EDB8
+@LEDD3          := $EDD3
+@LEDE6          := $EDE6
+@LEDFD          := $EDFD
+@LEE15          := $EE15
+@LEE19          := $EE19
+@LEE21          := $EE21
+@LEE56          := $EE56
+@LEE69          := $EE69
+@LEEA8          := $EEA8
+@LEEB4          := $EEB4
+@LFB97          := $FB97
+@LFBAC          := $FBAC
+@LFBCA          := $FBCA
+@LFBCD          := $FBCD
+@LFBEC          := $FBEC
+@LFBF7          := $FBF7
+@LFE0B          := $FE0B
+@LFE0D          := $FE0D
+@LFE32          := $FE32
+; Far-called by Reset
 SoundInitEntry:
         jmp     SoundInit
 
@@ -28,11 +196,11 @@ SoundFrame:
         lda     #$C0
         sta     JOY2_FRAMECTR
         lda     sound_flags
-        bpl     LA014
+        bpl     @LA014
         lda     APUSTATUS
         and     #$0F
         sta     APUSTATUS
-LA014:  jsr     UpdateMusic
+@LA014:  jsr     UpdateMusic
         jsr     UpdateSfx
         jsr     SfxDispatch
         lda     #$00
@@ -73,14 +241,14 @@ ApuRestart:
 UpdateMusic:
         lda     music_request
         bmi     MusicStop
-        bne     LA069
+        bne     @LA069
         lda     song_position
-        bne     LA066
+        bne     @LA066
         rts
 
-LA066:  jmp     MusicStep
+@LA066:  jmp     MusicStep
 
-LA069:  sta     $07F6
+@LA069:  sta     $07F6
         cmp     #$01
         beq     StartSong
         cmp     #$04
@@ -94,7 +262,7 @@ LA069:  sta     $07F6
         bmi     StartSong
         lda     #$C0
         sta     $07FB
-        bne     LA066
+        bne     @LA066
 StartSong:
         lda     $07F6
         jsr     ApuRestart
@@ -102,20 +270,20 @@ StartSong:
 FindSongStart:
         tax
         asl     a
-        bmi     LA09D
+        bmi     @LA09D
         asl     a
-        bpl     LA0A1
+        bpl     @LA0A1
         asl     a
-        beq     LA0A1
+        beq     @LA0A1
         ldy     #$0C
-        bne     LA0A3
-LA09D:  ldy     #$05
-        bne     LA0A3
-LA0A1:  ldy     #$FF
-LA0A3:  txa
-LA0A4:  iny
+        bne     @LA0A3
+@LA09D:  ldy     #$05
+        bne     @LA0A3
+@LA0A1:  ldy     #$FF
+@LA0A3:  txa
+@LA0A4:  iny
         lsr     a
-        bcc     LA0A4
+        bcc     @LA0A4
         lda     SongStarts,y
         sta     song_position
         tay
@@ -123,30 +291,30 @@ NextPattern:
         lda     SongStarts,y
         beq     MusicStop
         cmp     #$FF
-        bne     LA0BE
+        bne     @LA0BE
         lda     $07F6
         ldy     #$FF
         bne     FindSongStart
-LA0BE:  cmp     #$FE
-        bne     LA0E1
+@LA0BE:  cmp     #$FE
+        bne     @LA0E1
         lda     $07F6
         asl     a
-        bpl     LA0CC
+        bpl     @LA0CC
         ora     #$40
-        bne     LA0D8
-LA0CC:  tax
+        bne     @LA0D8
+@LA0CC:  tax
         asl     a
-        bpl     LA0D7
+        bpl     @LA0D7
         txa
         and     #$3F
         ora     #$20
-        bne     LA0D8
-LA0D7:  txa
-LA0D8:  and     #$7F
+        bne     @LA0D8
+@LA0D7:  txa
+@LA0D8:  and     #$7F
         sta     $07F6
         ldy     #$FF
         bne     FindSongStart
-LA0E1:  tay
+@LA0E1:  tay
         lda     PatternHeaders,y
         sta     $07EA
         lda     PatternHeaders+1,y
@@ -178,36 +346,36 @@ LA0E1:  tay
 ; One frame of the current pattern, all four channels
 MusicStep:
         lda     $07FB
-        beq     LA141
+        beq     @LA141
         dec     $07FB
-        bne     LA141
+        bne     @LA141
         lda     $07F6
         jmp     StartSong
 
-LA141:  dec     $07E3
-        bne     LA19B
+@LA141:  dec     $07E3
+        bne     @LA19B
         ldy     $07E6
         inc     $07E6
         lda     (pattern_ptr),y
-        bne     LA157
+        bne     @LA157
         inc     song_position
         ldy     song_position
         jmp     NextPattern
 
-LA157:  bpl     LA187
+@LA157:  bpl     @LA187
         tax
         asl     a
-        bmi     LA165
+        bmi     @LA165
         lda     #$00
         sta     $07F9
         txa
-        bne     LA172
-LA165:  lda     #$80
+        bne     @LA172
+@LA165:  lda     #$80
         sta     $07F9
         ldy     $07E6
         inc     $07E6
         lda     (pattern_ptr),y
-LA172:  and     #$0F
+@LA172:  and     #$0F
         clc
         adc     $07EA
         tay
@@ -216,18 +384,18 @@ LA172:  and     #$0F
         ldy     $07E6
         inc     $07E6
         lda     (pattern_ptr),y
-LA187:  jsr     PlayNoteSq1
+@LA187:  jsr     PlayNoteSq1
         lda     $07E0
         sta     $07E3
         jsr     NoteDecay
         sta     $07EF
         lda     #$00
         sta     $07F2
-LA19B:  inc     $07F2
+@LA19B:  inc     $07F2
         ldy     $07EF
-        beq     LA1A6
+        beq     @LA1A6
         dec     $07EF
-LA1A6:  lda     $07F5
+@LA1A6:  lda     $07F5
         and     #$70
         lsr     a
         lsr     a
@@ -241,41 +409,41 @@ LA1A6:  lda     $07F5
         lda     #$7F
         sta     SQ1_SWEEP
         lda     $07F0
-        beq     LA1DF
+        beq     @LA1DF
         lda     $07F2
         ldx     $07F0
         ldy     $07F9
-        bne     LA1D7
+        bne     @LA1D7
         jsr     PitchWobble
-        jmp     LA1DC
+        jmp     @LA1DC
 
-LA1D7:  ldy     #$00
+@LA1D7:  ldy     #$00
         jsr     PitchSlide
-LA1DC:  stx     SQ1_LO
-LA1DF:  dec     $07E4
-        bne     LA24C
+@LA1DC:  stx     SQ1_LO
+@LA1DF:  dec     $07E4
+        bne     @LA24C
         ldy     $07E7
-        bne     LA1F1
+        bne     @LA1F1
         lda     #$50
         sta     SQ2_VOL
         jmp     MusicStepTri
 
-LA1F1:  inc     $07E7
+@LA1F1:  inc     $07E7
         lda     (pattern_ptr),y
-        bpl     LA226
+        bpl     @LA226
         tax
         asl     a
-        bmi     LA204
+        bmi     @LA204
         lda     #$00
         sta     $07FA
         txa
-        bne     LA211
-LA204:  lda     #$80
+        bne     @LA211
+@LA204:  lda     #$80
         sta     $07FA
         ldy     $07E7
         inc     $07E7
         lda     (pattern_ptr),y
-LA211:  and     #$0F
+@LA211:  and     #$0F
         clc
         adc     $07EA
         tay
@@ -284,26 +452,26 @@ LA211:  and     #$0F
         ldy     $07E7
         inc     $07E7
         lda     (pattern_ptr),y
-LA226:  ldx     sfx2_timer
-        bne     LA23B
+@LA226:  ldx     sfx2_timer
+        bne     @LA23B
         ldx     sfx_current
-        bne     LA23B
+        bne     @LA23B
         ldx     #$97
         stx     SQ2_VOL
         ldx     #$7F
         stx     SQ2_SWEEP
         jsr     PlayNoteSq2
-LA23B:  lda     $07E1
+@LA23B:  lda     $07E1
         sta     $07E4
         jsr     NoteDecay
         sta     $07F1
         lda     #$00
         sta     $07F3
-LA24C:  inc     $07F3
+@LA24C:  inc     $07F3
         ldy     $07F1
-        beq     LA257
+        beq     @LA257
         dec     $07F1
-LA257:  lda     sfx2_timer
+@LA257:  lda     sfx2_timer
         bne     MusicStepTri
         lda     sfx_current
         bne     MusicStepTri
@@ -317,24 +485,24 @@ LA257:  lda     sfx2_timer
         lda     $07F5
         and     #$07
         cmp     #$03
-        beq     LA292
+        beq     @LA292
         cmp     #$06
-        beq     LA292
+        beq     @LA292
         txa
         and     #$0F
-        beq     LA288
+        beq     @LA288
         sec
         sbc     #$03
-        bpl     LA288
+        bpl     @LA288
         lda     #$01
-LA288:  sta     sound_tmp
+@LA288:  sta     sound_tmp
         txa
         and     #$F0
         ora     sound_tmp
-        jmp     LA293
+        jmp     @LA293
 
-LA292:  txa
-LA293:  sta     SQ2_VOL
+@LA292:  txa
+@LA293:  sta     SQ2_VOL
         lda     #$7F
         sta     SQ2_SWEEP
         lda     $07F4
@@ -342,19 +510,19 @@ LA293:  sta     SQ2_VOL
         lda     $07F3
         ldx     $07F4
         ldy     $07FA
-        bne     LA2B1
+        bne     @LA2B1
         jsr     PitchWobble
-        jmp     LA2B6
+        jmp     @LA2B6
 
-LA2B1:  ldy     #$04
+@LA2B1:  ldy     #$04
         jsr     PitchSlide
-LA2B6:  stx     SQ2_LO
+@LA2B6:  stx     SQ2_LO
 ; Part of MusicStep after the pulse 2 channel: fade check, then the triangle channel
 MusicStepTri:
         lda     $07FB
-        beq     LA2D0
+        beq     @LA2D0
         and     #$C0
-        bne     LA2D0
+        bne     @LA2D0
         lda     APUSTATUS
         and     #$03
         sta     APUSTATUS
@@ -362,12 +530,12 @@ MusicStepTri:
         sta     APUSTATUS
         rts
 
-LA2D0:  dec     $07E5
-        bne     LA31E
+@LA2D0:  dec     $07E5
+        bne     @LA31E
         ldy     $07E8
         inc     $07E8
         lda     (pattern_ptr),y
-        bpl     LA2F4
+        bpl     @LA2F4
         and     #$0F
         clc
         adc     $07EA
@@ -377,29 +545,29 @@ LA2D0:  dec     $07E5
         ldy     $07E8
         inc     $07E8
         lda     (pattern_ptr),y
-LA2F4:  ldx     sfx_current
-        bne     LA318
+@LA2F4:  ldx     sfx_current
+        bne     @LA318
         ldx     sfx2_current
-        bne     LA318
+        bne     @LA318
         sta     sound_tmp
         ldx     #$2F
         ldy     $07F5
-        bpl     LA310
+        bpl     @LA310
         tya
         and     #$08
-        bne     LA30E
+        bne     @LA30E
         ldx     #$FF
-        bne     LA310
-LA30E:  ldx     #$49
-LA310:  stx     TRI_LINEAR
+        bne     @LA310
+@LA30E:  ldx     #$49
+@LA310:  stx     TRI_LINEAR
         lda     sound_tmp
         jsr     PlayNoteTri
-LA318:  lda     $07E2
+@LA318:  lda     $07E2
         sta     $07E5
-LA31E:  dec     $07EE
-        bne     LA387
+@LA31E:  dec     $07EE
+        bne     @LA387
         ldy     $07ED
-        beq     LA387
+        beq     @LA387
         inc     $07ED
         lda     (pattern_ptr),y
         sta     sound_tmp
@@ -410,74 +578,74 @@ LA31E:  dec     $07EE
         lda     NoteLengths,y
         sta     $07F7
         ldx     sfx2_current
-        bne     LA381
+        bne     @LA381
         ldx     sfx_current
-        bne     LA381
+        bne     @LA381
         lda     APUSTATUS
         and     #$10
-        bne     LA381
+        bne     @LA381
         lda     sound_tmp
         and     #$70
-        beq     LA381
+        beq     @LA381
         and     #$10
-        beq     LA366
+        beq     @LA366
         lda     #$78
         sta     DMC_START
         lda     #$03
         sta     DMC_LEN
         lda     #$06
         sta     DMC_FREQ
-        bne     LA375
-LA366:  lda     #$78
+        bne     @LA375
+@LA366:  lda     #$78
         sta     DMC_START
         lda     #$08
         sta     DMC_LEN
         lda     #$0F
         sta     DMC_FREQ
-LA375:  lda     sound_flags
-        bmi     LA381
+@LA375:  lda     sound_flags
+        bmi     @LA381
         lda     APUSTATUS
         ora     #$10
         sta     APUSTATUS
-LA381:  lda     $07F7
+@LA381:  lda     $07F7
         sta     $07EE
-LA387:  rts
+@LA387:  rts
 
 ; Short notes ($13 frames or less) fade faster
 NoteDecay:
         clc
         cmp     #$13
-        bcs     LA391
+        bcs     @LA391
         lda     #$17
-        bne     LA393
-LA391:  lda     #$3F
-LA393:  rts
+        bne     @LA393
+@LA391:  lda     #$3F
+@LA393:  rts
 
 ; X = envelope number, Y = step; reads bank $0A's envelope tables
 GetEnvelope:
         clc
         cmp     #$13
-        bcs     LA3AE
+        bcs     @LA3AE
         inx
         lda     #$E8
         clc
-LA39D:  adc     #$18
+@LA39D:  adc     #$18
         dex
-        bne     LA39D
+        bne     @LA39D
         sta     sound_tmp
         tya
         clc
         adc     sound_tmp
         tay
         lda     EnvelopesShort,y
-        bne     LA3CE
-LA3AE:  stx     sound_tmp+1
+        bne     @LA3CE
+@LA3AE:  stx     sound_tmp+1
         inx
         lda     #$C0
-LA3B3:  clc
+@LA3B3:  clc
         adc     #$40
         dex
-        bne     LA3B3
+        bne     @LA3B3
         sta     sound_tmp
         tya
         clc
@@ -485,47 +653,47 @@ LA3B3:  clc
         tay
         lda     sound_tmp+1
         and     #$04
-        bne     LA3CB
+        bne     @LA3CB
         lda     EnvelopesLong,y
-        bne     LA3CE
-LA3CB:  lda     EnvelopesLong+256,y
-LA3CE:  rts
+        bne     @LA3CE
+@LA3CB:  lda     EnvelopesLong+256,y
+@LA3CE:  rts
 
 PitchWobble:
         sec
         cmp     #$19
-        bcc     LA3DE
+        bcc     @LA3DE
         lsr     a
         lsr     a
         lsr     a
         lsr     a
-        bcs     LA3DD
+        bcs     @LA3DD
         dex
-        bne     LA3DE
-LA3DD:  inx
-LA3DE:  rts
+        bne     @LA3DE
+@LA3DD:  inx
+@LA3DE:  rts
 
 PitchSlide:
         and     #$08
-        bne     LA3ED
+        bne     @LA3ED
         txa
         clc
         adc     #$02
-        bcc     LA3F5
+        bcc     @LA3F5
         lda     #$FF
-        bne     LA3F5
-LA3ED:  txa
+        bne     @LA3F5
+@LA3ED:  txa
         sec
         sbc     #$02
-        bcs     LA3F5
+        bcs     @LA3F5
         lda     #$00
-LA3F5:  sta     $07F0,y
+@LA3F5:  sta     $07F0,y
         rts
 
 ; Lowers the volume while $07FB counts down between songs
 ApplyFade:
         ldy     $07FB
-        beq     LA41E
+        beq     @LA41E
         tax
         tya
         lsr     a
@@ -538,16 +706,16 @@ ApplyFade:
         sta     sound_tmp
         txa
         and     #$0F
-        beq     LA417
+        beq     @LA417
         sec
         sbc     sound_tmp
-        bpl     LA417
+        bpl     @LA417
         lda     #$01
-LA417:  sta     sound_tmp
+@LA417:  sta     sound_tmp
         txa
         and     #$F0
         ora     sound_tmp
-LA41E:  rts
+@LA41E:  rts
 
 ; ldy #$7F / sty SQ1_SWEEP; nothing reaches it
 UnusedSweepWrite:
@@ -587,54 +755,54 @@ UpdateSfx:
         lsr     a
         bcs     Sfx01Step
         lsr     sfx_request
-        bcs     LA4A3
+        bcs     @LA4A3
         lsr     a
-        bcs     LA4A6
+        bcs     @LA4A6
         lsr     sfx_request
-        bcs     LA497
+        bcs     @LA497
         lsr     a
-        bcs     LA49A
+        bcs     @LA49A
         lsr     sfx_request
-        bcs     LA49D
+        bcs     @LA49D
         lsr     a
-        bcs     LA4A0
+        bcs     @LA4A0
         lsr     sfx_request
-        bcs     LA485
+        bcs     @LA485
         lsr     a
-        bcs     LA488
+        bcs     @LA488
         lsr     sfx_request
-        bcs     LA48B
+        bcs     @LA48B
         lsr     a
-        bcs     LA48E
+        bcs     @LA48E
         lsr     sfx_request
-        bcs     LA491
+        bcs     @LA491
         lsr     a
-        bcs     LA494
+        bcs     @LA494
         rts
 
-LA485:  jmp     Sfx10Start
+@LA485:  jmp     Sfx10Start
 
-LA488:  jmp     Sfx10Step
+@LA488:  jmp     Sfx10Step
 
-LA48B:  jmp     Sfx9877
+@LA48B:  jmp     Sfx9877
 
-LA48E:  jmp     Sfx9880
+@LA48E:  jmp     Sfx9880
 
-LA491:  jmp     Sfx98AD
+@LA491:  jmp     Sfx98AD
 
-LA494:  jmp     Sfx98BB
+@LA494:  jmp     Sfx98BB
 
-LA497:  jmp     Sfx04Start
+@LA497:  jmp     Sfx04Start
 
-LA49A:  jmp     Sfx04Step
+@LA49A:  jmp     Sfx04Step
 
-LA49D:  jmp     Sfx9800
+@LA49D:  jmp     Sfx9800
 
-LA4A0:  jmp     Sfx9818
+@LA4A0:  jmp     Sfx9818
 
-LA4A3:  jmp     Sfx02Start
+@LA4A3:  jmp     Sfx02Start
 
-LA4A6:  jmp     Sfx02Step
+@LA4A6:  jmp     Sfx02Step
 
 ; jmp $9840 / jmp $9857: an eighth effect that no request bit reaches
 UnusedSfxJumps:
@@ -656,11 +824,11 @@ Sfx01Step:
         lda     #$6E
         jsr     PlayNoteSq2
         dec     sfx_timer
-        bne     LA4DC
+        bne     @LA4DC
         jsr     SfxDone
         lda     #$00
         sta     sfx_current
-LA4DC:  rts
+@LA4DC:  rts
 
 Sfx02Start:
         sty     sfx_current
@@ -677,20 +845,20 @@ Sfx02Step:
         ldy     sfx_timer
         lda     Sfx02Pitches,y
         sta     TRI_LO
-        beq     LA505
+        beq     @LA505
         lda     #$7C
         ldx     #$09
-        bne     LA507
-LA505:  ldx     #$08
-LA507:  sta     SQ2_LO
+        bne     @LA507
+@LA505:  ldx     #$08
+@LA507:  sta     SQ2_LO
         stx     SQ2_HI
         stx     TRI_HI
         dec     sfx_timer
-        bne     LA51B
+        bne     @LA51B
         lda     #$00
         sta     sfx_current
         jsr     SfxDone
-LA51B:  rts
+@LA51B:  rts
 
 Sfx02Pitches:
         .byte   $D4,$D4,$D4,$D4,$D4,$D4,$D4,$D4
@@ -713,9 +881,9 @@ Sfx10Step:
         asl     a
         asl     a
         asl     a
-        bcs     LA556
+        bcs     @LA556
         eor     #$F0
-LA556:  sta     TRI_LO
+@LA556:  sta     TRI_LO
         sta     SQ2_LO
         lda     #$0A
         sta     TRI_HI
@@ -723,11 +891,11 @@ LA556:  sta     TRI_LO
         sta     SQ2_HI
         dec     sfx_timer
         dec     sfx_timer
-        bne     LA573
+        bne     @LA573
         lda     #$00
         sta     sfx_current
         jsr     SfxDone
-LA573:  rts
+@LA573:  rts
 
 Sfx04Start:
         sty     sfx_current
@@ -1472,7 +1640,7 @@ SoundFiller3:
 DrawBanner:
         lda     #$02
         sta     tmp0+1
-LBB84:  ldx     banner_number
+@LBB84:  ldx     banner_number
         lda     BannerColumn,x
         sta     tmp2
         lda     BannerLength,x
@@ -1490,7 +1658,7 @@ LBB84:  ldx     banner_number
         sta     tmp2+1
         jsr     QueueBannerRow
         dec     tmp0+1
-        bpl     LBB84
+        bpl     @LBB84
         rts
 
 BannerPosition:
@@ -1500,33 +1668,33 @@ BannerPosition:
         adc     #$01
         adc     tmp0+1
         cmp     #$1E
-        bcc     LBBBC
+        bcc     @LBBBC
         sbc     #$1E
-LBBBC:  sta     tmp4
+@LBBBC:  sta     tmp4
         lda     scroll_x
         lsr     a
         clc
         adc     tmp2
         cmp     #$20
-        bcc     LBBCA
+        bcc     @LBBCA
         sbc     #$20
-LBBCA:  sta     tmp4+1
+@LBBCA:  sta     tmp4+1
         lda     #$20
         sec
         sbc     tmp4+1
         cmp     tmp2+1
-        bcs     LBBE0
+        bcs     @LBBE0
         sta     tmp6
         lda     tmp2+1
         sec
         sbc     tmp6
         sta     tmp6+1
-        bne     LBBE8
-LBBE0:  lda     tmp2+1
+        bne     @LBBE8
+@LBBE0:  lda     tmp2+1
         sta     tmp6
         lda     #$00
         sta     tmp6+1
-LBBE8:  lda     tmp4
+@LBBE8:  lda     tmp4
         ldx     #$20
         stx     MMC5_MUL_B
         sta     MMC5_MUL_A
@@ -1554,14 +1722,14 @@ QueueBannerRow:
         lda     tmp6
         sta     ppu_queue,x
         inx
-LBC1B:  lda     (tmp2),y
+@LBC1B:  lda     (tmp2),y
         iny
         sta     ppu_queue,x
         inx
         dec     tmp6
-        bne     LBC1B
+        bne     @LBC1B
         lda     tmp6+1
-        beq     LBC49
+        beq     @LBC49
         sta     tmp6
         lda     #$00
         sta     tmp6+1
@@ -1576,9 +1744,9 @@ LBC1B:  lda     (tmp2),y
         lda     tmp6
         sta     ppu_queue,x
         inx
-        jmp     LBC1B
+        jmp     @LBC1B
 
-LBC49:  stx     ppu_queue_write
+@LBC49:  stx     ppu_queue_write
         rts
 
 BannerColumn:

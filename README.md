@@ -36,7 +36,7 @@ December 2018. The source here assembles with
 | $0E | 100.00% |    4 of 4    | `████████████████████` |
 | $0F | 100.00% |   93 of 273  | `███████░░░░░░░░░░░░░` |
 
-_Disassembled: PRG bytes written as source rather than pulled raw from the base ROM (CHR graphics are not counted). Named: labels with a real name rather than da65's automatic `Lxxxx`. Regenerate with `make progress`._
+_Disassembled: PRG bytes written as source rather than pulled raw from the base ROM (CHR graphics are not counted). Named: labels with a real name rather than da65's automatic `Lxxxx` (local `@Lxxxx` labels inside routines count as unnamed). Regenerate with `make progress`._
 <!-- progress:end -->
 
 ## Building

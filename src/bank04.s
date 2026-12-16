@@ -15,35 +15,203 @@
 
 .segment "BANK04"
 
+@LE00B          := $E00B
+@LE023          := $E023
+@LE030          := $E030
+@LE033          := $E033
+@LE03C          := $E03C
+@LE049          := $E049
+@LE053          := $E053
+@LE09D          := $E09D
+@LE0F0          := $E0F0
+@LE13A          := $E13A
+@LE148          := $E148
+@LE178          := $E178
+@LE193          := $E193
+@LE196          := $E196
+@LE1B8          := $E1B8
+@LE1DE          := $E1DE
+@LE1EA          := $E1EA
+@LE213          := $E213
+@LE258          := $E258
+@LE27C          := $E27C
+@LE284          := $E284
+@LE28D          := $E28D
+@LE295          := $E295
+@LE2A1          := $E2A1
+@LE2B4          := $E2B4
+@LE2BC          := $E2BC
+@LE2CA          := $E2CA
+@LE2CE          := $E2CE
+@LE2D6          := $E2D6
+@LE2E5          := $E2E5
+@LE2FC          := $E2FC
+@LE30D          := $E30D
+@LE324          := $E324
+@LE328          := $E328
+@LE32E          := $E32E
+@LE356          := $E356
+@LE382          := $E382
+@LE3A6          := $E3A6
+@LE3B2          := $E3B2
+@LE3BD          := $E3BD
+@LE3CF          := $E3CF
+@LE41F          := $E41F
+@LE438          := $E438
+@LE448          := $E448
+@LE44B          := $E44B
+@LE457          := $E457
+@LE45A          := $E45A
+@LE478          := $E478
+@LE48B          := $E48B
+@LE50A          := $E50A
+@LE50C          := $E50C
+@LE51E          := $E51E
+@LE525          := $E525
+@LE54E          := $E54E
+@LE557          := $E557
+@LE560          := $E560
+@LE57B          := $E57B
+@LE587          := $E587
+@LE58E          := $E58E
+@LE590          := $E590
+@LE5AE          := $E5AE
+@LE5BD          := $E5BD
+@LE5C2          := $E5C2
+@LE5C8          := $E5C8
+@LE5D9          := $E5D9
+@LE603          := $E603
+@LE615          := $E615
+@LE639          := $E639
+@LE643          := $E643
+@LE666          := $E666
+@LE692          := $E692
+@LE69D          := $E69D
+@LE6A4          := $E6A4
+@LE6C1          := $E6C1
+@LE6C7          := $E6C7
+@LE6E8          := $E6E8
+@LE6ED          := $E6ED
+@LE6EF          := $E6EF
+@LE6FB          := $E6FB
+@LE714          := $E714
+@LE71A          := $E71A
+@LE739          := $E739
+@LE740          := $E740
+@LE74F          := $E74F
+@LE765          := $E765
+@LE865          := $E865
+@LE866          := $E866
+@LE881          := $E881
+@LE889          := $E889
+@LE894          := $E894
+@LE8CA          := $E8CA
+@LE8DD          := $E8DD
+@LE8E3          := $E8E3
+@LE916          := $E916
+@LE92B          := $E92B
+@LE97B          := $E97B
+@LE986          := $E986
+@LE99B          := $E99B
+@LE9A4          := $E9A4
+@LE9B9          := $E9B9
+@LE9C6          := $E9C6
+@LE9CB          := $E9CB
+@LEA19          := $EA19
+@LEA20          := $EA20
+@LEA60          := $EA60
+@LEA64          := $EA64
+@LEA6D          := $EA6D
+@LEA7A          := $EA7A
+@LEA80          := $EA80
+@LEA9F          := $EA9F
+@LEAA3          := $EAA3
+@LEAAF          := $EAAF
+@LEAB5          := $EAB5
+@LEAC5          := $EAC5
+@LEAC9          := $EAC9
+@LEAD2          := $EAD2
+@LEADF          := $EADF
+@LEAE5          := $EAE5
+@LEB01          := $EB01
+@LEB07          := $EB07
+@LEB3D          := $EB3D
+@LEB49          := $EB49
+@LEB4E          := $EB4E
+@LEB55          := $EB55
+@LEB71          := $EB71
+@LEB79          := $EB79
+@LEB7B          := $EB7B
+@LEB87          := $EB87
+@LEB8C          := $EB8C
+@LEB98          := $EB98
+@LEBB5          := $EBB5
+@LEC59          := $EC59
+@LEC83          := $EC83
+@LECA7          := $ECA7
+@LECA9          := $ECA9
+@LECBA          := $ECBA
+@LECC0          := $ECC0
+@LECD8          := $ECD8
+@LECE4          := $ECE4
+@LECEB          := $ECEB
+@LED00          := $ED00
+@LED15          := $ED15
+@LED45          := $ED45
+@LED78          := $ED78
+@LED80          := $ED80
+@LED8D          := $ED8D
+@LEDA1          := $EDA1
+@LEDB8          := $EDB8
+@LEDD3          := $EDD3
+@LEDE6          := $EDE6
+@LEDFD          := $EDFD
+@LEE15          := $EE15
+@LEE19          := $EE19
+@LEE21          := $EE21
+@LEE56          := $EE56
+@LEE69          := $EE69
+@LEEA8          := $EEA8
+@LEEB4          := $EEB4
+@LFB97          := $FB97
+@LFBAC          := $FBAC
+@LFBCA          := $FBCA
+@LFBCD          := $FBCD
+@LFBEC          := $FBEC
+@LFBF7          := $FBF7
+@LFE0B          := $FE0B
+@LFE0D          := $FE0D
+@LFE32          := $FE32
+; Picks a palette for banner_number
 BannerPalette:
         lda     banner_number
         cmp     #$08
-        beq     L800E
+        beq     @L800E
         cmp     #$09
-        beq     L8012
+        beq     @L8012
         lda     #$81
-        bne     L8014
-L800E:  lda     #$89
-        bne     L8014
-L8012:  lda     #$8A
-L8014:  jmp     LoadPalette
+        bne     @L8014
+@L800E:  lda     #$89
+        bne     @L8014
+@L8012:  lda     #$8A
+@L8014:  jmp     LoadPalette
 
 ; Called from DrawBannerPage. Only for banner $1C: on page 0 draws strips 0-3, on later pages strips 4-5
 DrawBanner1CExtras:
         lda     banner_number
         cmp     #$1C
-        beq     L801E
+        beq     @L801E
         rts
 
-L801E:  lda     tmp0
-        bne     L802F
+@L801E:  lda     tmp0
+        bne     @L802F
         jsr     DrawBanner1CStrip0
         jsr     DrawBanner1CStrip1
         jsr     DrawBanner1CStrip2
         jsr     DrawBanner1CStrip3
         rts
 
-L802F:  jsr     DrawBanner1CStrip4
+@L802F:  jsr     DrawBanner1CStrip4
         jsr     DrawBanner1CStrip5
         rts
 
@@ -126,33 +294,33 @@ StripVramOffset:
         clc
         adc     tmp0+1
         cmp     #$1E
-        bcc     L80B9
+        bcc     @L80B9
         sbc     #$1E
-L80B9:  sta     tmp0+1
+@L80B9:  sta     tmp0+1
         lda     scroll_x
         lsr     a
         clc
         adc     tmp2
         cmp     #$20
-        bcc     L80C7
+        bcc     @L80C7
         sbc     #$20
-L80C7:  sta     tmp2
+@L80C7:  sta     tmp2
         lda     #$20
         sec
         sbc     tmp2
         cmp     tmp2+1
-        bcs     L80DD
+        bcs     @L80DD
         sta     tmp4
         lda     tmp2+1
         sec
         sbc     tmp4
         sta     tmp4+1
-        bne     L80E5
-L80DD:  lda     tmp2+1
+        bne     @L80E5
+@L80DD:  lda     tmp2+1
         sta     tmp4
         lda     #$00
         sta     tmp4+1
-L80E5:  lda     tmp0+1
+@L80E5:  lda     tmp0+1
         ldx     #$20
         stx     MMC5_MUL_B
         sta     MMC5_MUL_A
@@ -183,14 +351,14 @@ QueueBanner1CStrip:
         lda     tmp4+1
         sta     tmp6+1
         inx
-L811E:  lda     Banner1CStripAttrs,y
+@L811E:  lda     Banner1CStripAttrs,y
         sta     ram_queue,x
         inx
         iny
         dec     tmp6
-        bne     L811E
+        bne     @L811E
         lda     tmp6+1
-        beq     L814D
+        beq     @L814D
         sta     tmp6
         lda     #$00
         sta     tmp6+1
@@ -205,9 +373,9 @@ L811E:  lda     Banner1CStripAttrs,y
         lda     tmp6
         sta     ram_queue,x
         inx
-        jmp     L811E
+        jmp     @L811E
 
-L814D:  stx     ram_queue_write
+@L814D:  stx     ram_queue_write
         ldy     tmp0+1
         ldx     ppu_queue_write
         lda     tmp2
@@ -220,14 +388,14 @@ L814D:  stx     ram_queue_write
         lda     tmp4
         sta     ppu_queue,x
         inx
-L8167:  lda     Banner1CStripTiles,y
+@L8167:  lda     Banner1CStripTiles,y
         sta     ppu_queue,x
         inx
         iny
         dec     tmp4
-        bne     L8167
+        bne     @L8167
         lda     tmp4+1
-        beq     L8196
+        beq     @L8196
         sta     tmp4
         lda     #$00
         sta     tmp4+1
@@ -242,9 +410,9 @@ L8167:  lda     Banner1CStripTiles,y
         lda     tmp4
         sta     ppu_queue,x
         inx
-        jmp     L8167
+        jmp     @L8167
 
-L8196:  stx     ppu_queue_write
+@L8196:  stx     ppu_queue_write
         rts
 
 ; ExRAM bytes for the six strips (all $8B)
@@ -261,12 +429,12 @@ Banner1CStripTiles:
 DrawBannerPicture:
         ldx     banner_number
         lda     BannerPictureIndex,x
-        bpl     L81D1
+        bpl     @L81D1
         rts
 
-L81D1:  ldx     #$02
+@L81D1:  ldx     #$02
         stx     tmp0+1
-L81D5:  pha
+@L81D5:  pha
         ldx     #$09
         stx     MMC5_MUL_B
         sta     MMC5_MUL_A
@@ -292,7 +460,7 @@ L81D5:  pha
         jsr     QueuePictureRow
         pla
         dec     tmp0+1
-        bpl     L81D5
+        bpl     @L81D5
         rts
 
 ; Offset of each picture row in its 9 bytes (0, 3, 6)
@@ -323,14 +491,14 @@ QueuePictureRow:
         lda     tmp4+1
         sta     tmp6+1
         inx
-L8252:  lda     (tool_tiles_ptr),y
+@L8252:  lda     (tool_tiles_ptr),y
         sta     ram_queue,x
         inx
         iny
         dec     tmp6
-        bne     L8252
+        bne     @L8252
         lda     tmp6+1
-        beq     L8280
+        beq     @L8280
         sta     tmp6
         lda     #$00
         sta     tmp6+1
@@ -345,9 +513,9 @@ L8252:  lda     (tool_tiles_ptr),y
         lda     tmp6
         sta     ram_queue,x
         inx
-        jmp     L8252
+        jmp     @L8252
 
-L8280:  stx     ram_queue_write
+@L8280:  stx     ram_queue_write
         pla
         tay
         ldx     ppu_queue_write
@@ -361,14 +529,14 @@ L8280:  stx     ram_queue_write
         lda     tmp4
         sta     ppu_queue,x
         inx
-L829A:  lda     (cursor_map_ptr),y
+@L829A:  lda     (cursor_map_ptr),y
         sta     ppu_queue,x
         inx
         iny
         dec     tmp4
-        bne     L829A
+        bne     @L829A
         lda     tmp4+1
-        beq     L82C8
+        beq     @L82C8
         sta     tmp4
         lda     #$00
         sta     tmp4+1
@@ -383,9 +551,9 @@ L829A:  lda     (cursor_map_ptr),y
         lda     tmp4
         sta     ppu_queue,x
         inx
-        jmp     L829A
+        jmp     @L829A
 
-L82C8:  stx     ppu_queue_write
+@L82C8:  stx     ppu_queue_write
         rts
 
 ; Screen and tile data for the banner screens; not decoded yet

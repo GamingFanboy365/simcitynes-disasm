@@ -15,6 +15,174 @@
 
 .segment "BANK02"
 
+@LE00B          := $E00B
+@LE023          := $E023
+@LE030          := $E030
+@LE033          := $E033
+@LE03C          := $E03C
+@LE049          := $E049
+@LE053          := $E053
+@LE09D          := $E09D
+@LE0F0          := $E0F0
+@LE13A          := $E13A
+@LE148          := $E148
+@LE178          := $E178
+@LE193          := $E193
+@LE196          := $E196
+@LE1B8          := $E1B8
+@LE1DE          := $E1DE
+@LE1EA          := $E1EA
+@LE213          := $E213
+@LE258          := $E258
+@LE27C          := $E27C
+@LE284          := $E284
+@LE28D          := $E28D
+@LE295          := $E295
+@LE2A1          := $E2A1
+@LE2B4          := $E2B4
+@LE2BC          := $E2BC
+@LE2CA          := $E2CA
+@LE2CE          := $E2CE
+@LE2D6          := $E2D6
+@LE2E5          := $E2E5
+@LE2FC          := $E2FC
+@LE30D          := $E30D
+@LE324          := $E324
+@LE328          := $E328
+@LE32E          := $E32E
+@LE356          := $E356
+@LE382          := $E382
+@LE3A6          := $E3A6
+@LE3B2          := $E3B2
+@LE3BD          := $E3BD
+@LE3CF          := $E3CF
+@LE41F          := $E41F
+@LE438          := $E438
+@LE448          := $E448
+@LE44B          := $E44B
+@LE457          := $E457
+@LE45A          := $E45A
+@LE478          := $E478
+@LE48B          := $E48B
+@LE50A          := $E50A
+@LE50C          := $E50C
+@LE51E          := $E51E
+@LE525          := $E525
+@LE54E          := $E54E
+@LE557          := $E557
+@LE560          := $E560
+@LE57B          := $E57B
+@LE587          := $E587
+@LE58E          := $E58E
+@LE590          := $E590
+@LE5AE          := $E5AE
+@LE5BD          := $E5BD
+@LE5C2          := $E5C2
+@LE5C8          := $E5C8
+@LE5D9          := $E5D9
+@LE603          := $E603
+@LE615          := $E615
+@LE639          := $E639
+@LE643          := $E643
+@LE666          := $E666
+@LE692          := $E692
+@LE69D          := $E69D
+@LE6A4          := $E6A4
+@LE6C1          := $E6C1
+@LE6C7          := $E6C7
+@LE6E8          := $E6E8
+@LE6ED          := $E6ED
+@LE6EF          := $E6EF
+@LE6FB          := $E6FB
+@LE714          := $E714
+@LE71A          := $E71A
+@LE739          := $E739
+@LE740          := $E740
+@LE74F          := $E74F
+@LE765          := $E765
+@LE865          := $E865
+@LE866          := $E866
+@LE881          := $E881
+@LE889          := $E889
+@LE894          := $E894
+@LE8CA          := $E8CA
+@LE8DD          := $E8DD
+@LE8E3          := $E8E3
+@LE916          := $E916
+@LE92B          := $E92B
+@LE97B          := $E97B
+@LE986          := $E986
+@LE99B          := $E99B
+@LE9A4          := $E9A4
+@LE9B9          := $E9B9
+@LE9C6          := $E9C6
+@LE9CB          := $E9CB
+@LEA19          := $EA19
+@LEA20          := $EA20
+@LEA60          := $EA60
+@LEA64          := $EA64
+@LEA6D          := $EA6D
+@LEA7A          := $EA7A
+@LEA80          := $EA80
+@LEA9F          := $EA9F
+@LEAA3          := $EAA3
+@LEAAF          := $EAAF
+@LEAB5          := $EAB5
+@LEAC5          := $EAC5
+@LEAC9          := $EAC9
+@LEAD2          := $EAD2
+@LEADF          := $EADF
+@LEAE5          := $EAE5
+@LEB01          := $EB01
+@LEB07          := $EB07
+@LEB3D          := $EB3D
+@LEB49          := $EB49
+@LEB4E          := $EB4E
+@LEB55          := $EB55
+@LEB71          := $EB71
+@LEB79          := $EB79
+@LEB7B          := $EB7B
+@LEB87          := $EB87
+@LEB8C          := $EB8C
+@LEB98          := $EB98
+@LEBB5          := $EBB5
+@LEC59          := $EC59
+@LEC83          := $EC83
+@LECA7          := $ECA7
+@LECA9          := $ECA9
+@LECBA          := $ECBA
+@LECC0          := $ECC0
+@LECD8          := $ECD8
+@LECE4          := $ECE4
+@LECEB          := $ECEB
+@LED00          := $ED00
+@LED15          := $ED15
+@LED45          := $ED45
+@LED78          := $ED78
+@LED80          := $ED80
+@LED8D          := $ED8D
+@LEDA1          := $EDA1
+@LEDB8          := $EDB8
+@LEDD3          := $EDD3
+@LEDE6          := $EDE6
+@LEDFD          := $EDFD
+@LEE15          := $EE15
+@LEE19          := $EE19
+@LEE21          := $EE21
+@LEE56          := $EE56
+@LEE69          := $EE69
+@LEEA8          := $EEA8
+@LEEB4          := $EEB4
+@LFB97          := $FB97
+@LFBAC          := $FBAC
+@LFBCA          := $FBCA
+@LFBCD          := $FBCD
+@LFBEC          := $FBEC
+@LFBF7          := $FBF7
+@LFE0B          := $FE0B
+@LFE0D          := $FE0D
+@LFE32          := $FE32
+; CHR banks 0-3 for banner_number
 SetBannerChrBanks:
         ldx     banner_number
         lda     BannerChr0,x
@@ -55,22 +223,22 @@ BannerChr3:
 DrawPresentIcons:
         jsr     WramWriteEnable
         ldx     #$F0
-LA0B0:  lda     IconPanelTiles,x
+@LA0B0:  lda     IconPanelTiles,x
         sta     $7D2F,x
         lda     IconPanelExram,x
         sta     $7F0F,x
         dex
-        bne     LA0B0
+        bne     @LA0B0
         ldx     #$03
-LA0C1:  lda     building_slots,x
-        beq     LA0CD
+@LA0C1:  lda     building_slots,x
+        beq     @LA0CD
         txa
         pha
         jsr     DrawPresentIcon
         pla
         tax
-LA0CD:  dex
-        bpl     LA0C1
+@LA0CD:  dex
+        bpl     @LA0C1
         jsr     WramWriteDisable
         rts
 
@@ -95,16 +263,16 @@ DrawPresentIcon:
         lda     PresentIconExramDestHi,x
         sta     tmp6+1
         ldx     #$05
-LA102:  ldy     #$04
-LA104:  lda     (tmp0),y
+@LA102:  ldy     #$04
+@LA104:  lda     (tmp0),y
         sta     (tmp2),y
         lda     (tmp4),y
         sta     (tmp6),y
         dey
-        bpl     LA104
+        bpl     @LA104
         jsr     NextIconRow
         dex
-        bne     LA102
+        bne     @LA102
         rts
 
 ; Moves the icon source pointers (tmp0, tmp4) on 5 bytes and the WRAM pointers (tmp2, tmp6) on one 15-byte row
@@ -113,21 +281,21 @@ NextIconRow:
         clc
         adc     #$05
         sta     tmp0
-        bcc     LA121
+        bcc     @LA121
         inc     tmp0+1
-LA121:  lda     tmp4
+@LA121:  lda     tmp4
         clc
         adc     #$05
         sta     tmp4
-        bcc     LA12C
+        bcc     @LA12C
         inc     tmp4+1
-LA12C:  lda     tmp2
+@LA12C:  lda     tmp2
         clc
         adc     #$0F
         sta     tmp2
-        bcc     LA137
+        bcc     @LA137
         inc     tmp2+1
-LA137:  lda     tmp6
+@LA137:  lda     tmp6
         clc
         adc     #$0F
         sta     tmp6
@@ -321,7 +489,7 @@ ChoosePresentLoop:
         lda     #$00
         sta     chosen_slot
         jsr     DrawToolLabel
-LA64B:  jsr     WaitForNmi
+@LA64B:  jsr     WaitForNmi
         jsr     HideAllSprites
         lda     chosen_slot
         and     #$01
@@ -351,42 +519,42 @@ LA64B:  jsr     WaitForNmi
         jsr     DrawMetaspriteFlip
         lda     pad1_pressed
         and     #$0F
-        bne     LA68B
+        bne     @LA68B
         lda     pad1_pressed
         and     #$C0
-        beq     LA64B
-        bne     LA6C7
-LA68B:  and     #$03
-        beq     LA6A3
+        beq     @LA64B
+        bne     @LA6C7
+@LA68B:  and     #$03
+        beq     @LA6A3
         lsr     a
         lda     chosen_slot
-        bcs     LA69E
+        bcs     @LA69E
         sec
         sbc     #$01
-        bcs     LA6AF
+        bcs     @LA6AF
         adc     #$04
-        bne     LA6AF
-LA69E:  clc
+        bne     @LA6AF
+@LA69E:  clc
         adc     #$01
-        bne     LA6A9
-LA6A3:  lda     chosen_slot
+        bne     @LA6A9
+@LA6A3:  lda     chosen_slot
         clc
         adc     #$02
-LA6A9:  cmp     #$04
-        bcc     LA6AF
+@LA6A9:  cmp     #$04
+        bcc     @LA6AF
         sbc     #$04
-LA6AF:  sta     chosen_slot
+@LA6AF:  sta     chosen_slot
         tax
         lda     building_slots,x
-        bne     LA6BD
+        bne     @LA6BD
         lda     #$00
         sta     chosen_slot
-LA6BD:  lda     #$40
+@LA6BD:  lda     #$40
         sta     sfx2_request
         jsr     DrawToolLabel
-        jmp     LA64B
+        jmp     @LA64B
 
-LA6C7:  lda     #$03
+@LA6C7:  lda     #$03
         sta     tool_size
         jsr     HideAllSprites
         rts

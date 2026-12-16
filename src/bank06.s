@@ -22,6 +22,174 @@
 
 .segment "BANK06"
 
+@LE00B          := $E00B
+@LE023          := $E023
+@LE030          := $E030
+@LE033          := $E033
+@LE03C          := $E03C
+@LE049          := $E049
+@LE053          := $E053
+@LE09D          := $E09D
+@LE0F0          := $E0F0
+@LE13A          := $E13A
+@LE148          := $E148
+@LE178          := $E178
+@LE193          := $E193
+@LE196          := $E196
+@LE1B8          := $E1B8
+@LE1DE          := $E1DE
+@LE1EA          := $E1EA
+@LE213          := $E213
+@LE258          := $E258
+@LE27C          := $E27C
+@LE284          := $E284
+@LE28D          := $E28D
+@LE295          := $E295
+@LE2A1          := $E2A1
+@LE2B4          := $E2B4
+@LE2BC          := $E2BC
+@LE2CA          := $E2CA
+@LE2CE          := $E2CE
+@LE2D6          := $E2D6
+@LE2E5          := $E2E5
+@LE2FC          := $E2FC
+@LE30D          := $E30D
+@LE324          := $E324
+@LE328          := $E328
+@LE32E          := $E32E
+@LE356          := $E356
+@LE382          := $E382
+@LE3A6          := $E3A6
+@LE3B2          := $E3B2
+@LE3BD          := $E3BD
+@LE3CF          := $E3CF
+@LE41F          := $E41F
+@LE438          := $E438
+@LE448          := $E448
+@LE44B          := $E44B
+@LE457          := $E457
+@LE45A          := $E45A
+@LE478          := $E478
+@LE48B          := $E48B
+@LE50A          := $E50A
+@LE50C          := $E50C
+@LE51E          := $E51E
+@LE525          := $E525
+@LE54E          := $E54E
+@LE557          := $E557
+@LE560          := $E560
+@LE57B          := $E57B
+@LE587          := $E587
+@LE58E          := $E58E
+@LE590          := $E590
+@LE5AE          := $E5AE
+@LE5BD          := $E5BD
+@LE5C2          := $E5C2
+@LE5C8          := $E5C8
+@LE5D9          := $E5D9
+@LE603          := $E603
+@LE615          := $E615
+@LE639          := $E639
+@LE643          := $E643
+@LE666          := $E666
+@LE692          := $E692
+@LE69D          := $E69D
+@LE6A4          := $E6A4
+@LE6C1          := $E6C1
+@LE6C7          := $E6C7
+@LE6E8          := $E6E8
+@LE6ED          := $E6ED
+@LE6EF          := $E6EF
+@LE6FB          := $E6FB
+@LE714          := $E714
+@LE71A          := $E71A
+@LE739          := $E739
+@LE740          := $E740
+@LE74F          := $E74F
+@LE765          := $E765
+@LE865          := $E865
+@LE866          := $E866
+@LE881          := $E881
+@LE889          := $E889
+@LE894          := $E894
+@LE8CA          := $E8CA
+@LE8DD          := $E8DD
+@LE8E3          := $E8E3
+@LE916          := $E916
+@LE92B          := $E92B
+@LE97B          := $E97B
+@LE986          := $E986
+@LE99B          := $E99B
+@LE9A4          := $E9A4
+@LE9B9          := $E9B9
+@LE9C6          := $E9C6
+@LE9CB          := $E9CB
+@LEA19          := $EA19
+@LEA20          := $EA20
+@LEA60          := $EA60
+@LEA64          := $EA64
+@LEA6D          := $EA6D
+@LEA7A          := $EA7A
+@LEA80          := $EA80
+@LEA9F          := $EA9F
+@LEAA3          := $EAA3
+@LEAAF          := $EAAF
+@LEAB5          := $EAB5
+@LEAC5          := $EAC5
+@LEAC9          := $EAC9
+@LEAD2          := $EAD2
+@LEADF          := $EADF
+@LEAE5          := $EAE5
+@LEB01          := $EB01
+@LEB07          := $EB07
+@LEB3D          := $EB3D
+@LEB49          := $EB49
+@LEB4E          := $EB4E
+@LEB55          := $EB55
+@LEB71          := $EB71
+@LEB79          := $EB79
+@LEB7B          := $EB7B
+@LEB87          := $EB87
+@LEB8C          := $EB8C
+@LEB98          := $EB98
+@LEBB5          := $EBB5
+@LEC59          := $EC59
+@LEC83          := $EC83
+@LECA7          := $ECA7
+@LECA9          := $ECA9
+@LECBA          := $ECBA
+@LECC0          := $ECC0
+@LECD8          := $ECD8
+@LECE4          := $ECE4
+@LECEB          := $ECEB
+@LED00          := $ED00
+@LED15          := $ED15
+@LED45          := $ED45
+@LED78          := $ED78
+@LED80          := $ED80
+@LED8D          := $ED8D
+@LEDA1          := $EDA1
+@LEDB8          := $EDB8
+@LEDD3          := $EDD3
+@LEDE6          := $EDE6
+@LEDFD          := $EDFD
+@LEE15          := $EE15
+@LEE19          := $EE19
+@LEE21          := $EE21
+@LEE56          := $EE56
+@LEE69          := $EE69
+@LEEA8          := $EEA8
+@LEEB4          := $EEB4
+@LFB97          := $FB97
+@LFBAC          := $FBAC
+@LFBCA          := $FBCA
+@LFBCD          := $FBCD
+@LFBEC          := $FBEC
+@LFBF7          := $FBF7
+@LFE0B          := $FE0B
+@LFE0D          := $FE0D
+@LFE32          := $FE32
+; Doubles $0117 into a state index, maps nametables, sets CHR banks from MenuChrBanks, clears menu variables, sets the tax limit $0133 to 20, then SetMenuSpritePalette
 InitMenuScreen:
         lda     ppuctrl_shadow
         ora     #$01
@@ -36,13 +204,13 @@ InitMenuScreen:
         asl     a
         tax
         ldy     #$00
-L801C:  lda     MenuChrBanks,x
-        beq     L8024
+@L801C:  lda     MenuChrBanks,x
+        beq     @L8024
         sta     MMC5_CHR_BANK0,y
-L8024:  inx
+@L8024:  inx
         iny
         cpy     #$04
-        bne     L801C
+        bne     @L801C
         lda     #$00
         sta     map_draw_row
         sta     map_draw_col
@@ -68,15 +236,15 @@ LoadMenuBgPalette:
         sta     palette_upload_request
         lda     menu_screen
         and     #$FE
-        bne     L8080
+        bne     @L8080
         ldy     menu_item
         lda     MapBgPalettes,y
-        jmp     L8085
+        jmp     @L8085
 
-L8080:  lsr     a
+@L8080:  lsr     a
         tay
         lda     MenuBgPalettes,y
-L8085:  sta     bg_palette
+@L8085:  sta     bg_palette
         jmp     LoadPalette
 
 ; Sets $050B from MenuSpritePalettes by $0117/2
@@ -92,15 +260,15 @@ SetMenuSpritePalette:
 Unused8097:
         lda     menu_screen
         and     #$FE
-        bne     L80A7
+        bne     @L80A7
         ldy     menu_item
         lda     MapBgPalettes,y
-        jmp     L80AC
+        jmp     @L80AC
 
-L80A7:  lsr     a
+@L80A7:  lsr     a
         tay
         lda     MenuBgPalettes,y
-L80AC:  sta     bg_palette
+@L80AC:  sta     bg_palette
         rts
 
 ; Sprite palette per screen; the 9th byte is not read
@@ -153,12 +321,12 @@ AdjustBudgetValue:
         iny
         lda     (tmp0),y
         sta     tmp2+1
-        bne     L8118
+        bne     @L8118
         lda     tmp2
-        bne     L8118
+        bne     @L8118
         rts
 
-L8118:  lda     hold_count
+@L8118:  lda     hold_count
         lsr     a
         lsr     a
         lsr     a
@@ -167,7 +335,7 @@ L8118:  lda     hold_count
         tax
         lda     budget_cursor
         lsr     a
-        bcc     L815E
+        bcc     @L815E
         asl     a
         tay
         lda     budget_values,y
@@ -178,25 +346,25 @@ L8118:  lda     hold_count
         adc     BudgetSteps+1,x
         sta     tmp0+1
         cmp     tmp2+1
-        bcc     L8153
-        bne     L8148
+        bcc     @L8153
+        bne     @L8148
         lda     tmp0
         cmp     tmp2
-        bcc     L8153
-        beq     L8153
-L8148:  lda     tmp2
+        bcc     @L8153
+        beq     @L8153
+@L8148:  lda     tmp2
         sta     budget_values,y
         lda     tmp2+1
         sta     budget_values+1,y
         rts
 
-L8153:  lda     tmp0+1
+@L8153:  lda     tmp0+1
         sta     budget_values+1,y
         lda     tmp0
         sta     budget_values,y
         rts
 
-L815E:  asl     a
+@L815E:  asl     a
         tay
         lda     budget_values,y
         sec
@@ -204,13 +372,13 @@ L815E:  asl     a
         sta     tmp0
         lda     budget_values+1,y
         sbc     BudgetSteps+1,x
-        bcs     L817A
+        bcs     @L817A
         lda     #$00
         sta     budget_values,y
         sta     budget_values+1,y
         rts
 
-L817A:  sta     budget_values+1,y
+@L817A:  sta     budget_values+1,y
         lda     tmp0
         sta     budget_values,y
         rts
@@ -222,11 +390,11 @@ HighlightMenuItem:
         lda     MenuItemIcon,y
         tay
         cmp     #$08
-        beq     L8199
+        beq     @L8199
         ldy     menu_item_prev
         lda     MenuItemIcon,y
         jsr     UnhighlightIcon
-L8199:  ldy     menu_item
+@L8199:  ldy     menu_item
         cpy     #$0B
         beq     L81BC
         lda     MenuItemIcon,y
@@ -252,17 +420,17 @@ L81BC:  stx     ram_queue_write
 HighlightGraphButton:
         ldx     ram_queue_write
         cpy     #$FF
-        beq     L81CC
+        beq     @L81CC
         tya
         clc
         adc     #$0A
         jsr     UnhighlightIcon
-L81CC:  ldy     graph_series
-        bpl     L81D4
+@L81CC:  ldy     graph_series
+        bpl     @L81D4
         stx     ram_queue_write
         rts
 
-L81D4:  tya
+@L81D4:  tya
         clc
         adc     #$0A
         jmp     HighlightIcon
@@ -292,12 +460,12 @@ QueueIconAttrs:
 QueueIconAttrRow:
         lda     #$03
         sta     tmp4+1
-L81FC:  lda     (tmp0),y
+@L81FC:  lda     (tmp0),y
         iny
         sta     ram_queue,x
         inx
         dec     tmp4+1
-        bne     L81FC
+        bne     @L81FC
         iny
         lda     tmp2
         sta     ram_queue,x
@@ -329,17 +497,17 @@ HighlightGraphRange:
 QueueAttrTemplate:
         sta     tmp2
         ldx     ram_queue_write
-L8238:  lda     RangeButtonTemplates,y
-        bne     L8245
+@L8238:  lda     RangeButtonTemplates,y
+        bne     @L8245
         lda     tmp2
         sta     ram_queue,x
         inx
         ldy     #$FE
-L8245:  sta     ram_queue,x
+@L8245:  sta     ram_queue,x
         inx
         iny
         cpy     #$FF
-        bne     L8238
+        bne     @L8238
         stx     ram_queue_write
         rts
 
@@ -347,15 +515,15 @@ L8245:  sta     ram_queue,x
 QueueMapTitle:
         jsr     WaitQueuesDrained
         lda     menu_item
-        beq     L8262
+        beq     @L8262
         cmp     #$0D
-        beq     L8266
+        beq     @L8266
         clc
         adc     #$03
-        bpl     L8266
-L8262:  clc
+        bpl     @L8266
+@L8262:  clc
         adc     $012E
-L8266:  asl     a
+@L8266:  asl     a
         tax
         lda     MapTitleText,x
         sta     tmp0
@@ -428,17 +596,17 @@ QueueIndexedString:
 CopyStringToQueue:
         ldy     #$00
         sty     tmp4+1
-        beq     L82FD
-L82F1:  ldy     tmp4
+        beq     @L82FD
+@L82F1:  ldy     tmp4
         sta     (tmp2),y
         inc     tmp4
         inc     tmp4+1
-        bne     L82FD
+        bne     @L82FD
         inc     tmp0+1
-L82FD:  ldy     tmp4+1
+@L82FD:  ldy     tmp4+1
         lda     (tmp0),y
         cmp     #$FF
-        bne     L82F1
+        bne     @L82F1
         ldx     tmp4
         rts
 
@@ -450,32 +618,32 @@ LegendIndex:
 MoveCursorInMenu:
         lda     menu_flags
         and     #$20
-        bne     L8323
+        bne     @L8323
         lda     pad1_held
         and     #$0F
-        bne     L8324
-L8323:  rts
+        bne     @L8324
+@L8323:  rts
 
-L8324:  ldx     #$00
+@L8324:  ldx     #$00
         ldy     #$03
         lda     pad1_held
-L832A:  lsr     a
-        bcc     L8341
+@L832A:  lsr     a
+        bcc     @L8341
         pha
         lda     cursor_x,x
         clc
         adc     CursorSteps,y
         cmp     CursorMin,x
-        bcc     L8340
+        bcc     @L8340
         cmp     CursorMax,x
-        bcs     L8340
+        bcs     @L8340
         sta     cursor_x,x
-L8340:  pla
-L8341:  cpy     #$02
-        bne     L8346
+@L8340:  pla
+@L8341:  cpy     #$02
+        bne     @L8346
         inx
-L8346:  dey
-        bpl     L832A
+@L8346:  dey
+        bpl     @L832A
         lda     #$00
         sta     cursor_on_map
         rts
@@ -484,14 +652,14 @@ L8346:  dey
 DrawMenuCursor:
         lda     menu_flags
         and     #$08
-        bne     L8360
+        bne     @L8360
         lda     oam_used
         beq     L8363
         pha
         jsr     DrawCursorAtOamStart
         pla
         sta     oam_used
-L8360:  rts
+@L8360:  rts
 
 ; Draws metasprite 0 at ($BA,$BB) from oam_used = 0
 DrawCursorAtOamStart:
@@ -762,7 +930,7 @@ MapTitleAttrs:
 ; Screen 0: fills the nametables and writes its strings; other screens: unpacks their own nametable at $2400
 DrawMenuScreen:
         lda     menu_screen
-        bne     L8A9A
+        bne     @L8A9A
         ldx     #$24
         lda     #$DF
         jsr     FillNametable
@@ -784,35 +952,35 @@ DrawMenuScreen:
         sta     tmp0+1
         jmp     WritePpuStrings
 
-L8A9A:  cmp     #$02
-        bne     L8AA1
+@L8A9A:  cmp     #$02
+        bne     @L8AA1
         jmp     DrawGraphScreen
 
-L8AA1:  cmp     #$04
-        bne     L8AA8
+@L8AA1:  cmp     #$04
+        bne     @L8AA8
         jmp     DrawBudgetScreen
 
-L8AA8:  cmp     #$06
-        bne     L8AAF
+@L8AA8:  cmp     #$06
+        bne     @L8AAF
         jmp     DrawScreen3
 
-L8AAF:  cmp     #$08
-        bne     L8AB6
+@L8AAF:  cmp     #$08
+        bne     @L8AB6
         jmp     DrawScreen4
 
-L8AB6:  cmp     #$0A
-        bne     L8ABD
+@L8AB6:  cmp     #$0A
+        bne     @L8ABD
         jmp     DrawScreen5
 
-L8ABD:  cmp     #$0C
-        bne     L8AC4
+@L8ABD:  cmp     #$0C
+        bne     @L8AC4
         jmp     DrawLoanScreen
 
-L8AC4:  cmp     #$0E
-        bne     L8ACB
+@L8AC4:  cmp     #$0E
+        bne     @L8ACB
         jmp     DrawScreen7
 
-L8ACB:  rts
+@L8ACB:  rts
 
 ; Unpacks the screen-1 nametable ($96C4) at $2400
 DrawGraphScreen:
@@ -899,13 +1067,13 @@ DrawLoanScreen:
         lda     #$24
         sta     MMC5_NT_MAPPING
         bit     loan_flags
-        bvc     L8B5E
+        bvc     @L8B5E
         ldx     #$3E
         ldy     #$90
-        bne     L8B62
-L8B5E:  ldx     #$49
+        bne     @L8B62
+@L8B5E:  ldx     #$49
         ldy     #$93
-L8B62:  jsr     UnpackToVram
+@L8B62:  jsr     UnpackToVram
         pla
         sta     MMC5_NT_MAPPING
         rts

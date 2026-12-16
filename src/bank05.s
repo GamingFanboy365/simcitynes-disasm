@@ -28,57 +28,225 @@
 
 .segment "BANK05"
 
+@LE00B          := $E00B
+@LE023          := $E023
+@LE030          := $E030
+@LE033          := $E033
+@LE03C          := $E03C
+@LE049          := $E049
+@LE053          := $E053
+@LE09D          := $E09D
+@LE0F0          := $E0F0
+@LE13A          := $E13A
+@LE148          := $E148
+@LE178          := $E178
+@LE193          := $E193
+@LE196          := $E196
+@LE1B8          := $E1B8
+@LE1DE          := $E1DE
+@LE1EA          := $E1EA
+@LE213          := $E213
+@LE258          := $E258
+@LE27C          := $E27C
+@LE284          := $E284
+@LE28D          := $E28D
+@LE295          := $E295
+@LE2A1          := $E2A1
+@LE2B4          := $E2B4
+@LE2BC          := $E2BC
+@LE2CA          := $E2CA
+@LE2CE          := $E2CE
+@LE2D6          := $E2D6
+@LE2E5          := $E2E5
+@LE2FC          := $E2FC
+@LE30D          := $E30D
+@LE324          := $E324
+@LE328          := $E328
+@LE32E          := $E32E
+@LE356          := $E356
+@LE382          := $E382
+@LE3A6          := $E3A6
+@LE3B2          := $E3B2
+@LE3BD          := $E3BD
+@LE3CF          := $E3CF
+@LE41F          := $E41F
+@LE438          := $E438
+@LE448          := $E448
+@LE44B          := $E44B
+@LE457          := $E457
+@LE45A          := $E45A
+@LE478          := $E478
+@LE48B          := $E48B
+@LE50A          := $E50A
+@LE50C          := $E50C
+@LE51E          := $E51E
+@LE525          := $E525
+@LE54E          := $E54E
+@LE557          := $E557
+@LE560          := $E560
+@LE57B          := $E57B
+@LE587          := $E587
+@LE58E          := $E58E
+@LE590          := $E590
+@LE5AE          := $E5AE
+@LE5BD          := $E5BD
+@LE5C2          := $E5C2
+@LE5C8          := $E5C8
+@LE5D9          := $E5D9
+@LE603          := $E603
+@LE615          := $E615
+@LE639          := $E639
+@LE643          := $E643
+@LE666          := $E666
+@LE692          := $E692
+@LE69D          := $E69D
+@LE6A4          := $E6A4
+@LE6C1          := $E6C1
+@LE6C7          := $E6C7
+@LE6E8          := $E6E8
+@LE6ED          := $E6ED
+@LE6EF          := $E6EF
+@LE6FB          := $E6FB
+@LE714          := $E714
+@LE71A          := $E71A
+@LE739          := $E739
+@LE740          := $E740
+@LE74F          := $E74F
+@LE765          := $E765
+@LE865          := $E865
+@LE866          := $E866
+@LE881          := $E881
+@LE889          := $E889
+@LE894          := $E894
+@LE8CA          := $E8CA
+@LE8DD          := $E8DD
+@LE8E3          := $E8E3
+@LE916          := $E916
+@LE92B          := $E92B
+@LE97B          := $E97B
+@LE986          := $E986
+@LE99B          := $E99B
+@LE9A4          := $E9A4
+@LE9B9          := $E9B9
+@LE9C6          := $E9C6
+@LE9CB          := $E9CB
+@LEA19          := $EA19
+@LEA20          := $EA20
+@LEA60          := $EA60
+@LEA64          := $EA64
+@LEA6D          := $EA6D
+@LEA7A          := $EA7A
+@LEA80          := $EA80
+@LEA9F          := $EA9F
+@LEAA3          := $EAA3
+@LEAAF          := $EAAF
+@LEAB5          := $EAB5
+@LEAC5          := $EAC5
+@LEAC9          := $EAC9
+@LEAD2          := $EAD2
+@LEADF          := $EADF
+@LEAE5          := $EAE5
+@LEB01          := $EB01
+@LEB07          := $EB07
+@LEB3D          := $EB3D
+@LEB49          := $EB49
+@LEB4E          := $EB4E
+@LEB55          := $EB55
+@LEB71          := $EB71
+@LEB79          := $EB79
+@LEB7B          := $EB7B
+@LEB87          := $EB87
+@LEB8C          := $EB8C
+@LEB98          := $EB98
+@LEBB5          := $EBB5
+@LEC59          := $EC59
+@LEC83          := $EC83
+@LECA7          := $ECA7
+@LECA9          := $ECA9
+@LECBA          := $ECBA
+@LECC0          := $ECC0
+@LECD8          := $ECD8
+@LECE4          := $ECE4
+@LECEB          := $ECEB
+@LED00          := $ED00
+@LED15          := $ED15
+@LED45          := $ED45
+@LED78          := $ED78
+@LED80          := $ED80
+@LED8D          := $ED8D
+@LEDA1          := $EDA1
+@LEDB8          := $EDB8
+@LEDD3          := $EDD3
+@LEDE6          := $EDE6
+@LEDFD          := $EDFD
+@LEE15          := $EE15
+@LEE19          := $EE19
+@LEE21          := $EE21
+@LEE56          := $EE56
+@LEE69          := $EE69
+@LEEA8          := $EEA8
+@LEEB4          := $EEB4
+@LFB97          := $FB97
+@LFBAC          := $FBAC
+@LFBCA          := $FBCA
+@LFBCD          := $FBCD
+@LFBEC          := $FBEC
+@LFBF7          := $FBF7
+@LFE0B          := $FE0B
+@LFE0D          := $FE0D
+@LFE32          := $FE32
+; Called by Nmi: runs the handler for each object whose bit is set in $013E
 UpdateMovers:
         lda     menu_request
-        beq     L8006
+        beq     @L8006
         rts
 
-L8006:  lda     $012D
-        beq     L800F
+@L8006:  lda     $012D
+        beq     @L800F
         lda     #$50
         sta     oam_used
-L800F:  lda     air_crash_request
-        beq     L801C
+@L800F:  lda     air_crash_request
+        beq     @L801C
         jsr     QueueAirCrash
         lda     #$00
         sta     air_crash_request
-L801C:  jsr     SetEraChrBanks
+@L801C:  jsr     SetEraChrBanks
         lda     movers_active
         and     #$02
-        beq     L8029
+        beq     @L8029
         jsr     MoverBit1
-L8029:  lda     movers_active
+@L8029:  lda     movers_active
         lsr     a
-        bcc     L8032
+        bcc     @L8032
         jsr     MoverBit0
-L8032:  lda     movers_active
+@L8032:  lda     movers_active
         and     #$20
-        beq     L803C
+        beq     @L803C
         jsr     MoverBit5
-L803C:  lda     movers_active
+@L803C:  lda     movers_active
         and     #$10
-        beq     L8046
+        beq     @L8046
         jsr     MoverBit4
-L8046:  lda     movers_active
+@L8046:  lda     movers_active
         and     #$08
-        beq     L8050
+        beq     @L8050
         jsr     MoverBit3
-L8050:  lda     movers_active
+@L8050:  lda     movers_active
         and     #$04
-        beq     L805A
+        beq     @L805A
         jsr     MoverBit2
-L805A:  lda     movers_active
+@L805A:  lda     movers_active
         and     #$03
         cmp     #$03
-        bne     L8076
+        bne     @L8076
         lda     mover_pos
         cmp     mover_pos+2
-        bne     L8076
+        bne     @L8076
         lda     mover_pos+1
         cmp     mover_pos+3
-        bne     L8076
+        bne     @L8076
         jsr     QueueAirCrash
-L8076:  rts
+@L8076:  rts
 
 ; Shows banner $22 ('Air crash') at the position in $054E/$054F
 QueueAirCrash:
@@ -130,109 +298,109 @@ MoverBit1:
         sta     mover_index
         jsr     LoadMoverPos
         bit     $0146
-        bpl     L80DC
+        bpl     @L80DC
         jmp     L8167
 
-L80DC:  ldx     frame_mod8
+@L80DC:  ldx     frame_mod8
         cpx     mover_index
-        bne     L8101
+        bne     @L8101
         lda     $056D
-        beq     L80EB
+        beq     @L80EB
         jmp     TurnMoverTowardGoal
 
-L80EB:  jsr     DirToTarget
+@L80EB:  jsr     DirToTarget
         cmp     #$FF
-        bne     L80F8
+        bne     @L80F8
         jsr     PickRandomTarget
-        jmp     L8104
+        jmp     @L8104
 
-L80F8:  sta     $0565
+@L80F8:  sta     $0565
         jsr     StepMover
         jsr     CheckMover1AtBase
-L8101:  jmp     DrawCurrentMover
+@L8101:  jmp     DrawCurrentMover
 
-L8104:  rts
+@L8104:  rts
 
 ; Shared tail of all six MoverBitN handlers: picks the frame for mover $0143 and draws it (a dot when $012D is set), then saves its position (mover 4: calls StartBlastAtXY instead)
 DrawCurrentMover:
         ldx     $012D
-        beq     L8110
+        beq     @L8110
         jsr     DrawMoverMapDot
         jmp     SaveMoverPos
 
-L8110:  ldy     mover_index
-        beq     L812C
+@L8110:  ldy     mover_index
+        beq     @L812C
         cpy     #$02
-        beq     L8149
+        beq     @L8149
         cpy     #$04
-        beq     L8138
+        beq     @L8138
         cpy     #$05
-        beq     L815E
-L8121:  lda     $0564,y
-L8124:  sta     sprite_id
+        beq     @L815E
+@L8121:  lda     $0564,y
+@L8124:  sta     sprite_id
         jsr     DrawMoverIfVisible
         jmp     SaveMoverPos
 
-L812C:  lda     $0564
+@L812C:  lda     $0564
         ldx     frame_mod16
         jsr     DrawMoverTwoFrames
         jmp     SaveMoverPos
 
-L8138:  lda     $014E
+@L8138:  lda     $014E
         sta     sprite_id
         jsr     DrawMoverIfVisible
         ldx     mover_x
         ldy     mover_y
         jmp     StartBlastAtXY
 
-L8149:  lda     sim_year
+@L8149:  lda     sim_year
         sec
         sbc     #$9E
         lda     sim_year+1
         sbc     #$07
-        bcs     L8121
+        bcs     @L8121
         lda     $0564,y
         clc
         adc     #$08
-        bne     L8124
-L815E:  ldx     mover5_step
+        bne     @L8124
+@L815E:  ldx     mover5_step
         lda     Mover5Frames,x
-        jmp     L8124
+        jmp     @L8124
 
 L8167:  ldx     frame_mod8
         cpx     mover_index
-        bne     L8171
+        bne     @L8171
         jsr     StepMover
-L8171:  dec     $0147
-        bne     L8196
+@L8171:  dec     $0147
+        bne     @L8196
         lda     #$20
         sta     $0147
         lda     $0146
         and     #$7F
         sec
         sbc     #$01
-        beq     L81A1
+        beq     @L81A1
         ora     #$80
         sta     $0146
         cmp     #$84
-        bne     L8193
+        bne     @L8193
         lda     #$06
         sta     $0565
-L8193:  jsr     StepMover
-L8196:  lda     $0146
+@L8193:  jsr     StepMover
+@L8196:  lda     $0146
         and     #$7F
         tax
         lda     Mover1SeqFrames,x
-        bne     L81A6
-L81A1:  sta     $0146
+        bne     @L81A6
+@L81A1:  sta     $0146
         lda     #$08
-L81A6:  sta     sprite_id
+@L81A6:  sta     sprite_id
         ldx     $012D
-        beq     L81B3
+        beq     @L81B3
         jsr     DrawMoverMapDot
         jmp     SaveMoverPos
 
-L81B3:  jsr     DrawMoverIfVisible
+@L81B3:  jsr     DrawMoverIfVisible
         jmp     SaveMoverPos
 
 ; Frame numbers for mover 1's timed sequence, indexed by the low bits of $0146 (0 = sequence over)
@@ -259,22 +427,22 @@ StepMover:
 ; If mover 1 heads in direction 1-3 and stands on tile64_pos, starts its sequence ($0146=$88, $0147=$20) and turns it east
 CheckMover1AtBase:
         lda     $0565
-        beq     L8202
+        beq     @L8202
         cmp     #$04
-        bcs     L8202
+        bcs     @L8202
         lda     mover_pos+2
         cmp     tile64_pos
-        bne     L8202
+        bne     @L8202
         lda     mover_pos+3
         cmp     tile64_pos+1
-        bne     L8202
+        bne     @L8202
         lda     #$88
         sta     $0146
         lda     #$20
         sta     $0147
         lda     #$02
         sta     $0565
-L8202:  rts
+@L8202:  rts
 
 MoverBit0:
         lda     #$00
@@ -282,19 +450,19 @@ MoverBit0:
         jsr     LoadMoverPos
         ldx     frame_mod8
         cpx     mover_index
-        bne     L822A
+        bne     @L822A
         lda     $056C
-        beq     L821A
+        beq     @L821A
         jmp     TurnMoverTowardGoal
 
-L821A:  jsr     DirToTarget
+@L821A:  jsr     DirToTarget
         cmp     #$FF
-        bne     L8224
+        bne     @L8224
         jmp     PickRandomTarget
 
-L8224:  sta     $0564
+@L8224:  sta     $0564
         jsr     StepMover
-L822A:  jmp     DrawCurrentMover
+@L822A:  jmp     DrawCurrentMover
 
 ; Shared tail: turns mover $0143 one step ($056C+index) toward its goal direction ($0568+index), clears the step when there, then draws it
 TurnMoverTowardGoal:
@@ -305,10 +473,10 @@ TurnMoverTowardGoal:
         and     #$07
         sta     $0564,y
         cmp     $0568,y
-        bne     L8246
+        bne     @L8246
         lda     #$00
         sta     $056C,y
-L8246:  jmp     DrawCurrentMover
+@L8246:  jmp     DrawCurrentMover
 
 MoverBit2:
         lda     #$02
@@ -316,35 +484,35 @@ MoverBit2:
         jsr     LoadMoverPos
         ldx     frame_mod8
         cpx     mover_index
-        bne     L826A
+        bne     @L826A
         lda     $056E
-        beq     L8260
+        beq     @L8260
         jmp     TurnMoverTowardGoal
 
-L8260:  jsr     Mover2AtTarget
+@L8260:  jsr     Mover2AtTarget
         cmp     #$FF
-        bne     L8260
+        bne     @L8260
         jsr     Mover2FollowPath
-L826A:  jmp     DrawCurrentMover
+@L826A:  jmp     DrawCurrentMover
 
 ; Returns A=$FF when mover 2 is centred (fine offsets 4,4) on its target tile, else its direction $0566
 Mover2AtTarget:
         lda     mover_fine+4
         cmp     #$04
-        bne     L828E
+        bne     @L828E
         lda     mover_fine+5
         cmp     #$04
-        bne     L828E
+        bne     @L828E
         lda     mover_x
         cmp     mover_target+4
-        bne     L828E
+        bne     @L828E
         lda     mover_y
         cmp     mover_target+5
-        bne     L828E
+        bne     @L828E
         lda     #$FF
         rts
 
-L828E:  lda     $0566
+@L828E:  lda     $0566
         rts
 
 ; Picks mover 2's next direction along neighbour tiles of value $FE (FindPathDir), sets its turn, and moves its target one tile that way
@@ -361,7 +529,7 @@ Mover2FollowPath:
         jsr     FindPathDir
         txa
         cmp     $0566
-        beq     L82D1
+        beq     @L82D1
         ldy     mover_index
         pha
         ldx     $0564,y
@@ -380,7 +548,7 @@ Mover2FollowPath:
         and     #$07
         sta     $0566
         pla
-L82D1:  asl     a
+@L82D1:  asl     a
         tax
         lda     mover_index
         asl     a
@@ -399,21 +567,21 @@ L82D1:  asl     a
 FindPathDir:
         lda     DirMapOffsets,x
         tay
-        bpl     L82FB
+        bpl     @L82FB
         dec     $16
         lda     ($15),y
         inc     $16
-        bne     L82FD
-L82FB:  lda     ($15),y
-L82FD:  cmp     #$FE
-        bne     L830B
+        bne     @L82FD
+@L82FB:  lda     ($15),y
+@L82FD:  cmp     #$FE
+        bne     @L830B
         jsr     DirStaysOnMap
-        bcc     L830B
+        bcc     @L830B
         cpx     $18
-        beq     L830B
+        beq     @L830B
         rts
 
-L830B:  inx
+@L830B:  inx
         txa
         and     #$07
         tax
@@ -431,37 +599,37 @@ MoverBit3:
         jsr     LoadMoverPos
         ldx     frame_mod8
         cpx     mover_index
-        bne     L8347
+        bne     @L8347
         lda     $056F
-        beq     L8337
+        beq     @L8337
         jmp     TurnMoverTowardGoal
 
-L8337:  jsr     Mover3AtTarget
+@L8337:  jsr     Mover3AtTarget
         cmp     #$FF
-        bne     L8344
+        bne     @L8344
         jsr     Mover3ChooseDir
         jmp     DrawCurrentMover
 
-L8344:  jsr     StepMover
-L8347:  jmp     DrawCurrentMover
+@L8344:  jsr     StepMover
+@L8347:  jmp     DrawCurrentMover
 
 ; Returns A=$FF when mover 3 is at the tile centre on its moving axis and on its target tile ($055E/$055F)
 Mover3AtTarget:
         ldx     mover_fine+6
         lda     $0567
         and     #$02
-        bne     L8357
+        bne     @L8357
         ldx     mover_fine+7
-L8357:  cpx     #$04
-        bne     L836D
+@L8357:  cpx     #$04
+        bne     @L836D
         lda     mover_x
         cmp     mover_target+6
-        bne     L836D
+        bne     @L836D
         lda     mover_y
         cmp     mover_target+7
-        bne     L836D
+        bne     @L836D
         lda     #$FF
-L836D:  rts
+@L836D:  rts
 
 ; Reads the tile under mover 3 and chooses its next direction and target tile from the tile type; removes it (clears bit 3 of $013E) when it cannot go on
 Mover3ChooseDir:
@@ -477,38 +645,38 @@ Mover3ChooseDir:
         ldx     #$00
         ldy     #$00
         lda     ($15),y
-L8386:  cmp     Mover3TrackTiles,x
-        beq     L83A1
+@L8386:  cmp     Mover3TrackTiles,x
+        beq     @L83A1
         inx
         cpx     #$11
-        bcc     L8386
+        bcc     @L8386
         lda     $0571
-        bne     L8398
+        bne     @L8398
         jmp     L8434
 
-L8398:  lda     $0567
+@L8398:  lda     $0567
         and     #$02
-        beq     L83AE
-        bne     L83A5
-L83A1:  cpx     #$04
-        bcs     L83AA
-L83A5:  ldy     #$00
+        beq     @L83AE
+        bne     @L83A5
+@L83A1:  cpx     #$04
+        bcs     @L83AA
+@L83A5:  ldy     #$00
         jmp     L8402
 
-L83AA:  cpx     #$08
-        bcs     L83B3
-L83AE:  ldy     #$01
+@L83AA:  cpx     #$08
+        bcs     @L83B3
+@L83AE:  ldy     #$01
         jmp     L8402
 
-L83B3:  cpx     #$0C
-        bcs     L83BA
+@L83B3:  cpx     #$0C
+        bcs     @L83BA
         jmp     L8451
 
-L83BA:  cpx     #$10
-        bcs     L83C1
+@L83BA:  cpx     #$10
+        bcs     @L83C1
         jmp     L84A3
 
-L83C1:  inc     $0572
+@L83C1:  inc     $0572
         lda     $0567
         asl     a
         sta     $0118
@@ -518,11 +686,11 @@ L83C1:  inc     $0572
         adc     $0118
         tax
         lda     Mover3JunctionPicks,x
-        beq     L83DE
+        beq     @L83DE
         tax
         jmp     L8451
 
-L83DE:  jmp     L8479
+@L83DE:  jmp     L8479
 
 ; For the last group of Mover3TrackTiles: entry picked by direction*2 + ($0572 and 3); nonzero values go to the curve table, 0 means go straight
 Mover3JunctionPicks:
@@ -534,22 +702,22 @@ Mover3TrackTiles:
         .byte   $9E,$9F,$A0,$A1,$A2,$A3,$A4,$A5
         .byte   $A6
 L8402:  lda     mover_x,y
-        beq     L840D
+        beq     @L840D
         cmp     #$4B
-        bne     L8425
+        bne     @L8425
         iny
         iny
-L840D:  ldx     $0567
+@L840D:  ldx     $0567
         txa
         cmp     EdgeInwardDirs,y
-        beq     L841E
+        beq     @L841E
         ldx     $18
         stx     $0567
         stx     $056B
-L841E:  jsr     Mover3CanEnter
+@L841E:  jsr     Mover3CanEnter
         bcc     L8434
         bcs     L844A
-L8425:  ldx     $0567
+@L8425:  ldx     $0567
         jsr     Mover3CanEnter
         bcs     L844A
         ldx     $18
@@ -579,10 +747,10 @@ L8451:  txa
         lda     $0567
         lsr     a
         lsr     a
-        bcs     L8461
+        bcs     @L8461
         inx
         inx
-L8461:  lda     Mover3CurveDir,x
+@L8461:  lda     Mover3CurveDir,x
         sta     $056B
         lda     Mover3CurveDir+1,x
         sta     $056F
@@ -619,14 +787,14 @@ L84A3:  inc     $0572
         tax
         lda     $0572
         and     #$01
-        beq     L84BA
+        beq     @L84BA
         inx
-L84BA:  lda     Mover3CrossingPicks,x
-        beq     L84C3
+@L84BA:  lda     Mover3CrossingPicks,x
+        beq     @L84C3
         tax
         jmp     L8451
 
-L84C3:  jmp     L8479
+@L84C3:  jmp     L8479
 
 ; For tile group 12-15: indexed by group*8 + direction (+1 on odd $0572); nonzero = curve entry to use, 0 = go straight
 Mover3CrossingPicks:
@@ -637,54 +805,54 @@ Mover3CrossingPicks:
 ; X = direction: carry set if mover 3 can enter the neighbour tile that way; sets $0571 (0 shown, 1-3 hidden or special)
 Mover3CanEnter:
         ldy     DirMapOffsets,x
-        bpl     L84F3
+        bpl     @L84F3
         dec     $16
         lda     ($15),y
         inc     $16
-        bne     L84F5
-L84F3:  lda     ($15),y
-L84F5:  cmp     #$7D
-        bne     L84FC
-        jmp     L857F
+        bne     @L84F5
+@L84F3:  lda     ($15),y
+@L84F5:  cmp     #$7D
+        bne     @L84FC
+        jmp     @L857F
 
-L84FC:  cmp     #$80
-        bcc     L852F
+@L84FC:  cmp     #$80
+        bcc     @L852F
         cmp     #$88
-        bcc     L8531
+        bcc     @L8531
         cmp     #$9C
-        bcc     L852F
+        bcc     @L852F
         cmp     #$A7
-        bcc     L8528
+        bcc     @L8528
         cmp     #$B7
-        bcc     L852F
+        bcc     @L852F
         cmp     #$B9
-        bcc     L8528
+        bcc     @L8528
         cmp     #$BB
-        bcc     L852F
+        bcc     @L852F
         cmp     #$BD
-        bcc     L8528
+        bcc     @L8528
         cmp     #$E2
-        bcc     L852F
+        bcc     @L852F
         cmp     #$E4
-        bcs     L852F
+        bcs     @L852F
         lda     #$03
-        bne     L852A
-L8528:  lda     #$00
-L852A:  sta     $0571
+        bne     @L852A
+@L8528:  lda     #$00
+@L852A:  sta     $0571
         sec
         rts
 
-L852F:  clc
+@L852F:  clc
         rts
 
-L8531:  lda     $0571
-        bne     L858A
+@L8531:  lda     $0571
+        bne     @L858A
         lda     $18
         pha
         txa
         pha
         cpy     #$80
-        bcc     L855B
+        bcc     @L855B
         dec     $16
         lda     ($15),y
         and     #$0F
@@ -698,9 +866,9 @@ L8531:  lda     $0571
         sta     $19
         inc     $16
         lda     ($18),y
-        jmp     L8570
+        jmp     @L8570
 
-L855B:  lda     ($15),y
+@L855B:  lda     ($15),y
         and     #$0F
         tax
         lda     $15
@@ -711,23 +879,23 @@ L855B:  lda     ($15),y
         sbc     #$00
         sta     $19
         lda     ($18),y
-L8570:  sta     $19
+@L8570:  sta     $19
         pla
         tax
         pla
         sta     $18
         lda     $19
         cmp     #$7D
-        beq     L857F
+        beq     @L857F
         clc
         rts
 
-L857F:  lda     $0567
+@L857F:  lda     $0567
         and     #$02
         lsr     a
         adc     #$01
         sta     $0571
-L858A:  sec
+@L858A:  sec
         rts
 
 ; city_map offsets subtracted from a $80-$87 tile's address (by its low nibble) to reach the corner tile of its block
@@ -735,61 +903,61 @@ BlockCornerOffsets:
         .byte   $4C,$4D,$01,$98,$99,$9A,$4E,$02
 MoverBit4:
         ldx     #$00
-L8596:  dex
-        bne     L8596
+@L8596:  dex
+        bne     @L8596
         lda     #$04
         sta     mover_index
         bit     $014C
-        bmi     L85A9
+        bmi     @L85A9
         jsr     StartMover4
-        jmp     L85D8
+        jmp     @L85D8
 
-L85A9:  jsr     LoadMoverPos
+@L85A9:  jsr     LoadMoverPos
         lda     frame_mod8
         cmp     mover_index
-        bne     L85D5
+        bne     @L85D5
         dec     $014A
-        beq     L85C3
+        beq     @L85C3
         cmp     #$07
-        bcc     L85C6
+        bcc     @L85C6
         lda     #$02
         sta     $014A
-        bne     L85C6
-L85C3:  jsr     NextMover4Frame
-L85C6:  lda     $014B
+        bne     @L85C6
+@L85C3:  jsr     NextMover4Frame
+@L85C6:  lda     $014B
         cmp     #$20
-        beq     L85D5
+        beq     @L85D5
         jsr     StepMover4
-        bcs     L85D8
+        bcs     @L85D8
         jsr     LoadMoverPos
-L85D5:  jmp     DrawCurrentMover
+@L85D5:  jmp     DrawCurrentMover
 
-L85D8:  rts
+@L85D8:  rts
 
 ; Sets MMC5 CHR bank 1 for mover 4 from its axis and direction (Mover4ChrBanks, or Mover4ChrBanksAlt when $06CA=0 and $014B=$20)
 SetMover4Chr:
         lda     $014C
         and     #$7F
-        beq     L85E9
+        beq     @L85E9
         lda     $014D
         lsr     a
         lsr     a
         lsr     a
         lsr     a
-        bne     L85EE
-L85E9:  lda     $014D
+        bne     @L85EE
+@L85E9:  lda     $014D
         and     #$0F
-L85EE:  tax
+@L85EE:  tax
         lda     $06CA
-        bne     L85FB
+        bne     @L85FB
         lda     $014B
         cmp     #$20
-        beq     L8602
-L85FB:  lda     Mover4ChrBanks,x
+        beq     @L8602
+@L85FB:  lda     Mover4ChrBanks,x
         sta     MMC5_CHR_BANK1
         rts
 
-L8602:  lda     Mover4ChrBanksAlt,x
+@L8602:  lda     Mover4ChrBanksAlt,x
         sta     MMC5_CHR_BANK1
         rts
 
@@ -798,21 +966,21 @@ SetMover4TurnChr:
         ldx     #$00
         lda     $014D
         and     #$01
-        beq     L8613
+        beq     @L8613
         inx
-L8613:  lda     $014D
+@L8613:  lda     $014D
         and     #$10
-        beq     L861C
+        beq     @L861C
         inx
         inx
-L861C:  lda     $014C
+@L861C:  lda     $014C
         and     #$7F
-        bne     L8628
+        bne     @L8628
         txa
         clc
         adc     #$04
         tax
-L8628:  lda     Mover4TurnChrBanks,x
+@L8628:  lda     Mover4TurnChrBanks,x
         sta     MMC5_CHR_BANK1
         txa
         rts
@@ -820,32 +988,32 @@ L8628:  lda     Mover4TurnChrBanks,x
 ; Advances mover 4's animation script ($014B): next duration to $014A and frame to $014E; switches axis at the end of a script; frames $10-$13 play sfx2 bit 0
 NextMover4Frame:
         inc     $014B
-L8633:  jsr     SetMover4Chr
+@L8633:  jsr     SetMover4Chr
         lda     $014C
         and     #$7F
-        beq     L8645
+        beq     @L8645
         lda     $014D
         lsr     a
         lsr     a
         lsr     a
-        bne     L864B
-L8645:  lda     $014D
+        bne     @L864B
+@L8645:  lda     $014D
         and     #$0F
         asl     a
-L864B:  sta     $17
+@L864B:  sta     $17
         ldy     $06CA
-        beq     L8657
+        beq     @L8657
         clc
         adc     #$08
         sta     $17
-L8657:  tax
+@L8657:  tax
         lda     Mover4DurationPtrs,x
         sta     $16
         lda     Mover4DurationPtrs+1,x
         sta     $15
         ldy     $014B
-L8665:  lda     ($15),y
-        bne     L86A2
+@L8665:  lda     ($15),y
+        bne     @L86A2
         ldy     #$00
         sty     $014B
         lda     $014C
@@ -854,7 +1022,7 @@ L8665:  lda     ($15),y
         tay
         lda     mover_pos+8,y
         cmp     mover_target+8,y
-        beq     L8665
+        beq     @L8665
         lda     $014C
         and     #$7F
         sta     $17
@@ -862,15 +1030,15 @@ L8665:  lda     ($15),y
         eor     #$01
         sta     $014C
         lda     $06CA
-        bne     L8633
+        bne     @L8633
         jsr     SetMover4TurnChr
         clc
         adc     #$14
         sta     $014E
         lda     #$02
         sta     $014A
-        bne     L86C5
-L86A2:  sta     $014A
+        bne     @L86C5
+@L86A2:  sta     $014A
         ldx     $17
         lda     Mover4FramePtrs,x
         sta     $16
@@ -880,12 +1048,12 @@ L86A2:  sta     $014A
         lda     ($15),y
         sta     $014E
         cmp     #$10
-        bcc     L86C5
+        bcc     @L86C5
         cmp     #$14
-        bcs     L86C5
+        bcs     @L86C5
         lda     #$01
         sta     sfx2_request
-L86C5:  rts
+@L86C5:  rts
 
 ; Moves mover 4 one pixel along its axis ($014C bit 0); at the target switches axis, and when both match clears bit 4 of $013E and returns carry set
 StepMover4:
@@ -894,39 +1062,39 @@ StepMover4:
         tay
         lda     $014D
         and     Mover4AxisMasks,y
-        bne     L86ED
+        bne     @L86ED
         lda     mover_fine+8,y
         clc
         adc     #$01
         and     #$07
         sta     mover_fine+8,y
-        bne     L872E
+        bne     @L872E
         lda     mover_pos+8,y
         clc
         adc     #$01
         sta     mover_pos+8,y
-        jmp     L8705
+        jmp     @L8705
 
-L86ED:  lda     mover_fine+8,y
+@L86ED:  lda     mover_fine+8,y
         sec
         sbc     #$01
         and     #$07
         sta     mover_fine+8,y
         cmp     #$07
-        bne     L872E
+        bne     @L872E
         lda     mover_pos+8,y
         sec
         sbc     #$01
         sta     mover_pos+8,y
-L8705:  lda     mover_pos+8,y
+@L8705:  lda     mover_pos+8,y
         cmp     mover_target+8,y
-        bne     L872E
+        bne     @L872E
         tya
         eor     #$01
         tay
         lda     mover_pos+8,y
         cmp     mover_target+8,y
-        beq     L8730
+        beq     @L8730
         lda     #$00
         sta     $014A
         lda     #$1F
@@ -935,10 +1103,10 @@ L8705:  lda     mover_pos+8,y
         eor     #$01
         sta     $014C
         jsr     NextMover4Frame
-L872E:  clc
+@L872E:  clc
         rts
 
-L8730:  lda     movers_active
+@L8730:  lda     movers_active
         and     #$EF
         sta     movers_active
         lda     #$00
@@ -958,24 +1126,24 @@ StartMover4:
         ldx     #$00
         lda     frame_counter
         lsr     a
-        bcc     L8754
+        bcc     @L8754
         ldx     #$01
-L8754:  txa
+@L8754:  txa
         ora     #$80
         sta     $014C
         lda     mover_target+8
         cmp     mover_pos+8
-        bcs     L876A
+        bcs     @L876A
         lda     $014D
         ora     #$01
         sta     $014D
-L876A:  lda     mover_target+9
+@L876A:  lda     mover_target+9
         cmp     mover_pos+9
-        bcs     L877A
+        bcs     @L877A
         lda     $014D
         ora     #$30
         sta     $014D
-L877A:  rts
+@L877A:  rts
 
         .byte   $02,$04,$02,$00,$06,$04,$06,$00
 MoverBit5:
@@ -986,23 +1154,23 @@ MoverBit5:
         jsr     LoadMoverPos
         ldx     frame_mod8
         cpx     mover_index
-        bne     L87B6
+        bne     @L87B6
         lda     mover5_step
         clc
         adc     #$01
         cmp     #$1B
-        bcc     L87A3
+        bcc     @L87A3
         lda     #$00
-L87A3:  sta     mover5_step
+@L87A3:  sta     mover5_step
         jsr     StepMover5
         cmp     #$FF
-        beq     L87B9
+        beq     @L87B9
         ldx     mover_x
         ldy     mover_y
         jsr     StartBlastAtXY
-L87B6:  jmp     DrawCurrentMover
+@L87B6:  jmp     DrawCurrentMover
 
-L87B9:  rts
+@L87B9:  rts
 
 ; Moves mover 5 one pixel along the axis with the larger distance to its target; at the target clears bit 5 of $013E and returns A=$FF
 StepMover5:
@@ -1010,60 +1178,60 @@ StepMover5:
         stx     $15
         lda     mover_x
         cmp     mover_target_x
-        beq     L87D8
-        bcc     L87CF
+        beq     @L87D8
+        bcc     @L87CF
         ldx     #$FF
         sbc     mover_target_x
-        bcs     L87D8
-L87CF:  ldx     #$01
+        bcs     @L87D8
+@L87CF:  ldx     #$01
         lda     mover_target_x
         sec
         sbc     mover_x
-L87D8:  sta     $15
+@L87D8:  sta     $15
         ldy     #$00
         lda     mover_y
         cmp     mover_target_y
-        beq     L8834
-        bcc     L87F1
+        beq     @L8834
+        bcc     @L87F1
         sbc     mover_target_y
         cmp     $15
-        bcc     L8806
+        bcc     @L8806
         ldy     #$FF
-        bmi     L87FE
-L87F1:  lda     mover_target_y
+        bmi     @L87FE
+@L87F1:  lda     mover_target_y
         sec
         sbc     mover_y
         cmp     $15
-        bcc     L8806
+        bcc     @L8806
         ldy     #$01
-L87FE:  sty     $15
+@L87FE:  sty     $15
         ldx     #$0B
         ldy     #$01
-        bne     L880C
-L8806:  stx     $15
+        bne     @L880C
+@L8806:  stx     $15
         ldx     #$0A
         ldy     #$00
-L880C:  lda     mover_fine+10,y
+@L880C:  lda     mover_fine+10,y
         clc
         adc     $15
         and     #$07
         sta     mover_fine+10,y
-        bne     L881F
+        bne     @L881F
         lda     $15
-        bmi     L8833
-        bpl     L8827
-L881F:  cmp     #$07
-        bne     L8833
+        bmi     @L8833
+        bpl     @L8827
+@L881F:  cmp     #$07
+        bne     @L8833
         lda     $15
-        bpl     L8833
-L8827:  lda     mover_pos,x
+        bpl     @L8833
+@L8827:  lda     mover_pos,x
         clc
         adc     $15
         sta     mover_pos,x
         sta     mover_x,y
-L8833:  rts
+@L8833:  rts
 
-L8834:  lda     movers_active
+@L8834:  lda     movers_active
         and     #$DF
         sta     movers_active
         lda     #$FF
@@ -1098,14 +1266,14 @@ SaveMoverPos:
 ; X = direction*2 (+1 for Y), Y = fine-offset index: adds StepDirDelta to $014F,y and moves $0506/$0507 a tile when it wraps
 StepFineAxis:
         lda     StepDirDelta,x
-        beq     L88A9
-        bpl     L8891
+        beq     @L88A9
+        bpl     @L8891
         clc
         adc     mover_fine,y
         and     #$07
         sta     mover_fine,y
         cmp     #$07
-        bne     L88A9
+        bne     @L88A9
         txa
         and     #$01
         tay
@@ -1115,11 +1283,11 @@ StepFineAxis:
         sta     mover_x,y
         rts
 
-L8891:  clc
+@L8891:  clc
         adc     mover_fine,y
         and     #$07
         sta     mover_fine,y
-        bne     L88A9
+        bne     @L88A9
         txa
         and     #$01
         tay
@@ -1127,7 +1295,7 @@ L8891:  clc
         clc
         adc     #$01
         sta     mover_x,y
-L88A9:  rts
+@L88A9:  rts
 
         .byte   $FF,$FD,$FB,$F7,$EF,$DF,$BF,$7F
 ; Gives mover $0143 a random target tile (0-71 each axis) that differs from its position, and sets its goal direction and turn step
@@ -1193,41 +1361,41 @@ MapRowHi:
 ; X = direction: carry set if it does not lead off the map from $0506/$0507; otherwise X+1 (wrapped) and carry clear
 DirStaysOnMap:
         lda     mover_x
-        beq     L89A8
+        beq     @L89A8
         cmp     #$4B
-        beq     L89AE
+        beq     @L89AE
         lda     mover_y
-        beq     L89B8
+        beq     @L89B8
         cmp     #$4B
-        beq     L89C2
-L899F:  sec
+        beq     @L89C2
+@L899F:  sec
         rts
 
-L89A1:  inx
+@L89A1:  inx
         txa
         and     #$07
         tax
         clc
         rts
 
-L89A8:  cpx     #$05
-        bcc     L899F
-        bcs     L89A1
-L89AE:  cpx     #$01
-        bcc     L899F
+@L89A8:  cpx     #$05
+        bcc     @L899F
+        bcs     @L89A1
+@L89AE:  cpx     #$01
+        bcc     @L899F
         cpx     #$04
-        bcc     L89A1
-        bcs     L899F
-L89B8:  cpx     #$02
-        bcc     L89A1
+        bcc     @L89A1
+        bcs     @L899F
+@L89B8:  cpx     #$02
+        bcc     @L89A1
         cpx     #$07
-        beq     L89A1
-        bne     L899F
-L89C2:  cpx     #$03
-        bcc     L899F
+        beq     @L89A1
+        bne     @L899F
+@L89C2:  cpx     #$03
+        bcc     @L899F
         cpx     #$06
-        bcc     L89A1
-        bcs     L899F
+        bcc     @L89A1
+        bcs     @L899F
 ; Interleaved pairs (read as +0 and +1). (dx, dy) pairs for directions 0-7, N clockwise
 DirDeltaX:
         brk
@@ -1249,22 +1417,22 @@ DrawMoverIfVisible:
         lda     mover_x
         sec
         sbc     view_x
-        bcs     L89F7
+        bcs     @L89F7
         cmp     #$FD
-        bcs     L89FB
-        bcc     L8A45
-L89F7:  cmp     #$1B
-        bcs     L8A45
-L89FB:  lda     mover_y
+        bcs     @L89FB
+        bcc     @L8A45
+@L89F7:  cmp     #$1B
+        bcs     @L8A45
+@L89FB:  lda     mover_y
         sec
         sbc     view_y
-        bcs     L8A09
+        bcs     @L8A09
         cmp     #$FD
-        bcs     L8A0D
-        bcc     L8A45
-L8A09:  cmp     #$18
-        bcs     L8A45
-L8A0D:  lda     mover_index
+        bcs     @L8A0D
+        bcc     @L8A45
+@L8A09:  cmp     #$18
+        bcs     @L8A45
+@L8A0D:  lda     mover_index
         asl     a
         tax
         lda     mover_x
@@ -1291,11 +1459,11 @@ L8A0D:  lda     mover_index
         sta     sprite_y
         lda     mover_index
         cmp     #$03
-        bne     L8A42
+        bne     @L8A42
         lda     $0571
-        bne     L8A45
-L8A42:  jsr     DrawMoverMetasprite
-L8A45:  rts
+        bne     @L8A45
+@L8A42:  jsr     DrawMoverMetasprite
+@L8A45:  rts
 
 ; 56 bytes; nothing refers to it
 UnusedMoverCode:
@@ -1306,28 +1474,28 @@ UnusedMoverCode:
         clc
         adc     Mover5Frames,x
         cmp     #$38
-        bcs     L8A5B
+        bcs     @L8A5B
         lda     $4D
         ora     #$01
         sta     $4D
-L8A5B:  lda     sprite_y
+@L8A5B:  lda     sprite_y
         clc
         adc     Mover5Frames,x
         cmp     #$38
-        bcs     L8A6D
+        bcs     @L8A6D
         lda     $4D
         ora     #$02
         sta     $4D
-        bne     L8A7D
-L8A6D:  lda     sprite_y
+        bne     @L8A7D
+@L8A6D:  lda     sprite_y
         clc
         adc     Mover5Frames,x
         cmp     #$D9
-        bcc     L8A7D
+        bcc     @L8A7D
         lda     $4D
         ora     #$04
         sta     $4D
-L8A7D:  rts
+@L8A7D:  rts
 
 ; Draws frame $4A of mover $0143 at $4B/$4C into oam_buffer, adding edge mask sprites; hangs if $0143 is 8 or more
 DrawMoverMetasprite:
@@ -1335,10 +1503,10 @@ DrawMoverMetasprite:
         sta     $4D
         lda     mover_index
         cmp     #$08
-        bcc     L8A8C
-L8A89:  jmp     L8A89
+        bcc     @L8A8C
+@L8A89:  jmp     @L8A89
 
-L8A8C:  asl     a
+@L8A8C:  asl     a
         tax
         lda     MoverFrameTablePtrs,x
         sta     $15
@@ -1356,35 +1524,35 @@ L8A8C:  asl     a
         dec     sprite_y
         ldx     oam_used
         ldy     #$00
-L8AAC:  stx     $17
+@L8AAC:  stx     $17
         lda     ($15),y
         cmp     #$80
-        beq     L8B09
+        beq     @L8B09
         iny
         clc
         adc     sprite_y
         cmp     #$30
-        bcs     L8AC4
-L8ABC:  iny
+        bcs     @L8AC4
+@L8ABC:  iny
         iny
         iny
-L8ABF:  ldx     $17
-        jmp     L8AAC
+@L8ABF:  ldx     $17
+        jmp     @L8AAC
 
-L8AC4:  cmp     #$38
-        bcs     L8ACF
+@L8AC4:  cmp     #$38
+        bcs     @L8ACF
         pha
         jsr     PutTopMaskSprite
         pla
-        bne     L8ADC
-L8ACF:  cmp     #$DE
-        bcs     L8ABC
+        bne     @L8ADC
+@L8ACF:  cmp     #$DE
+        bcs     @L8ABC
         cmp     #$D6
-        bcc     L8ADC
+        bcc     @L8ADC
         pha
         jsr     PutBottomMaskSprite
         pla
-L8ADC:  sta     oam_buffer,x
+@L8ADC:  sta     oam_buffer,x
         inx
         lda     ($15),y
         iny
@@ -1399,17 +1567,17 @@ L8ADC:  sta     oam_buffer,x
         clc
         adc     sprite_x
         cmp     #$31
-        bcc     L8ABF
+        bcc     @L8ABF
         cmp     #$39
-        bcs     L8B02
+        bcs     @L8B02
         jsr     PutLeftMaskSprite
-        jmp     L8AAC
+        jmp     @L8AAC
 
-L8B02:  sta     oam_buffer,x
+@L8B02:  sta     oam_buffer,x
         inx
-        jmp     L8AAC
+        jmp     @L8AAC
 
-L8B09:  stx     oam_used
+@L8B09:  stx     oam_used
         rts
 
 ; Writes a tile-$AE behind-background sprite at Y=$DF before a sprite near the bottom edge. Tentative: hides the part outside the play area
@@ -1491,60 +1659,60 @@ PutLeftMaskSprite:
 DirToTarget:
         lda     mover_x
         cmp     mover_target_x
-        beq     L8B97
-        bcs     L8BA7
+        beq     @L8B97
+        bcs     @L8BA7
         lda     mover_y
         cmp     mover_target_y
-        beq     L8B91
-        bcc     L8B94
+        beq     @L8B91
+        bcc     @L8B94
         lda     #$01
         rts
 
-L8B91:  lda     #$02
+@L8B91:  lda     #$02
         rts
 
-L8B94:  lda     #$03
+@L8B94:  lda     #$03
         rts
 
-L8B97:  lda     mover_y
+@L8B97:  lda     mover_y
         cmp     mover_target_y
-        beq     L8BBA
-        bcc     L8BA4
+        beq     @L8BBA
+        bcc     @L8BA4
         lda     #$00
         rts
 
-L8BA4:  lda     #$04
+@L8BA4:  lda     #$04
         rts
 
-L8BA7:  lda     mover_y
+@L8BA7:  lda     mover_y
         cmp     mover_target_y
-        beq     L8BB4
-        bcs     L8BB7
+        beq     @L8BB4
+        bcs     @L8BB7
         lda     #$05
         rts
 
-L8BB4:  lda     #$06
+@L8BB4:  lda     #$06
         rts
 
-L8BB7:  lda     #$07
+@L8BB7:  lda     #$07
         rts
 
-L8BBA:  cpy     #$03
-        bne     L8BD9
+@L8BBA:  cpy     #$03
+        bne     @L8BD9
         lda     $0567
         and     #$02
-        beq     L8BCE
+        beq     @L8BCE
         lda     mover_fine+6
         cmp     #$04
-        beq     L8BD9
-        beq     L8BD5
-L8BCE:  lda     mover_fine+7
+        beq     @L8BD9
+        beq     @L8BD5
+@L8BCE:  lda     mover_fine+7
         cmp     #$04
-        beq     L8BD9
-L8BD5:  lda     $0567
+        beq     @L8BD9
+@L8BD5:  lda     $0567
         rts
 
-L8BD9:  lda     #$FF
+@L8BD9:  lda     #$FF
         rts
 
 ; Returns a pseudo-random number 0-71 in A from frame_counter, $1C and rng_state (updates rng_state)
@@ -1555,21 +1723,21 @@ RandomBelow72:
         lda     rng_state
         lsr     a
         lsr     a
-        bne     L8BE9
+        bne     @L8BE9
         lda     #$24
-L8BE9:  sta     $15
-L8BEB:  adc     frame_counter
+@L8BE9:  sta     $15
+@L8BEB:  adc     frame_counter
         adc     frame_mod8
         sta     rng_state
         dex
-        bne     L8BEB
-L8BF4:  cmp     #$48
-        bcc     L8BFE
+        bne     @L8BEB
+@L8BF4:  cmp     #$48
+        bcc     @L8BFE
         sec
         sbc     $15
-        jmp     L8BF4
+        jmp     @L8BF4
 
-L8BFE:  rts
+@L8BFE:  rts
 
 ; Draws mover $0143 as one sprite at 2 pixels per map tile (origin $45,$3C); sets CHR bank 2 to $36
 DrawMoverMapDot:
@@ -1659,9 +1827,9 @@ DrawCursorMetasprite:
         dec     $50
         ldx     oam_used
         ldy     #$00
-L8C9C:  lda     ($15),y
+@L8C9C:  lda     ($15),y
         cmp     #$80
-        beq     L8CC5
+        beq     @L8CC5
         iny
         clc
         adc     $50
@@ -1681,18 +1849,18 @@ L8C9C:  lda     ($15),y
         adc     $4F
         sta     oam_buffer,x
         inx
-        jmp     L8C9C
+        jmp     @L8C9C
 
-L8CC5:  stx     oam_used
+@L8CC5:  stx     oam_used
         rts
 
 ; Called by Nmi: sets the sprite position $4E-$50 from $BA/$BB and the tile from $B7
 UpdateCursorSprite:
         lda     menu_request
-        bne     L8CD1
+        bne     @L8CD1
         lda     cursor_on_map
-        bne     L8CE0
-L8CD1:  lda     #$00
+        bne     @L8CE0
+@L8CD1:  lda     #$00
         sta     $4E
         lda     cursor_x
         sta     $4F
@@ -1700,13 +1868,13 @@ L8CD1:  lda     #$00
         sta     $50
         jmp     DrawCursorMetasprite
 
-L8CE0:  ldx     tool
+@L8CE0:  ldx     tool
         lda     CursorMetasprites,x
         cpx     #$0C
-        bne     L8CEC
+        bne     @L8CEC
         clc
         adc     tool0C_variant
-L8CEC:  sta     $4E
+@L8CEC:  sta     $4E
         lda     cursor_x
         and     #$F8
         sta     $4F
@@ -1729,10 +1897,10 @@ SetEraChrBanks:
         lda     sim_year+1
         sbc     #$07
         sta     $16
-        bcc     L8D25
-L8D11:  inx
+        bcc     @L8D25
+@L8D11:  inx
         cpx     #$03
-        bcs     L8D25
+        bcs     @L8D25
         lda     $15
         sec
         sbc     #$32
@@ -1740,8 +1908,8 @@ L8D11:  inx
         lda     $16
         sbc     #$00
         sta     $16
-        bcs     L8D11
-L8D25:  lda     EraChrBanks,x
+        bcs     @L8D11
+@L8D25:  lda     EraChrBanks,x
         sta     MMC5_CHR_BANK2
         tax
         inx

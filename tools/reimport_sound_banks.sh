@@ -33,4 +33,5 @@ $T --bank 00 --base A000 --farcall E797 --farcall E801 \
 da65 -i build/b00.info -o build/b00.s
 python3 tools/import_bank.py --bank 00 --base A000 --listing build/b00.s \
    --out src/bank00.s --title "Sound driver and banner titles." --export
+python3 tools/localize_labels.py src/bank0A.s src/bank00.s
 python3 tools/link_names.py src/bank0A.s src/bank00.s

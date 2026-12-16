@@ -38,6 +38,174 @@
 
 .segment "BANK07"
 
+@LE00B          := $E00B
+@LE023          := $E023
+@LE030          := $E030
+@LE033          := $E033
+@LE03C          := $E03C
+@LE049          := $E049
+@LE053          := $E053
+@LE09D          := $E09D
+@LE0F0          := $E0F0
+@LE13A          := $E13A
+@LE148          := $E148
+@LE178          := $E178
+@LE193          := $E193
+@LE196          := $E196
+@LE1B8          := $E1B8
+@LE1DE          := $E1DE
+@LE1EA          := $E1EA
+@LE213          := $E213
+@LE258          := $E258
+@LE27C          := $E27C
+@LE284          := $E284
+@LE28D          := $E28D
+@LE295          := $E295
+@LE2A1          := $E2A1
+@LE2B4          := $E2B4
+@LE2BC          := $E2BC
+@LE2CA          := $E2CA
+@LE2CE          := $E2CE
+@LE2D6          := $E2D6
+@LE2E5          := $E2E5
+@LE2FC          := $E2FC
+@LE30D          := $E30D
+@LE324          := $E324
+@LE328          := $E328
+@LE32E          := $E32E
+@LE356          := $E356
+@LE382          := $E382
+@LE3A6          := $E3A6
+@LE3B2          := $E3B2
+@LE3BD          := $E3BD
+@LE3CF          := $E3CF
+@LE41F          := $E41F
+@LE438          := $E438
+@LE448          := $E448
+@LE44B          := $E44B
+@LE457          := $E457
+@LE45A          := $E45A
+@LE478          := $E478
+@LE48B          := $E48B
+@LE50A          := $E50A
+@LE50C          := $E50C
+@LE51E          := $E51E
+@LE525          := $E525
+@LE54E          := $E54E
+@LE557          := $E557
+@LE560          := $E560
+@LE57B          := $E57B
+@LE587          := $E587
+@LE58E          := $E58E
+@LE590          := $E590
+@LE5AE          := $E5AE
+@LE5BD          := $E5BD
+@LE5C2          := $E5C2
+@LE5C8          := $E5C8
+@LE5D9          := $E5D9
+@LE603          := $E603
+@LE615          := $E615
+@LE639          := $E639
+@LE643          := $E643
+@LE666          := $E666
+@LE692          := $E692
+@LE69D          := $E69D
+@LE6A4          := $E6A4
+@LE6C1          := $E6C1
+@LE6C7          := $E6C7
+@LE6E8          := $E6E8
+@LE6ED          := $E6ED
+@LE6EF          := $E6EF
+@LE6FB          := $E6FB
+@LE714          := $E714
+@LE71A          := $E71A
+@LE739          := $E739
+@LE740          := $E740
+@LE74F          := $E74F
+@LE765          := $E765
+@LE865          := $E865
+@LE866          := $E866
+@LE881          := $E881
+@LE889          := $E889
+@LE894          := $E894
+@LE8CA          := $E8CA
+@LE8DD          := $E8DD
+@LE8E3          := $E8E3
+@LE916          := $E916
+@LE92B          := $E92B
+@LE97B          := $E97B
+@LE986          := $E986
+@LE99B          := $E99B
+@LE9A4          := $E9A4
+@LE9B9          := $E9B9
+@LE9C6          := $E9C6
+@LE9CB          := $E9CB
+@LEA19          := $EA19
+@LEA20          := $EA20
+@LEA60          := $EA60
+@LEA64          := $EA64
+@LEA6D          := $EA6D
+@LEA7A          := $EA7A
+@LEA80          := $EA80
+@LEA9F          := $EA9F
+@LEAA3          := $EAA3
+@LEAAF          := $EAAF
+@LEAB5          := $EAB5
+@LEAC5          := $EAC5
+@LEAC9          := $EAC9
+@LEAD2          := $EAD2
+@LEADF          := $EADF
+@LEAE5          := $EAE5
+@LEB01          := $EB01
+@LEB07          := $EB07
+@LEB3D          := $EB3D
+@LEB49          := $EB49
+@LEB4E          := $EB4E
+@LEB55          := $EB55
+@LEB71          := $EB71
+@LEB79          := $EB79
+@LEB7B          := $EB7B
+@LEB87          := $EB87
+@LEB8C          := $EB8C
+@LEB98          := $EB98
+@LEBB5          := $EBB5
+@LEC59          := $EC59
+@LEC83          := $EC83
+@LECA7          := $ECA7
+@LECA9          := $ECA9
+@LECBA          := $ECBA
+@LECC0          := $ECC0
+@LECD8          := $ECD8
+@LECE4          := $ECE4
+@LECEB          := $ECEB
+@LED00          := $ED00
+@LED15          := $ED15
+@LED45          := $ED45
+@LED78          := $ED78
+@LED80          := $ED80
+@LED8D          := $ED8D
+@LEDA1          := $EDA1
+@LEDB8          := $EDB8
+@LEDD3          := $EDD3
+@LEDE6          := $EDE6
+@LEDFD          := $EDFD
+@LEE15          := $EE15
+@LEE19          := $EE19
+@LEE21          := $EE21
+@LEE56          := $EE56
+@LEE69          := $EE69
+@LEEA8          := $EEA8
+@LEEB4          := $EEB4
+@LFB97          := $FB97
+@LFBAC          := $FBAC
+@LFBCA          := $FBCA
+@LFBCD          := $FBCD
+@LFBEC          := $FBEC
+@LFBF7          := $FBF7
+@LFE0B          := $FE0B
+@LFE0D          := $FE0D
+@LFE32          := $FE32
+; Far-called from banks $0C and $0D with bank $03 at $A000
 Bank07Start:
         jsr     SetNameTextPtr
         jsr     CalcWindowRowAddr
@@ -62,33 +230,33 @@ CalcWindowRowAddr:
         clc
         adc     #$1A
         cmp     #$1E
-        bcc     L8026
+        bcc     @L8026
         sbc     #$1E
-L8026:  sta     tmp0+1
+@L8026:  sta     tmp0+1
         lda     scroll_x
         lsr     a
         clc
         adc     #$02
         cmp     #$20
-        bcc     L8034
+        bcc     @L8034
         sbc     #$20
-L8034:  sta     tmp0
+@L8034:  sta     tmp0
         clc
         adc     #$09
         cmp     #$20
-        bcc     L804A
+        bcc     @L804A
         sbc     #$1F
         sta     tmp2+1
         lda     #$0A
         sec
         sbc     tmp2+1
         sta     tmp2
-        bne     L8052
-L804A:  lda     #$0A
+        bne     @L8052
+@L804A:  lda     #$0A
         sta     tmp2
         lda     #$00
         sta     tmp2+1
-L8052:  lda     tmp0+1
+@L8052:  lda     tmp0+1
         ldx     #$20
         stx     MMC5_MUL_B
         sta     MMC5_MUL_A
@@ -96,9 +264,9 @@ L8052:  lda     tmp0+1
         ldx     MMC5_MUL_B
         clc
         adc     tmp0
-        bcc     L8068
+        bcc     @L8068
         inx
-L8068:  sta     tmp0
+@L8068:  sta     tmp0
         txa
         ora     #$20
         sta     tmp0+1
@@ -117,19 +285,19 @@ QueueNameRow:
         lda     tmp2
         sta     ppu_queue,x
         inx
-L8086:  lda     $051A
-        bne     L808F
+@L8086:  lda     $051A
+        bne     @L808F
         lda     #$20
-        bne     L8095
-L808F:  lda     ($DA),y
+        bne     @L8095
+@L808F:  lda     ($DA),y
         dec     $051A
         iny
-L8095:  sta     ppu_queue,x
+@L8095:  sta     ppu_queue,x
         inx
         dec     tmp2
-        bne     L8086
+        bne     @L8086
         lda     tmp2+1
-        beq     L80BE
+        beq     @L80BE
         sta     tmp2
         lda     #$00
         sta     tmp2+1
@@ -143,9 +311,9 @@ L8095:  sta     ppu_queue,x
         lda     tmp2
         sta     ppu_queue,x
         inx
-        jmp     L8086
+        jmp     @L8086
 
-L80BE:  stx     ppu_queue_write
+@L80BE:  stx     ppu_queue_write
         rts
 
 ; For tools 0-13 builds 2 bits each (can't afford; is the selected tool $B1) into $AD-$B0, bit 1 set when $0616-$0619 are all 0; sets $AC to $FF if anything changed
@@ -156,56 +324,56 @@ UpdateToolStates:
         sta     tmp2
         sta     tmp2+1
         tax
-L80CC:  jsr     CannotAfford
+@L80CC:  jsr     CannotAfford
         php
         rol     tmp0
         rol     tmp0+1
         rol     tmp2
         rol     tmp2+1
         plp
-        bcc     L80DE
+        bcc     @L80DE
         clc
-        bcc     L80E6
-L80DE:  cpx     $B1
-        bne     L80E5
+        bcc     @L80E6
+@L80DE:  cpx     $B1
+        bne     @L80E5
         sec
-        bcs     L80E6
-L80E5:  clc
-L80E6:  rol     tmp0
+        bcs     @L80E6
+@L80E5:  clc
+@L80E6:  rol     tmp0
         rol     tmp0+1
         rol     tmp2
         rol     tmp2+1
         inx
         cpx     #$0E
-        bcc     L80CC
+        bcc     @L80CC
         lda     building_slots
         ora     building_slots+1
         ora     building_slots+2
         ora     building_slots+3
-        beq     L810A
+        beq     @L810A
         lda     tmp0
         and     #$FD
         sta     tmp0
-        jmp     L8110
+        jmp     @L8110
 
-L810A:  lda     tmp0
+@L810A:  lda     tmp0
         ora     #$02
         sta     tmp0
-L8110:  lda     tmp0
+@L8110:  lda     tmp0
         cmp     tool_states
-        bne     L8129
+        bne     @L8129
         lda     tmp0+1
         cmp     tool_states+1
-        bne     L8129
+        bne     @L8129
         lda     tmp2
         cmp     tool_states+2
-        bne     L8129
+        bne     @L8129
         lda     tmp2+1
         cmp     tool_states+3
-        bne     L8129
+        bne     @L8129
         rts
 
-L8129:  lda     tmp0
+@L8129:  lda     tmp0
         sta     tool_states
         lda     tmp0+1
         sta     tool_states+1
@@ -220,25 +388,25 @@ L8129:  lda     tmp0
 ; Carry set if funds is less than AffordToolCosts entry X; keeps X
 CannotAfford:
         lda     funds+2
-        bne     L815D
+        bne     @L815D
         txa
         pha
         asl     a
         tax
         lda     AffordToolCosts+1,x
         cmp     funds+1
-        bcc     L815B
-        bne     L815F
+        bcc     @L815B
+        bne     @L815F
         lda     AffordToolCosts,x
         cmp     funds
-        bcc     L815B
-        bne     L815F
-L815B:  pla
+        bcc     @L815B
+        bne     @L815F
+@L815B:  pla
         tax
-L815D:  clc
+@L815D:  clc
         rts
 
-L815F:  pla
+@L815F:  pla
         tax
         sec
         rts
@@ -253,111 +421,111 @@ AffordToolCosts:
 ChooseLineTile:
         lda     cursor_tile
         cmp     #$90
-        beq     L81BA
+        beq     @L81BA
         cmp     #$BD
-        beq     L81C5
+        beq     @L81C5
         cmp     #$FE
-        bne     L8194
+        bne     @L8194
         sec
-        bcs     L81C5
-L8194:  lda     option_flags
+        bcs     @L81C5
+@L8194:  lda     option_flags
         lsr     a
-        bcc     L81C8
+        bcc     @L81C8
         lda     cursor_tile
         cmp     #$B2
-        bcc     L81C8
+        bcc     @L81C8
         cmp     #$B5
-        bcc     L81B4
+        bcc     @L81B4
         cmp     #$BE
-        bcc     L81C8
+        bcc     @L81C8
         cmp     #$E0
-        bcc     L81B4
+        bcc     @L81B4
         cmp     #$E7
-        bcc     L81C8
+        bcc     @L81C8
         cmp     #$EB
-        bcs     L81C8
-L81B4:  inc     tool_cost
-        bne     L81BA
+        bcs     @L81C8
+@L81B4:  inc     tool_cost
+        bne     @L81BA
         inc     tool_cost+1
-L81BA:  jsr     SpendFunds
-        bcs     L81C4
+@L81BA:  jsr     SpendFunds
+        bcs     @L81C4
         lda     #$FF
         sta     place_tile
         clc
-L81C4:  rts
+@L81C4:  rts
 
-L81C5:  jmp     L824B
+@L81C5:  jmp     @L824B
 
-L81C8:  lda     tool
+@L81C8:  lda     tool
         cmp     #$01
-        bne     L81D1
-        jmp     L81DB
+        bne     @L81D1
+        jmp     @L81DB
 
-L81D1:  cmp     #$03
-        bne     L81D8
-        jmp     L8200
+@L81D1:  cmp     #$03
+        bne     @L81D8
+        jmp     @L8200
 
-L81D8:  jmp     L8225
+@L81D8:  jmp     @L8225
 
-L81DB:  lda     cursor_tile
+@L81DB:  lda     cursor_tile
         cmp     #$9C
-        bne     L81E5
+        bne     @L81E5
         lda     #$B8
-        bne     L8245
-L81E5:  cmp     #$9D
-        bne     L81ED
+        bne     @L8245
+@L81E5:  cmp     #$9D
+        bne     @L81ED
         lda     #$B7
-        bne     L8245
-L81ED:  cmp     #$A7
-        bne     L81F5
+        bne     @L8245
+@L81ED:  cmp     #$A7
+        bne     @L81F5
         lda     #$B9
-        bne     L8245
-L81F5:  cmp     #$A8
-        beq     L81FC
-        jmp     L8283
+        bne     @L8245
+@L81F5:  cmp     #$A8
+        beq     @L81FC
+        jmp     @L8283
 
-L81FC:  lda     #$BA
-        bne     L8245
-L8200:  lda     cursor_tile
+@L81FC:  lda     #$BA
+        bne     @L8245
+@L8200:  lda     cursor_tile
         cmp     #$91
-        bne     L820A
+        bne     @L820A
         lda     #$B7
-        bne     L8245
-L820A:  cmp     #$92
-        bne     L8212
+        bne     @L8245
+@L820A:  cmp     #$92
+        bne     @L8212
         lda     #$B8
-        bne     L8245
-L8212:  cmp     #$A7
-        bne     L821A
+        bne     @L8245
+@L8212:  cmp     #$A7
+        bne     @L821A
         lda     #$BB
-        bne     L8245
-L821A:  cmp     #$A8
-        beq     L8221
-        jmp     L8283
+        bne     @L8245
+@L821A:  cmp     #$A8
+        beq     @L8221
+        jmp     @L8283
 
-L8221:  lda     #$BC
-        bne     L8245
-L8225:  lda     cursor_tile
+@L8221:  lda     #$BC
+        bne     @L8245
+@L8225:  lda     cursor_tile
         cmp     #$91
-        bne     L822F
+        bne     @L822F
         lda     #$BA
-        bne     L8245
-L822F:  cmp     #$92
-        bne     L8237
+        bne     @L8245
+@L822F:  cmp     #$92
+        bne     @L8237
         lda     #$B9
-        bne     L8245
-L8237:  cmp     #$9C
-        bne     L823F
+        bne     @L8245
+@L8237:  cmp     #$9C
+        bne     @L823F
         lda     #$BC
-        bne     L8245
-L823F:  cmp     #$9D
-        bne     L8283
+        bne     @L8245
+@L823F:  cmp     #$9D
+        bne     @L8283
         lda     #$BB
-L8245:  sta     place_tile
+@L8245:  sta     place_tile
         jsr     SpendFunds
         rts
 
-L824B:  dec     cursor_map_ptr+1
+@L824B:  dec     cursor_map_ptr+1
         ldy     #$B4
         lda     (cursor_map_ptr),y
         pha
@@ -375,98 +543,98 @@ L824B:  dec     cursor_map_ptr+1
         pha
         lda     tool
         cmp     #$01
-        bne     L8285
+        bne     @L8285
         pla
         jsr     Tool1JoinsSideways
-        bcs     L82BD
+        bcs     @L82BD
         pla
         jsr     Tool1JoinsSideways
-        bcs     L82BE
+        bcs     @L82BE
         pla
         jsr     Tool1JoinsUpDown
-        bcs     L82D2
+        bcs     @L82D2
         pla
         jsr     Tool1JoinsUpDown
-        bcs     L82D3
-L8283:  sec
+        bcs     @L82D3
+@L8283:  sec
         rts
 
-L8285:  cmp     #$03
-        bne     L82A3
+@L8285:  cmp     #$03
+        bne     @L82A3
         pla
         jsr     Tool3JoinsSideways
-        bcs     L82E5
+        bcs     @L82E5
         pla
         jsr     Tool3JoinsSideways
-        bcs     L82E6
+        bcs     @L82E6
         pla
         jsr     Tool3JoinsUpDown
-        bcs     L82F0
+        bcs     @L82F0
         pla
         jsr     Tool3JoinsUpDown
-        bcs     L82F1
-        bcc     L8283
-L82A3:  pla
+        bcs     @L82F1
+        bcc     @L8283
+@L82A3:  pla
         jsr     Tool2JoinsSideways
-        bcs     L82F9
+        bcs     @L82F9
         pla
         jsr     Tool2JoinsSideways
-        bcs     L82FA
+        bcs     @L82FA
         pla
         jsr     Tool2JoinsUpDown
-        bcs     L8304
+        bcs     @L8304
         pla
         jsr     Tool2JoinsUpDown
-        bcs     L8305
-        bcc     L8283
-L82BD:  pla
-L82BE:  pla
+        bcs     @L8305
+        bcc     @L8283
+@L82BD:  pla
+@L82BE:  pla
         pla
         lda     cursor_tile
         cmp     #$FE
-        bne     L82CA
+        bne     @L82CA
         lda     #$EB
-        bne     L82CC
-L82CA:  lda     #$E0
-L82CC:  sta     place_tile
+        bne     @L82CC
+@L82CA:  lda     #$E0
+@L82CC:  sta     place_tile
         jsr     SpendFunds
         rts
 
-L82D2:  pla
-L82D3:  lda     cursor_tile
+@L82D2:  pla
+@L82D3:  lda     cursor_tile
         cmp     #$FE
-        bne     L82DD
+        bne     @L82DD
         lda     #$EC
-        bne     L82DF
-L82DD:  lda     #$E1
-L82DF:  sta     place_tile
+        bne     @L82DF
+@L82DD:  lda     #$E1
+@L82DF:  sta     place_tile
         jsr     SpendFunds
         rts
 
-L82E5:  pla
-L82E6:  pla
+@L82E5:  pla
+@L82E6:  pla
         pla
         lda     #$E2
         sta     place_tile
         jsr     SpendFunds
         rts
 
-L82F0:  pla
-L82F1:  lda     #$E3
+@L82F0:  pla
+@L82F1:  lda     #$E3
         sta     place_tile
         jsr     SpendFunds
         rts
 
-L82F9:  pla
-L82FA:  pla
+@L82F9:  pla
+@L82FA:  pla
         pla
         lda     #$E4
         sta     place_tile
         jsr     SpendFunds
         rts
 
-L8304:  pla
-L8305:  lda     #$E5
+@L8304:  pla
+@L8305:  lda     #$E5
         sta     place_tile
         jsr     SpendFunds
         rts
@@ -578,25 +746,25 @@ CheckBuildSite:
         sta     place_tile
         lda     option_flags
         and     #$10
-        beq     L83B4
+        beq     @L83B4
         clc
         rts
 
-L83B4:  ldy     #$00
-L83B6:  sty     tmp0
+@L83B4:  ldy     #$00
+@L83B6:  sty     tmp0
         lda     (footprint_ptr),y
         cmp     #$80
-        beq     L83CA
+        beq     @L83CA
         tay
         lda     (cursor_map_ptr),y
         jsr     CanBuildOver
         ldy     tmp0
         iny
-        bcc     L83B6
-L83C9:  rts
+        bcc     @L83B6
+@L83C9:  rts
 
-L83CA:  jsr     SpendFunds
-        bcs     L83C9
+@L83CA:  jsr     SpendFunds
+        bcs     @L83C9
         rts
 
 ; A = map tile. Carry set if the selected tool ($B7) can't be placed over it; adds 1 to $34/$35 for tiles that need bulldozing (only allowed when $060A bit 0 is set)
@@ -604,91 +772,91 @@ CanBuildOver:
         pha
         lda     tool
         cmp     #$0D
-        bne     L83E1
+        bne     @L83E1
         ldy     chosen_slot
         lda     building_slots,y
         cmp     #$05
-        beq     L8441
-L83E1:  pla
+        beq     @L8441
+@L83E1:  pla
         cmp     #$90
-        bcc     L843F
+        bcc     @L843F
         cmp     #$90
-        beq     L842C
+        beq     @L842C
         pha
         lda     option_flags
         lsr     a
-        bcc     L843E
+        bcc     @L843E
         lda     tool
         cmp     #$0D
-        bne     L8401
+        bne     @L8401
         ldy     chosen_slot
         lda     building_slots,y
         cmp     #$0E
-        beq     L8453
-L8401:  pla
-L8402:  ldy     tool
+        beq     @L8453
+@L8401:  pla
+@L8402:  ldy     tool
         cpy     #$04
-        beq     L8410
+        beq     @L8410
         cmp     #$A7
-        bcc     L843F
+        bcc     @L843F
         cmp     #$B2
-        bcc     L8436
-L8410:  cmp     #$B4
-        bcc     L842E
-        beq     L8426
+        bcc     @L8436
+@L8410:  cmp     #$B4
+        bcc     @L842E
+        beq     @L8426
         cmp     #$BE
-        bcc     L843F
+        bcc     @L843F
         cmp     #$E0
-        bcc     L8426
+        bcc     @L8426
         cmp     #$E7
-        bcc     L843F
+        bcc     @L843F
         cmp     #$EB
-        bcs     L843F
-L8426:  inc     tool_cost
-        bne     L842C
+        bcs     @L843F
+@L8426:  inc     tool_cost
+        bne     @L842C
         inc     tool_cost+1
-L842C:  clc
+@L842C:  clc
         rts
 
-L842E:  lda     tool
+@L842E:  lda     tool
         cmp     #$04
-        bne     L8426
-        beq     L843F
-L8436:  lda     tool
+        bne     @L8426
+        beq     @L843F
+@L8436:  lda     tool
         cmp     #$02
-        bne     L8426
-        beq     L843F
-L843E:  pla
-L843F:  sec
+        bne     @L8426
+        beq     @L843F
+@L843E:  pla
+@L843F:  sec
         rts
 
-L8441:  pla
+@L8441:  pla
         cmp     #$BD
-        bcc     L8450
+        bcc     @L8450
         cmp     #$CE
-        bcc     L844E
+        bcc     @L844E
         cmp     #$FE
-        bne     L8450
-L844E:  clc
+        bne     @L8450
+@L844E:  clc
         rts
 
-L8450:  jmp     L8402
+@L8450:  jmp     @L8402
 
-L8453:  pla
+@L8453:  pla
         cmp     #$9C
-        bcc     L845E
+        bcc     @L845E
         cmp     #$A7
-        bcs     L845E
+        bcs     @L845E
         clc
         rts
 
-L845E:  jmp     L8402
+@L845E:  jmp     @L8402
 
 ; Subtracts $34/$35 from funds; if that would go below 0, restores funds and sets carry. Free (carry clear) when $060A bit 4 is set
 SpendFunds:
         lda     option_flags
         and     #$10
-        bne     L8483
+        bne     @L8483
         sec
         lda     funds
         sbc     tool_cost
@@ -699,11 +867,11 @@ SpendFunds:
         lda     funds+2
         sbc     #$00
         sta     funds+2
-        bcc     L8485
-L8483:  clc
+        bcc     @L8485
+@L8483:  clc
         rts
 
-L8485:  lda     funds
+@L8485:  lda     funds
         adc     tool_cost
         sta     funds
         lda     funds+1
@@ -719,7 +887,7 @@ L8485:  lda     funds
 TitleScreen:
         lda     menu_state
         cmp     #$02
-        beq     L8514
+        beq     @L8514
         inc     $0118
         dec     bankswitch_lock
         lda     #$FF
@@ -764,19 +932,19 @@ TitleScreen:
         inc     bankswitch_lock
         jsr     RenderingOn
         jsr     FadeIn
-L8514:  jsr     WaitForNmi
+@L8514:  jsr     WaitForNmi
         lda     pad2_held
         and     #$CA
         cmp     #$CA
-        bne     L8526
+        bne     @L8526
         farcall EraseSaveAndReset, $00, $F3
-L8526:  jsr     RunTitleState
+@L8526:  jsr     RunTitleState
         bit     menu_state
-        bmi     L8534
+        bmi     @L8534
         jsr     HideUnusedSprites
-        jmp     L8514
+        jmp     @L8514
 
-L8534:  jsr     ClearNameBuffers
+@L8534:  jsr     ClearNameBuffers
         jsr     HideAllSprites
         lda     #$00
         sta     MMC5_NT_MAPPING
@@ -796,11 +964,11 @@ TitleNextState:
 TitleWaitForPress:
         lda     pad1_pressed
         and     #$90
-        beq     L855E
+        beq     @L855E
         inc     menu_state
         jmp     FadeOut
 
-L855E:  rts
+@L855E:  rts
 
 ; Title state 2: draws the start menu (one version with Load, one without, by $05A8), loads palettes, may start song 1, fades in
 TitleDrawStartMenu:
@@ -819,17 +987,17 @@ TitleDrawStartMenu:
         ldx     #$8F
         ldy     #$86
         lda     save_exists
-        bne     L858C
+        bne     @L858C
         ldx     #$84
         ldy     #$86
-L858C:  jsr     UnpackToVram
+@L858C:  jsr     UnpackToVram
         lda     save_exists
-        bne     L859E
+        bne     @L859E
         lda     start_type
-        bne     L859E
+        bne     @L859E
         ldx     #$03
         stx     start_type
-L859E:  jsr     DrawStartMenuCursor
+@L859E:  jsr     DrawStartMenuCursor
         ldx     #$03
         stx     display_mode
         ldx     #$05
@@ -843,12 +1011,12 @@ L859E:  jsr     DrawStartMenuCursor
         sta     $0100
         lda     $07F6
         cmp     #$01
-        beq     L85CB
+        beq     @L85CB
         cmp     #$02
-        beq     L85CB
+        beq     @L85CB
         lda     #$01
         sta     music_request
-L85CB:  lda     #$90
+@L85CB:  lda     #$90
         sta     ppuctrl_shadow
         lda     ppumask_shadow
         and     #$FC
@@ -861,10 +1029,10 @@ L85CB:  lda     #$90
 TitleStartMenu:
         lda     pad1_pressed
         and     #$90
-        bne     L8624
+        bne     @L8624
         lda     pad1_pressed
         and     #$0C
-        beq     L8631
+        beq     @L8631
         lda     #$01
         sta     sfx_request
         ldx     start_type
@@ -872,36 +1040,36 @@ TitleStartMenu:
         tax
         lda     pad1_pressed
         and     #$0C
-        beq     L8631
+        beq     @L8631
         cmp     #$08
-        bne     L860F
+        bne     @L860F
         lda     save_exists
-        bne     L8608
+        bne     @L8608
         dex
-        bne     L861C
+        bne     @L861C
         ldx     #$04
-L8608:  dex
-        bpl     L861C
+@L8608:  dex
+        bpl     @L861C
         ldx     #$03
-        bne     L861C
-L860F:  inx
+        bne     @L861C
+@L860F:  inx
         cpx     #$04
-        bcc     L861C
+        bcc     @L861C
         ldx     #$00
         lda     save_exists
-        bne     L861C
+        bne     @L861C
         inx
-L861C:  lda     RowToStartType,x
+@L861C:  lda     RowToStartType,x
         sta     start_type
-        bpl     L8631
-L8624:  lda     #$01
+        bpl     @L8631
+@L8624:  lda     #$01
         sta     sfx_request
         jsr     DrawStartMenuCursor
         lda     #$80
         sta     menu_state
         rts
 
-L8631:  jsr     DrawStartMenuCursor
+@L8631:  jsr     DrawStartMenuCursor
         rts
 
         .byte   $03,$04
@@ -916,10 +1084,10 @@ DrawStartMenuCursor:
         ldx     start_type
         lda     StartMenuCursorY,x
         ldx     save_exists
-        bne     L864D
+        bne     @L864D
         sec
         sbc     #$10
-L864D:  sta     tmp2
+@L864D:  sta     tmp2
         lda     #$00
         sta     tmp2+1
         sta     tmp4
@@ -1053,12 +1221,12 @@ LoanScreenInit:
         sta     $011F
         lda     #$00
         bit     loan_flags
-        bvc     L8A11
+        bvc     @L8A11
         lda     #$3F
         jsr     DrawLoanSprites
         jsr     DrawLoanPaymentsLeft
         lda     #$07
-L8A11:  sta     $011A
+@L8A11:  sta     $011A
         lda     #$80
         sta     main_thread_busy
         rts
@@ -1067,7 +1235,7 @@ L8A11:  sta     $011A
 LoanScreenStep:
         jsr     RunLoanState
         bit     $011A
-        bpl     L8A34
+        bpl     @L8A34
         lda     #$40
         sta     menu_flags
         lda     #$02
@@ -1076,7 +1244,7 @@ LoanScreenStep:
         sta     menu_flags
         jmp     FadeOut
 
-L8A34:  rts
+@L8A34:  rts
 
 ; Jumps through the 9 loan-screen handlers by $011A
 RunLoanState:
@@ -1096,30 +1264,30 @@ LoanClearChoice:
 LoanAskYesNo:
         lda     #$A0
         ldy     $011C
-        beq     L8A5F
+        beq     @L8A5F
         lda     #$D0
-L8A5F:  sta     sprite_x
+@L8A5F:  sta     sprite_x
         lda     #$D9
         sta     sprite_y
         lda     #$00
         sta     sprite_id
         jsr     DrawMetaspriteFlip
         bit     pad1_pressed
-        bmi     L8A8A
-        bvc     L8A79
+        bmi     @L8A8A
+        bvc     @L8A79
         lda     #$01
         sta     $011C
-        bne     L8AA2
-L8A79:  lda     pad1_pressed
+        bne     @L8AA2
+@L8A79:  lda     pad1_pressed
         and     #$03
-        beq     L8AA7
+        beq     @L8AA7
         lda     $011C
         eor     #$01
         sta     $011C
-        jmp     L8AA7
+        jmp     @L8AA7
 
-L8A8A:  lda     $011C
-        bne     L8AA2
+@L8A8A:  lda     $011C
+        bne     @L8AA2
         lda     #$15
         sta     loan_payments_left
         lda     #$F4
@@ -1129,17 +1297,17 @@ L8A8A:  lda     $011C
         inc     $011A
         rts
 
-L8AA2:  lda     #$05
+@L8AA2:  lda     #$05
         sta     $011A
-L8AA7:  rts
+@L8AA7:  rts
 
 ; Copies the sprite list at (tmp0) (Y, tile, attr, X; $FF ends) to oam_buffer, adding tmp2 to Y and tmp4 to X and ORing tmp2+1 into the attributes
 DrawSpriteList:
         ldx     oam_used
         ldy     #$00
-L8AAC:  lda     (tmp0),y
+@L8AAC:  lda     (tmp0),y
         cmp     #$FF
-        beq     L8AD6
+        beq     @L8AD6
         clc
         adc     tmp2
         sta     oam_buffer,x
@@ -1160,8 +1328,8 @@ L8AAC:  lda     (tmp0),y
         sta     oam_buffer,x
         inx
         iny
-        bne     L8AAC
-L8AD6:  stx     oam_used
+        bne     @L8AAC
+@L8AD6:  stx     oam_used
         rts
 
 ; Loan state 3: sets $062F bits 6 and 7, adds 10000 to funds and queues the first text
@@ -1176,9 +1344,9 @@ LoanGrant:
         lda     funds+1
         adc     #$27
         sta     funds+1
-        bcc     L8AF7
+        bcc     @L8AF7
         inc     funds+2
-L8AF7:  lda     #$00
+@L8AF7:  lda     #$00
         sta     $0118
         lda     #$58
         jsr     DrawLoanSprites
@@ -1201,17 +1369,17 @@ LoanAnimate:
         lsr     a
         tax
         lda     LoanAnimY,x
-        bmi     L8B89
+        bmi     @L8B89
         jsr     DrawLoanSprites
         ldx     $0118
         cpx     #$12
-        beq     L8B63
+        beq     @L8B63
         cpx     #$22
-        beq     L8B76
+        beq     @L8B76
         cpx     #$32
-        beq     L8B50
+        beq     @L8B50
         cpx     #$42
-        bne     L8B91
+        bne     @L8B91
         lda     #$D3
         sta     tmp0
         lda     #$8D
@@ -1222,7 +1390,7 @@ LoanAnimate:
         sta     tmp2+1
         jmp     QueuePpuAndRamData
 
-L8B50:  lda     #$BD
+@L8B50:  lda     #$BD
         sta     tmp0
         lda     #$8D
         sta     tmp0+1
@@ -1232,7 +1400,7 @@ L8B50:  lda     #$BD
         sta     tmp2+1
         jmp     QueuePpuAndRamData
 
-L8B63:  lda     #$A7
+@L8B63:  lda     #$A7
         sta     tmp0
         lda     #$8D
         sta     tmp0+1
@@ -1242,7 +1410,7 @@ L8B63:  lda     #$A7
         sta     tmp2+1
         jmp     QueuePpuAndRamData
 
-L8B76:  lda     #$B2
+@L8B76:  lda     #$B2
         sta     tmp0
         lda     #$8D
         sta     tmp0+1
@@ -1252,10 +1420,10 @@ L8B76:  lda     #$B2
         sta     tmp2+1
         jmp     QueuePpuAndRamData
 
-L8B89:  lda     #$3F
+@L8B89:  lda     #$3F
         jsr     DrawLoanSprites
         inc     $011A
-L8B91:  rts
+@L8B91:  rts
 
 ; Draws the 8-sprite list at $8BB5 (choice 0) or $8BD6 (choice 1) by $011C
 DrawLoanChoiceSprites:
@@ -1264,14 +1432,14 @@ DrawLoanChoiceSprites:
         sta     tmp4
         sta     tmp2+1
         lda     $011C
-        bne     L8BAA
+        bne     @L8BAA
         lda     #$B5
         sta     tmp0
         lda     #$8B
         sta     tmp0+1
         jmp     DrawSpriteList
 
-L8BAA:  lda     #$D6
+@L8BAA:  lda     #$D6
         sta     tmp0
         lda     #$8B
         sta     tmp0+1
@@ -1295,25 +1463,25 @@ LoanDeclined:
 LoanWait:
         jsr     DrawLoanChoiceSprites
         lda     $011C
-        bne     L8C0C
+        bne     @L8C0C
         lda     #$3F
         jsr     DrawLoanSprites
-L8C0C:  dec     $011F
-        bne     L8C16
+@L8C0C:  dec     $011F
+        bne     @L8C16
         lda     #$80
         sta     $011A
-L8C16:  rts
+@L8C16:  rts
 
 ; Queues $0632 as two big digits at $26F6/$2716 and their ExRAM attributes, then moves on
 DrawLoanPaymentsLeft:
         ldx     #$00
         lda     loan_payments_left
-L8C1C:  cmp     #$0A
-        bcc     L8C25
+@L8C1C:  cmp     #$0A
+        bcc     @L8C25
         sbc     #$0A
         inx
-        bne     L8C1C
-L8C25:  sta     tmp0
+        bne     @L8C1C
+@L8C25:  sta     tmp0
         stx     tmp0+1
         ldx     ppu_queue_write
         lda     #$F6
@@ -1408,32 +1576,32 @@ L8CDA:  lda     #$80
 QueuePpuAndRamData:
         ldy     #$00
         ldx     ppu_queue_write
-L8CE4:  lda     (tmp0),y
-        bne     L8CF0
+@L8CE4:  lda     (tmp0),y
+        bne     @L8CF0
         iny
         lda     (tmp0),y
-        beq     L8CF7
+        beq     @L8CF7
         dey
         lda     (tmp0),y
-L8CF0:  sta     ppu_queue,x
+@L8CF0:  sta     ppu_queue,x
         inx
         iny
-        bne     L8CE4
-L8CF7:  stx     ppu_queue_write
+        bne     @L8CE4
+@L8CF7:  stx     ppu_queue_write
         ldy     #$00
         ldx     ram_queue_write
-L8CFD:  lda     (tmp2),y
-        bne     L8D09
+@L8CFD:  lda     (tmp2),y
+        bne     @L8D09
         iny
         lda     (tmp2),y
-        beq     L8D10
+        beq     @L8D10
         dey
         lda     (tmp2),y
-L8D09:  sta     ram_queue,x
+@L8D09:  sta     ram_queue,x
         inx
         iny
-        bne     L8CFD
-L8D10:  stx     ram_queue_write
+        bne     @L8CFD
+@L8D10:  stx     ram_queue_write
         rts
 
 ; A = Y offset: draws the sprite lists at $8D5C and $8D75 (behind the background when A < $49), and LoanExtraSprites when A < $47
@@ -1442,9 +1610,9 @@ DrawLoanSprites:
         ldx     #$00
         stx     tmp4
         cmp     #$49
-        bcs     L8D1F
+        bcs     @L8D1F
         ldx     #$20
-L8D1F:  stx     tmp2+1
+@L8D1F:  stx     tmp2+1
         lda     #$5C
         sta     tmp0
         lda     #$8D
@@ -1459,16 +1627,16 @@ L8D1F:  stx     tmp2+1
         jsr     DrawSpriteList
         lda     tmp2
         cmp     #$47
-        bcs     L8D51
+        bcs     @L8D51
         ldx     oam_used
         ldy     #$00
-L8D45:  lda     LoanExtraSprites,y
+@L8D45:  lda     LoanExtraSprites,y
         sta     oam_buffer,x
         inx
         iny
         cpy     #$08
-        bcc     L8D45
-L8D51:  stx     oam_used
+        bcc     @L8D45
+@L8D51:  stx     oam_used
         rts
 
 ; Two sprites (Y, tile, attr, X)
@@ -1509,22 +1677,22 @@ GraphScreenInit:
 GraphScreenStep:
         jsr     DrawStartYearSprites
         bit     menu_flags
-        bmi     L8E30
+        bmi     @L8E30
         bit     pad1_pressed
-        bvs     L8E36
-        bpl     L8E3F
+        bvs     @L8E36
+        bpl     @L8E3F
         lda     #$20
         sta     sfx2_request
         jmp     GraphButtonPress
 
-L8E30:  jsr     WaitQueuesEmpty
+@L8E30:  jsr     WaitQueuesEmpty
         jmp     DrawNextGraphColumn
 
-L8E36:  lda     #$20
+@L8E36:  lda     #$20
         sta     sfx2_request
         lda     #$40
         sta     menu_flags
-L8E3F:  rts
+@L8E3F:  rts
 
 ; Draws the graph's first year (GraphStartYear) as four digit sprites
 DrawStartYearSprites:
@@ -1534,19 +1702,19 @@ DrawStartYearSprites:
         lda     #$03
         sta     tmp4
         ldy     #$00
-L8E4D:  lda     StartYearSprites,y
+@L8E4D:  lda     StartYearSprites,y
         cmp     #$B0
-        bne     L8E5B
+        bne     @L8E5B
         ldx     tmp4
         clc
         adc     tmp0,x
         dec     tmp4
-L8E5B:  ldx     tmp4+1
+@L8E5B:  ldx     tmp4+1
         sta     oam_buffer,x
         inc     tmp4+1
         iny
         cpy     #$10
-        bcc     L8E4D
+        bcc     @L8E4D
         ldx     tmp4+1
         stx     oam_used
         rts
@@ -1559,41 +1727,41 @@ StartYearSprites:
 GraphButtonPress:
         lda     cursor_x
         cmp     #$18
-        bcc     L8EFA
+        bcc     @L8EFA
         cmp     #$28
-        bcs     L8EFA
+        bcs     @L8EFA
         lda     cursor_y
         cmp     #$48
-        bcc     L8EFA
+        bcc     @L8EFA
         cmp     #$A8
-        bcc     L8EA5
+        bcc     @L8EA5
         ldx     #$06
         cmp     #$B0
-        bcc     L8EFA
+        bcc     @L8EFA
         cmp     #$B8
-        bcc     L8EB4
+        bcc     @L8EB4
         cmp     #$C0
-        bcc     L8EFA
+        bcc     @L8EFA
         cmp     #$C8
-        bcs     L8EFA
+        bcs     @L8EFA
         inx
-        bcc     L8EB4
-L8EA5:  ldx     #$00
+        bcc     @L8EB4
+@L8EA5:  ldx     #$00
         sec
         sbc     #$48
-        beq     L8EB4
+        beq     @L8EB4
         dex
-L8EAD:  inx
+@L8EAD:  inx
         sbc     #$10
-        beq     L8EB4
-        bcs     L8EAD
-L8EB4:  cpx     #$06
-        bcc     L8ED8
+        beq     @L8EB4
+        bcs     @L8EAD
+@L8EB4:  cpx     #$06
+        bcc     @L8ED8
         txa
         sec
         sbc     #$06
         cmp     graph_range
-        beq     L8EFA
+        beq     @L8EFA
         lda     graph_range
         eor     #$01
         sta     graph_range
@@ -1602,8 +1770,8 @@ L8EB4:  cpx     #$06
         farcall HighlightGraphRange, $F6, $F7
         jmp     DrawGraphYearLabels
 
-L8ED8:  cpx     graph_series
-        beq     L8EFA
+@L8ED8:  cpx     graph_series
+        beq     @L8EFA
         ldy     graph_series+1
         lda     graph_series
         sta     graph_series+1
@@ -1613,7 +1781,7 @@ L8ED8:  cpx     graph_series
         farcall HighlightGraphButton, $F6, $F7
         lda     #$00
         sta     graph_column
-L8EFA:  rts
+@L8EFA:  rts
 
 ; Draws one bar of a selected series each frame (alternating the two in $0598/$0599); after 20 frames clears $0116
 DrawNextGraphColumn:
@@ -1621,7 +1789,7 @@ DrawNextGraphColumn:
         and     #$01
         tax
         lda     graph_series,x
-        bmi     L8F1A
+        bmi     @L8F1A
         jsr     GraphBarHeight
         pha
         lda     graph_column
@@ -1631,14 +1799,14 @@ DrawNextGraphColumn:
         jsr     GraphSeriesTiles
         pla
         jsr     QueueGraphBar
-L8F1A:  inc     graph_column
+@L8F1A:  inc     graph_column
         lda     graph_column
         cmp     #$14
-        bcc     L8F2C
+        bcc     @L8F2C
         lda     #$00
         sta     menu_flags
         sta     graph_column
-L8F2C:  rts
+@L8F2C:  rts
 
 ; A = series. Returns in A the scaled value for column $059B/2 from the history at $67ED (RAM bank 0), shifted right 1-3 by the series' maximum (always 3 for series 4)
 GraphBarHeight:
@@ -1649,9 +1817,9 @@ GraphBarHeight:
         tya
         sta     tmp2+1
         ldx     graph_range
-        beq     L8F3E
+        beq     @L8F3E
         ldx     #$3C
-L8F3E:  stx     tmp0+1
+@L8F3E:  stx     tmp0+1
         asl     a
         sta     tmp0
         asl     a
@@ -1664,33 +1832,33 @@ L8F3E:  stx     tmp0+1
         ldx     #$03
         lda     tmp2+1
         cmp     #$04
-        beq     L8F75
+        beq     @L8F75
         lda     #$00
         sta     tmp0
         ldx     #$0A
-L8F5A:  lda     city_map+2029,y
+@L8F5A:  lda     city_map+2029,y
         cmp     tmp0
-        bcc     L8F63
+        bcc     @L8F63
         sta     tmp0
-L8F63:  iny
+@L8F63:  iny
         dex
-        bne     L8F5A
+        bne     @L8F5A
         ldx     #$01
         lda     tmp0
         cmp     #$40
-        bcc     L8F75
+        bcc     @L8F75
         inx
         cmp     #$80
-        bcc     L8F75
+        bcc     @L8F75
         inx
-L8F75:  pla
+@L8F75:  pla
         clc
         adc     tmp2
         tay
         lda     city_map+2029,y
-L8F7D:  lsr     a
+@L8F7D:  lsr     a
         dex
-        bne     L8F7D
+        bne     @L8F7D
         rts
 
 ; X = series, Y = height remainder: tmp2 = bar tile, tmp2+1 = ExRAM attribute
@@ -1732,15 +1900,15 @@ QueueGraphBar:
         sta     ppu_queue,x
         inx
         ldy     tmp0+1
-        beq     L8FCF
+        beq     @L8FCF
         lda     #$DD
-L8FC8:  sta     ppu_queue,x
+@L8FC8:  sta     ppu_queue,x
         inx
         dey
-        bne     L8FC8
-L8FCF:  lda     tmp0
+        bne     @L8FC8
+@L8FCF:  lda     tmp0
         lsr     a
-        bcc     L8FE1
+        bcc     @L8FE1
         tay
         lda     tmp2
         clc
@@ -1748,15 +1916,15 @@ L8FCF:  lda     tmp0
         sta     ppu_queue,x
         inx
         tya
-        bne     L8FE4
-L8FE1:  beq     L8FED
+        bne     @L8FE4
+@L8FE1:  beq     @L8FED
         tay
-L8FE4:  lda     tmp2
-L8FE6:  sta     ppu_queue,x
+@L8FE4:  lda     tmp2
+@L8FE6:  sta     ppu_queue,x
         inx
         dey
-        bne     L8FE6
-L8FED:  stx     ppu_queue_write
+        bne     @L8FE6
+@L8FED:  stx     ppu_queue_write
         ldx     ram_queue_write
         lda     tmp4
         sta     ram_queue,x
@@ -1768,42 +1936,42 @@ L8FED:  stx     ppu_queue_write
         sta     ram_queue,x
         inx
         ldy     tmp0+1
-        beq     L9010
+        beq     @L9010
         lda     #$81
-L9009:  sta     ram_queue,x
+@L9009:  sta     ram_queue,x
         inx
         dey
-        bne     L9009
-L9010:  lda     tmp0
+        bne     @L9009
+@L9010:  lda     tmp0
         lsr     a
-        bcc     L9018
+        bcc     @L9018
         clc
         adc     #$01
-L9018:  beq     L9024
+@L9018:  beq     @L9024
         tay
         lda     tmp2+1
-L901D:  sta     ram_queue,x
+@L901D:  sta     ram_queue,x
         inx
         dey
-        bne     L901D
-L9024:  stx     ram_queue_write
+        bne     @L901D
+@L9024:  stx     ram_queue_write
         lda     graph_series
         cmp     #$04
-        beq     L9034
+        beq     @L9034
         lda     graph_series+1
         cmp     #$04
-        bne     L9082
-L9034:  lda     tmp0+1
+        bne     @L9082
+@L9034:  lda     tmp0+1
         cmp     #$09
         ldx     #$B7
         ldy     #$81
-        bcs     L9046
+        bcs     @L9046
         lda     tmp2
         clc
         adc     #$04
         tax
         ldy     tmp2+1
-L9046:  sty     tmp2+1
+@L9046:  sty     tmp2+1
         stx     tmp2
         ldx     ppu_queue_write
         lda     tmp4
@@ -1833,31 +2001,31 @@ L9046:  sty     tmp2+1
         sta     ram_queue,x
         inx
         stx     ram_queue_write
-L9082:  rts
+@L9082:  rts
 
 ; Queues the 9 year labels under the graph (every 2 years, or 20 for the long range) and their attributes
 DrawGraphYearLabels:
         jsr     GraphStartYear
         ldx     ppu_queue_write
         ldy     #$02
-L908A:  lda     GraphLabelHeader,y
+@L908A:  lda     GraphLabelHeader,y
         sta     ppu_queue,x
         inx
         dey
-        bpl     L908A
+        bpl     @L908A
         lda     #$09
         sta     tmp4
         lda     graph_range
-        bne     L90AD
+        bne     @L90AD
         lda     sim_year
         lsr     a
-        bcc     L90AD
+        bcc     @L90AD
         lda     #$01
         ldy     #$00
         jsr     AddToDecimalDigit
-        jmp     L90C0
+        jmp     @L90C0
 
-L90AD:  lda     #$DD
+@L90AD:  lda     #$DD
         sta     ppu_queue,x
         inx
         sta     ppu_queue,x
@@ -1865,8 +2033,8 @@ L90AD:  lda     #$DD
         lda     #$02
         jsr     AddToGraphYear
         dec     tmp4
-        beq     L90D6
-L90C0:  lda     tmp0+1
+        beq     @L90D6
+@L90C0:  lda     tmp0+1
         clc
         adc     #$B0
         sta     ppu_queue,x
@@ -1876,37 +2044,37 @@ L90C0:  lda     tmp0+1
         sta     ppu_queue,x
         inx
         dec     tmp4
-        bne     L90AD
-L90D6:  stx     ppu_queue_write
+        bne     @L90AD
+@L90D6:  stx     ppu_queue_write
         ldx     ram_queue_write
         ldy     #$02
-L90DC:  lda     GraphLabelAttrHeader,y
+@L90DC:  lda     GraphLabelAttrHeader,y
         sta     ram_queue,x
         inx
         dey
-        bpl     L90DC
+        bpl     @L90DC
         lda     #$09
         sta     tmp4
         lda     graph_range
-        bne     L90F5
+        bne     @L90F5
         lda     sim_year
         lsr     a
-        bcs     L9103
-L90F5:  lda     #$81
+        bcs     @L9103
+@L90F5:  lda     #$81
         sta     ram_queue,x
         inx
         sta     ram_queue,x
         inx
         dec     tmp4
-        beq     L9111
-L9103:  lda     #$06
+        beq     @L9111
+@L9103:  lda     #$06
         sta     ram_queue,x
         inx
         sta     ram_queue,x
         inx
         dec     tmp4
-        bne     L90F5
-L9111:  stx     ram_queue_write
+        bne     @L90F5
+@L9111:  stx     ram_queue_write
         rts
 
 ; ram_queue header, stored backwards: $5F2A, 18 bytes
@@ -1919,26 +2087,26 @@ GraphLabelHeader:
 GraphStartYear:
         lda     #$0A
         ldx     graph_range
-        beq     L9123
+        beq     @L9123
         lda     #$64
-L9123:  sta     tmp0
+@L9123:  sta     tmp0
         lda     sim_year
         sec
         sbc     tmp0
         tay
         lda     sim_year+1
         sbc     #$00
-        bcs     L9136
+        bcs     @L9136
         lda     #$00
         tay
-L9136:  sta     tmp0+1
+@L9136:  sta     tmp0+1
         sty     tmp0
         jsr     ToDecimal
         lda     graph_range
-        beq     L9146
+        beq     @L9146
         lda     #$00
         sta     tmp0
-L9146:  rts
+@L9146:  rts
 
 ; AddToDecimalDigit with Y = $059A (ones or tens)
 AddToGraphYear:
@@ -1948,7 +2116,7 @@ AddToDecimalDigit:
         clc
         adc     tmp0,y
         cmp     #$0A
-        bcc     L915F
+        bcc     @L915F
         lda     #$00
         sta     tmp0,y
         lda     #$01
@@ -1957,7 +2125,7 @@ AddToDecimalDigit:
         bcc     AddToDecimalDigit
         rts
 
-L915F:  sta     tmp0,y
+@L915F:  sta     tmp0,y
         rts
 
 ; Tile for the ones digit of a year label, indexed by the digit
@@ -1975,14 +2143,14 @@ ToDecimal:
         sty     tmp4+1
         sty     tmp6
         sty     tmp6+1
-L917F:  ldy     #$00
-L9181:  lda     tmp0
+@L917F:  ldy     #$00
+@L9181:  lda     tmp0
         cmp     DecPowersLo,x
         lda     tmp0+1
         sbc     DecPowersMid,x
         lda     tmp2
         sbc     DecPowersHi,x
-        bcc     L91AA
+        bcc     @L91AA
         lda     tmp0
         sbc     DecPowersLo,x
         sta     tmp0
@@ -1993,16 +2161,16 @@ L9181:  lda     tmp0
         sbc     DecPowersHi,x
         sta     tmp2
         iny
-        bne     L9181
-L91AA:  sty     tmp2,x
+        bne     @L9181
+@L91AA:  sty     tmp2,x
         dex
-        bpl     L917F
+        bpl     @L917F
         ldx     #$00
-L91B1:  lda     tmp2,x
+@L91B1:  lda     tmp2,x
         sta     tmp0+1,x
         inx
         cpx     #$06
-        bne     L91B1
+        bne     @L91B1
         rts
 
 ; Top bytes of the 24-bit powers 10, 100, ... 10000000 (ToDecimal uses the first 4)
@@ -2029,57 +2197,57 @@ WaitQueuesEmpty:
 BudgetScreenStep:
         jsr     UpdateHoldCount
         lda     pad1_held
-        bne     L920A
+        bne     @L920A
         lda     budget_idle
         clc
         adc     #$01
         and     #$7F
         sta     budget_idle
-        beq     L91F7
-        jmp     L927C
+        beq     @L91F7
+        jmp     @L927C
 
-L91F7:  lda     budget_idle+1
+@L91F7:  lda     budget_idle+1
         clc
         adc     #$01
         sta     budget_idle+1
         cmp     #$07
-        bcc     L927C
+        bcc     @L927C
         lda     #$80
         sta     pad1_held
-        bne     L9243
-L920A:  lda     #$00
+        bne     @L9243
+@L920A:  lda     #$00
         sta     budget_idle
         sta     budget_idle+1
         jsr     DrawIdleTimerSprites
         lda     pad1_repeat
         and     #$0F
-        beq     L9221
+        beq     @L9221
         jsr     MoveBudgetCursor
-        jmp     L927C
+        jmp     @L927C
 
-L9221:  bit     pad1_repeat
-        bpl     L927C
+@L9221:  bit     pad1_repeat
+        bpl     @L927C
         lda     #$01
         sta     sfx_request
         lda     budget_cursor
         cmp     #$0A
-        bcs     L9238
+        bcs     @L9238
         farcall ChangeBudgetItem, $F7, $F9
         rts
 
-L9238:  bne     L9243
+@L9238:  bne     @L9243
         bit     loan_flags
-        bpl     L9243
+        bpl     @L9243
         jsr     OpenLoanScreen
         rts
 
-L9243:  lda     #$00
+@L9243:  lda     #$00
         sta     budget_idle
         sta     budget_idle+1
         jsr     CompareBudgetTotals
-        bcc     L927C
+        bcc     @L927C
         lda     $013B
-        beq     L9271
+        beq     @L9271
         jsr     FadeOut
         lda     #$00
         sta     menu_screen
@@ -2093,13 +2261,13 @@ L9243:  lda     #$00
         sta     menu_flags
         rts
 
-L9271:  lda     #$00
+@L9271:  lda     #$00
         sta     budget_due
         lda     #$40
         sta     menu_flags
         rts
 
-L927C:  jsr     SetBudgetCursor
+@L927C:  jsr     SetBudgetCursor
         jsr     BlinkBudgetSprite
         jmp     DrawIdleTimerSprites
 
@@ -2117,11 +2285,11 @@ CompareBudgetTotals:
         ldy     #$00
         ldx     #$03
         sec
-L9298:  lda     budget_available,y
+@L9298:  lda     budget_available,y
         sbc     budget_total,y
         iny
         dex
-        bne     L9298
+        bne     @L9298
         rts
 
 ; Copies the edited values $0585-$058E into tax_rate and $063F-$0646
@@ -2149,97 +2317,97 @@ StoreBudgetValues:
 ; Moves $0584 with the D-pad (rows 0-9 in pairs, plus row $0A/$0B when $062F bit 7 is set); plays a sound
 MoveBudgetCursor:
         bit     loan_flags
-        bpl     L9312
+        bpl     @L9312
         lda     pad1_repeat
         and     #$0C
-        beq     L9312
+        beq     @L9312
         ldx     budget_cursor
         cmp     #$08
-        bne     L92FE
+        bne     @L92FE
         cpx     #$02
-        bcc     L92F8
+        bcc     @L92F8
         cpx     #$0A
-        bcc     L9312
+        bcc     @L9312
         dec     budget_cursor
         rts
 
-L92F8:  lda     #$0B
+@L92F8:  lda     #$0B
         sta     budget_cursor
         rts
 
-L92FE:  cpx     #$08
-        bcc     L9312
-        beq     L930C
+@L92FE:  cpx     #$08
+        bcc     @L9312
+        beq     @L930C
         cpx     #$0B
-        beq     L9312
+        beq     @L9312
         inc     budget_cursor
         rts
 
-L930C:  lda     #$0A
+@L930C:  lda     #$0A
         sta     budget_cursor
         rts
 
-L9312:  lda     pad1_repeat
+@L9312:  lda     pad1_repeat
         and     #$0F
         cmp     #$04
         and     #$05
-        bcs     L9334
-        bne     L9329
+        bcs     @L9334
+        bne     @L9329
         lda     budget_cursor
         and     #$01
-        beq     L9365
+        beq     @L9365
         lda     #$FF
-        bne     L935A
-L9329:  lda     budget_cursor
+        bne     @L935A
+@L9329:  lda     budget_cursor
         and     #$01
-        bne     L9365
+        bne     @L9365
         lda     #$01
-        bne     L935A
-L9334:  bne     L9349
+        bne     @L935A
+@L9334:  bne     @L9349
         lda     budget_cursor
         cmp     #$02
-        bcs     L9345
+        bcs     @L9345
         and     #$01
         clc
         adc     #$0C
         sta     budget_cursor
-L9345:  lda     #$FE
-        bne     L935A
-L9349:  lda     budget_cursor
+@L9345:  lda     #$FE
+        bne     @L935A
+@L9349:  lda     budget_cursor
         cmp     #$0A
-        bcc     L9358
+        bcc     @L9358
         and     #$01
         clc
         adc     #$FE
         sta     budget_cursor
-L9358:  lda     #$02
-L935A:  clc
+@L9358:  lda     #$02
+@L935A:  clc
         adc     budget_cursor
         sta     budget_cursor
         ldx     #$40
         stx     sfx2_request
-L9365:  rts
+@L9365:  rts
 
 ; Sets the cursor ($BA,$BB) for $0584 from BudgetCursorY/X
 SetBudgetCursor:
         bit     loan_flags
-        bpl     L937D
+        bpl     @L937D
         lda     budget_cursor
         cmp     #$0A
-        bcc     L937D
-        bne     L937D
+        bcc     @L937D
+        bne     @L937D
         lda     #$B8
         sta     cursor_y
         lda     #$D4
         sta     cursor_x
         rts
 
-L937D:  ldx     #$00
+@L937D:  ldx     #$00
         lda     budget_cursor
         lsr     a
-        bcc     L9386
+        bcc     @L9386
         inx
-L9386:  tay
+@L9386:  tay
         lda     BudgetCursorY,y
         sta     cursor_y
         lda     BudgetCursorX,x
@@ -2263,15 +2431,15 @@ DrawIdleTimerSprites:
         asl     a
         asl     a
         tay
-L93A9:  lda     BudgetTimerSprites,y
+@L93A9:  lda     BudgetTimerSprites,y
         sta     oam_buffer,x
         iny
         inx
         dec     tmp0
-        bne     L93A9
+        bne     @L93A9
         lda     budget_idle+1
         cmp     #$06
-        beq     L93D4
+        beq     @L93D4
         lda     #$04
         sta     tmp0
         lda     budget_idle
@@ -2279,13 +2447,13 @@ L93A9:  lda     BudgetTimerSprites,y
         lsr     a
         lsr     a
         tay
-L93C8:  lda     BudgetTickSprites,y
+@L93C8:  lda     BudgetTickSprites,y
         sta     oam_buffer,x
         iny
         inx
         dec     tmp0
-        bne     L93C8
-L93D4:  stx     oam_used
+        bne     @L93C8
+@L93D4:  stx     oam_used
         rts
 
 ; Seven 4-sprite groups, indexed by $0597
@@ -2311,33 +2479,33 @@ BudgetTickSprites:
 ; While A is held counts its repeats in $0132 (up to $3F); clears it when A is up
 UpdateHoldCount:
         lda     pad1_held
-        bmi     L9461
+        bmi     @L9461
         lda     #$00
         sta     hold_count
         rts
 
-L9461:  lda     pad1_repeat
-        bpl     L9472
+@L9461:  lda     pad1_repeat
+        bpl     @L9472
         inc     hold_count
         lda     hold_count
         cmp     #$40
-        bcc     L9472
+        bcc     @L9472
         dec     hold_count
-L9472:  rts
+@L9472:  rts
 
 ; When $062F is nonzero, cycles $011A through 48 frames and draws one of two sprite lists with a palette from BlinkPalettes
 BlinkBudgetSprite:
         lda     loan_flags
-        beq     L94B4
+        beq     @L94B4
         lda     #$00
         sta     tmp2
         sta     tmp4
         inc     $011A
         lda     $011A
         cmp     #$30
-        bcc     L948A
+        bcc     @L948A
         lda     #$00
-L948A:  sta     $011A
+@L948A:  sta     $011A
         lsr     a
         lsr     a
         lsr     a
@@ -2345,22 +2513,22 @@ L948A:  sta     $011A
         lda     BlinkPalettes,x
         sta     tmp2+1
         cpx     #$03
-        beq     L94A9
+        beq     @L94A9
         cpx     #$06
-        beq     L94A9
+        beq     @L94A9
         lda     #$B5
         sta     tmp0
         lda     #$94
         sta     tmp0+1
         jmp     DrawSpriteListCopy
 
-L94A9:  lda     #$BE
+@L94A9:  lda     #$BE
         sta     tmp0
         lda     #$94
         sta     tmp0+1
         jmp     DrawSpriteListCopy
 
-L94B4:  rts
+@L94B4:  rts
 
         .byte   $A0,$43,$00,$BB,$A0,$44,$00,$C3
         .byte   $FF,$A0,$41,$00,$BB,$A0,$42,$00
@@ -2398,9 +2566,9 @@ DrawMarkerSprites:
 DrawSpriteListCopy:
         ldy     #$00
         ldx     oam_used
-L9500:  lda     (tmp0),y
+@L9500:  lda     (tmp0),y
         cmp     #$FF
-        beq     L952A
+        beq     @L952A
         clc
         adc     tmp2
         sta     oam_buffer,x
@@ -2421,8 +2589,8 @@ L9500:  lda     (tmp0),y
         sta     oam_buffer,x
         inx
         iny
-        bne     L9500
-L952A:  stx     oam_used
+        bne     @L9500
+@L952A:  stx     oam_used
         rts
 
         .byte   $00,$04,$00,$00,$00,$05,$00,$2F
@@ -2438,7 +2606,7 @@ L952A:  stx     oam_used
 DrawValueList:
         lda     menu_screen
         cmp     #$0A
-        bne     L95EC
+        bne     @L95EC
         lda     #$02
         sta     MMC5_EXRAM_MODE
         lda     #$48
@@ -2447,11 +2615,11 @@ DrawValueList:
         sta     $0120
         sta     $0121
         sta     $0122
-L958B:  ldx     $0120
+@L958B:  ldx     $0120
         cpx     #$15
-        bcs     L95E1
+        bcs     @L95E1
         lda     event_log,x
-        beq     L95E1
+        beq     @L95E1
         inc     $0120
         tax
         dex
@@ -2481,12 +2649,12 @@ L958B:  ldx     $0120
         sty     $0121
         inc     $011F
         inc     $0122
-        bne     L958B
-L95E1:  inc     menu_screen
+        bne     @L958B
+@L95E1:  inc     menu_screen
         jsr     FlushQueuesNow
         lda     #$01
         sta     MMC5_EXRAM_MODE
-L95EC:  rts
+@L95EC:  rts
 
 ; ppu_queue address (low, high) of each of the 7 rows; the last 8 bytes are not read
 ValueListRows:
@@ -2497,13 +2665,13 @@ ValueListRows:
 ClearNameBuffers:
         ldy     #$0A
         lda     #$7C
-L9607:  sta     name_strings,y
+@L9607:  sta     name_strings,y
         sta     name_strings+11,y
         sta     name_strings+22,y
         sta     name_strings+33,y
         sta     name_strings+44,y
         dey
-        bne     L9607
+        bne     @L9607
         ldy     #$01
         sty     name_strings
         sty     name_strings+11
@@ -2549,12 +2717,12 @@ OptionGroupOfItem:
 DrawFixedSprites:
         ldy     #$00
         ldx     #$60
-L9672:  lda     FixedSprites,y
+@L9672:  lda     FixedSprites,y
         sta     oam_buffer,x
         inx
         iny
         cpy     #$20
-        bcc     L9672
+        bcc     @L9672
         stx     oam_used
         rts
 
@@ -2569,12 +2737,12 @@ SetDigitArrowTile:
         pha
         ldy     #$FF
         bit     digit_roll_flags
-        bpl     L96AB
+        bpl     @L96AB
         ldy     #$02
-L96AB:  lda     digit_roll_flags
-L96AE:  lsr     a
+@L96AB:  lda     digit_roll_flags
+@L96AE:  lsr     a
         iny
-        bcc     L96AE
+        bcc     @L96AE
         lda     DigitArrowSlots,y
         tax
         pla
@@ -2595,7 +2763,7 @@ DrawYear:
         lda     menu_screen
         and     #$FE
         cmp     #$04
-        bne     L96F9
+        bne     @L96F9
         lda     #$A1
         sta     tmp4
         lda     #$67
@@ -2612,7 +2780,7 @@ DrawYear:
         jsr     QueueRamData
         rts
 
-L96F9:  lda     #$00
+@L96F9:  lda     #$00
         sta     tmp4
         lda     #$66
         jsr     QueueYearDigitsMapped
@@ -2639,19 +2807,19 @@ QueueYearDigitsMapped:
         sta     ppu_queue,x
         inx
         ldy     #$03
-L972B:  lda     tmp0,y
+@L972B:  lda     tmp0,y
         clc
         adc     #$1B
         cmp     #$20
-        bcc     L973B
+        bcc     @L973B
         lda     tmp0,y
         clc
         adc     #$36
-L973B:  adc     tmp4
+@L973B:  adc     tmp4
         sta     ppu_queue,x
         inx
         dey
-        bpl     L972B
+        bpl     @L972B
         rts
 
         .byte   $66,$5C,$04,$98,$98,$98,$98,$86
@@ -2667,13 +2835,13 @@ QueueYearDigits:
         sta     ppu_queue,x
         inx
         ldy     #$03
-L9766:  lda     tmp0,y
+@L9766:  lda     tmp0,y
         clc
         adc     tmp4
         sta     ppu_queue,x
         inx
         dey
-        bpl     L9766
+        bpl     @L9766
         rts
 
         .byte   $67,$5C,$04,$4B,$4B,$4B,$4B,$87
@@ -2682,13 +2850,13 @@ L9766:  lda     tmp0,y
 QueueRamData:
         ldx     ram_queue_write
         ldy     #$00
-L9787:  lda     (tmp2),y
-        beq     L9792
+@L9787:  lda     (tmp2),y
+        beq     @L9792
         sta     ram_queue,x
         inx
         iny
-        bne     L9787
-L9792:  stx     ram_queue_write
+        bne     @L9787
+@L9792:  stx     ram_queue_write
         rts
 
 ; Same code as ToDecimal
@@ -2702,14 +2870,14 @@ ToDecimalCopy:
         sty     tmp4+1
         sty     tmp6
         sty     tmp6+1
-L97A7:  ldy     #$00
-L97A9:  lda     tmp0
+@L97A7:  ldy     #$00
+@L97A9:  lda     tmp0
         cmp     DecPowersLoCopy,x
         lda     tmp0+1
         sbc     DecPowersMidCopy,x
         lda     tmp2
         sbc     DecPowersHiCopy,x
-        bcc     L97D2
+        bcc     @L97D2
         lda     tmp0
         sbc     DecPowersLoCopy,x
         sta     tmp0
@@ -2720,16 +2888,16 @@ L97A9:  lda     tmp0
         sbc     DecPowersHiCopy,x
         sta     tmp2
         iny
-        bne     L97A9
-L97D2:  sty     tmp2,x
+        bne     @L97A9
+@L97D2:  sty     tmp2,x
         dex
-        bpl     L97A7
+        bpl     @L97A7
         ldx     #$00
-L97D9:  lda     tmp2,x
+@L97D9:  lda     tmp2,x
         sta     tmp0+1,x
         inx
         cpx     #$06
-        bne     L97D9
+        bne     @L97D9
         rts
 
 ; Same bytes as DecPowersHi
@@ -2745,9 +2913,9 @@ DecPowersLoCopy:
 HideFirstFourSprites:
         ldx     #$0F
         lda     #$FA
-L97FC:  sta     oam_buffer,x
+@L97FC:  sta     oam_buffer,x
         dex
-        bpl     L97FC
+        bpl     @L97FC
         rts
 
 ; Not code or referenced data: mostly $FF with stray bits, like unerased EPROM

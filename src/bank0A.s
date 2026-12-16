@@ -36,26 +36,194 @@
 
 .segment "BANK0A"
 
+@LE00B          := $E00B
+@LE023          := $E023
+@LE030          := $E030
+@LE033          := $E033
+@LE03C          := $E03C
+@LE049          := $E049
+@LE053          := $E053
+@LE09D          := $E09D
+@LE0F0          := $E0F0
+@LE13A          := $E13A
+@LE148          := $E148
+@LE178          := $E178
+@LE193          := $E193
+@LE196          := $E196
+@LE1B8          := $E1B8
+@LE1DE          := $E1DE
+@LE1EA          := $E1EA
+@LE213          := $E213
+@LE258          := $E258
+@LE27C          := $E27C
+@LE284          := $E284
+@LE28D          := $E28D
+@LE295          := $E295
+@LE2A1          := $E2A1
+@LE2B4          := $E2B4
+@LE2BC          := $E2BC
+@LE2CA          := $E2CA
+@LE2CE          := $E2CE
+@LE2D6          := $E2D6
+@LE2E5          := $E2E5
+@LE2FC          := $E2FC
+@LE30D          := $E30D
+@LE324          := $E324
+@LE328          := $E328
+@LE32E          := $E32E
+@LE356          := $E356
+@LE382          := $E382
+@LE3A6          := $E3A6
+@LE3B2          := $E3B2
+@LE3BD          := $E3BD
+@LE3CF          := $E3CF
+@LE41F          := $E41F
+@LE438          := $E438
+@LE448          := $E448
+@LE44B          := $E44B
+@LE457          := $E457
+@LE45A          := $E45A
+@LE478          := $E478
+@LE48B          := $E48B
+@LE50A          := $E50A
+@LE50C          := $E50C
+@LE51E          := $E51E
+@LE525          := $E525
+@LE54E          := $E54E
+@LE557          := $E557
+@LE560          := $E560
+@LE57B          := $E57B
+@LE587          := $E587
+@LE58E          := $E58E
+@LE590          := $E590
+@LE5AE          := $E5AE
+@LE5BD          := $E5BD
+@LE5C2          := $E5C2
+@LE5C8          := $E5C8
+@LE5D9          := $E5D9
+@LE603          := $E603
+@LE615          := $E615
+@LE639          := $E639
+@LE643          := $E643
+@LE666          := $E666
+@LE692          := $E692
+@LE69D          := $E69D
+@LE6A4          := $E6A4
+@LE6C1          := $E6C1
+@LE6C7          := $E6C7
+@LE6E8          := $E6E8
+@LE6ED          := $E6ED
+@LE6EF          := $E6EF
+@LE6FB          := $E6FB
+@LE714          := $E714
+@LE71A          := $E71A
+@LE739          := $E739
+@LE740          := $E740
+@LE74F          := $E74F
+@LE765          := $E765
+@LE865          := $E865
+@LE866          := $E866
+@LE881          := $E881
+@LE889          := $E889
+@LE894          := $E894
+@LE8CA          := $E8CA
+@LE8DD          := $E8DD
+@LE8E3          := $E8E3
+@LE916          := $E916
+@LE92B          := $E92B
+@LE97B          := $E97B
+@LE986          := $E986
+@LE99B          := $E99B
+@LE9A4          := $E9A4
+@LE9B9          := $E9B9
+@LE9C6          := $E9C6
+@LE9CB          := $E9CB
+@LEA19          := $EA19
+@LEA20          := $EA20
+@LEA60          := $EA60
+@LEA64          := $EA64
+@LEA6D          := $EA6D
+@LEA7A          := $EA7A
+@LEA80          := $EA80
+@LEA9F          := $EA9F
+@LEAA3          := $EAA3
+@LEAAF          := $EAAF
+@LEAB5          := $EAB5
+@LEAC5          := $EAC5
+@LEAC9          := $EAC9
+@LEAD2          := $EAD2
+@LEADF          := $EADF
+@LEAE5          := $EAE5
+@LEB01          := $EB01
+@LEB07          := $EB07
+@LEB3D          := $EB3D
+@LEB49          := $EB49
+@LEB4E          := $EB4E
+@LEB55          := $EB55
+@LEB71          := $EB71
+@LEB79          := $EB79
+@LEB7B          := $EB7B
+@LEB87          := $EB87
+@LEB8C          := $EB8C
+@LEB98          := $EB98
+@LEBB5          := $EBB5
+@LEC59          := $EC59
+@LEC83          := $EC83
+@LECA7          := $ECA7
+@LECA9          := $ECA9
+@LECBA          := $ECBA
+@LECC0          := $ECC0
+@LECD8          := $ECD8
+@LECE4          := $ECE4
+@LECEB          := $ECEB
+@LED00          := $ED00
+@LED15          := $ED15
+@LED45          := $ED45
+@LED78          := $ED78
+@LED80          := $ED80
+@LED8D          := $ED8D
+@LEDA1          := $EDA1
+@LEDB8          := $EDB8
+@LEDD3          := $EDD3
+@LEDE6          := $EDE6
+@LEDFD          := $EDFD
+@LEE15          := $EE15
+@LEE19          := $EE19
+@LEE21          := $EE21
+@LEE56          := $EE56
+@LEE69          := $EE69
+@LEEA8          := $EEA8
+@LEEB4          := $EEB4
+@LFB97          := $FB97
+@LFBAC          := $FBAC
+@LFBCA          := $FBCA
+@LFBCD          := $FBCD
+@LFBEC          := $FBEC
+@LFBF7          := $FBF7
+@LFE0B          := $FE0B
+@LFE0D          := $FE0D
+@LFE32          := $FE32
+; Returns sim_year mod 10 in $E6 (subtracts 1000s, 100s, then 10s)
 YearLastDigit:
         lda     sim_year
         sta     sim_tmp
         lda     sim_year+1
         sta     sim_tmp+1
         ldy     #$02
-LA00C:  lda     sim_tmp
+@LA00C:  lda     sim_tmp
         cmp     PowersOfTenLo,y
         lda     sim_tmp+1
         sbc     PowersOfTenHi,y
-        bcc     LA028
+        bcc     @LA028
         lda     sim_tmp
         sbc     PowersOfTenLo,y
         sta     sim_tmp
         lda     sim_tmp+1
         sbc     PowersOfTenHi,y
         sta     sim_tmp+1
-        bcs     LA00C
-LA028:  dey
-        bpl     LA00C
+        bcs     @LA00C
+@LA028:  dey
+        bpl     @LA00C
         lda     sim_tmp
         rts
 
@@ -102,7 +270,7 @@ UpdateDemand:
         sta     sim_tmp+3
         sta     sim_tmp
         jsr     Divide16
-        bcc     LA09D
+        bcc     @LA09D
         lda     #$00
         sta     sim_tmp+2
         sta     sim_tmp+3
@@ -110,13 +278,13 @@ UpdateDemand:
         sta     sim_tmp+1
         lda     #$4D
         sta     sim_tmp
-LA09D:  lda     sim_tmp
+@LA09D:  lda     sim_tmp
         clc
         adc     #$05
         sta     sim_tmp
-        bcc     LA0A8
+        bcc     @LA0A8
         inc     sim_tmp+1
-LA0A8:  ldx     #$00
+@LA0A8:  ldx     #$00
         jsr     AdjustDemand
         lda     $06AA
         sta     sim_tmp+1
@@ -130,23 +298,23 @@ LA0A8:  ldx     #$00
         sta     sim_tmp+3
         sta     sim_tmp
         jsr     Divide16
-        bcc     LA0D8
+        bcc     @LA0D8
         lda     #$01
         sta     sim_tmp+1
         lda     #$00
         sta     sim_tmp
         sta     sim_tmp+2
         sta     sim_tmp+3
-LA0D8:  lda     sim_tmp
+@LA0D8:  lda     sim_tmp
         cmp     #$4C
         lda     sim_tmp+1
         sbc     #$01
-        bcc     LA0EA
+        bcc     @LA0EA
         lda     #$4C
         sta     sim_tmp
         lda     #$01
         sta     sim_tmp+1
-LA0EA:  lda     sim_tmp+1
+@LA0EA:  lda     sim_tmp+1
         pha
         lda     sim_tmp
         pha
@@ -204,67 +372,67 @@ LA0EA:  lda     sim_tmp+1
         sta     sim_tmp+4
         lda     com_pop+1
         sta     sim_tmp+5
-LA150:  jsr     Divide16
-        bcc     LA15F
+@LA150:  jsr     Divide16
+        bcc     @LA15F
         lda     #$00
         sta     sim_tmp+5
         lda     #$01
         sta     sim_tmp+4
-        beq     LA150
-LA15F:  ldx     #$01
+        beq     @LA150
+@LA15F:  ldx     #$01
 ; X = 0-2 picks which of the three demand values to change
 AdjustDemand:
         lda     res_demand,x
-        bmi     LA16D
+        bmi     @LA16D
         lda     #$00
         ldy     $06AE,x
-        bne     LA1BD
-LA16D:  lda     sim_tmp
+        bne     @LA1BD
+@LA16D:  lda     sim_tmp
         ldy     sim_tmp+1
-        bne     LA17B
+        bne     @LA17B
         eor     #$FF
         clc
         adc     #$01
-        jmp     LA181
+        jmp     @LA181
 
-LA17B:  cpy     #$02
-        bcc     LA181
+@LA17B:  cpy     #$02
+        bcc     @LA181
         lda     #$FF
-LA181:  pha
+@LA181:  pha
         lda     #$19
         cpx     #$00
-        beq     LA18A
+        beq     @LA18A
         lda     #$14
-LA18A:  pha
+@LA18A:  pha
         jsr     Multiply8x8
         pla
         pla
         ldy     sim_tmp+1
-        bne     LA199
+        bne     @LA199
         eor     #$FF
         clc
         adc     #$01
-LA199:  sta     sim_tmp+2
+@LA199:  sta     sim_tmp+2
         lda     tax_rate
         clc
         adc     difficulty
         cmp     #$14
-        bcc     LA1A8
+        bcc     @LA1A8
         lda     #$14
-LA1A8:  tay
+@LA1A8:  tay
         lda     TaxDemandEffect,y
         clc
         adc     sim_tmp+2
         clc
         adc     res_demand,x
-        bvc     LA1BD
-        bmi     LA1BB
+        bvc     @LA1BD
+        bmi     @LA1BB
         lda     #$80
-        bne     LA1BD
-LA1BB:  lda     #$7F
-LA1BD:  sta     res_demand,x
+        bne     @LA1BD
+@LA1BB:  lda     #$7F
+@LA1BD:  sta     res_demand,x
         lda     res_demand,x
-        bpl     LA1DB
+        bpl     @LA1DB
         eor     #$FF
         clc
         adc     #$01
@@ -277,15 +445,15 @@ LA1BD:  sta     res_demand,x
         eor     #$FF
         clc
         adc     #$01
-        jmp     LA1E4
+        jmp     @LA1E4
 
-LA1DB:  pha
+@LA1DB:  pha
         lda     #$1B
         pha
         jsr     Multiply8x8
         pla
         pla
-LA1E4:  sta     $0502,x
+@LA1E4:  sta     $0502,x
         rts
 
 ; Signed demand change, indexed by tax rate + difficulty (0-20)
@@ -298,16 +466,16 @@ SpreadPower:
         jsr     WramWriteEnable
         lda     #$00
         tay
-LA203:  sta     power_bitmap,y
+@LA203:  sta     power_bitmap,y
         sta     power_bitmap+256,y
         iny
-        bne     LA203
+        bne     @LA203
         lda     #$00
         tay
-LA20F:  sta     power_bitmap+512,y
+@LA20F:  sta     power_bitmap+512,y
         iny
         cpy     #$D2
-        bne     LA20F
+        bne     @LA20F
         jsr     WramWriteDisable
         lda     #$02
         pha
@@ -338,108 +506,108 @@ LA20F:  sta     power_bitmap+512,y
         sta     sim_tmp+1
         pla
         adc     sim_tmp+2
-        beq     LA253
+        beq     @LA253
         lda     #$FF
         sta     sim_tmp
         sta     sim_tmp+1
-LA253:  lda     sim_tmp
+@LA253:  lda     sim_tmp
         sta     shared_tmp_a
         lda     sim_tmp+1
         sta     $06CD
         lda     #$00
         sta     shared_tmp_b
         sta     $06CF
-LA265:  lda     $06C5
+@LA265:  lda     $06C5
         ora     $06C6
-        bne     LA26E
+        bne     @LA26E
         rts
 
-LA26E:  ldy     $06C5
+@LA26E:  ldy     $06C5
         lda     $06C6
-        beq     LA27F
+        beq     @LA27F
         ldx     $83ED,y
         lda     $86ED,y
-        jmp     LA285
+        jmp     @LA285
 
-LA27F:  ldx     $84ED,y
+@LA27F:  ldx     $84ED,y
         lda     $85ED,y
-LA285:  stx     map_x
+@LA285:  stx     map_x
         sta     map_y
         dey
         sty     $06C5
         cpy     #$FF
-        bne     LA296
+        bne     @LA296
         dec     $06C6
-LA296:  lda     #$04
+@LA296:  lda     #$04
         sta     menu_cursor_timer
-LA29B:  inc     shared_tmp_b
-        bne     LA2A3
+@LA29B:  inc     shared_tmp_b
+        bne     @LA2A3
         inc     $06CF
-LA2A3:  lda     shared_tmp_b
+@LA2A3:  lda     shared_tmp_b
         cmp     shared_tmp_a
         lda     $06CF
         sbc     $06CD
-        bcs     LA2F9
+        bcs     @LA2F9
         ldx     menu_cursor_timer
         jsr     StepCursorDir
         jsr     MarkPowered
         lda     #$00
         sta     menu_col
         sta     menu_cursor_shown
-LA2C2:  lda     menu_cursor_shown
+@LA2C2:  lda     menu_cursor_shown
         cmp     #$04
-        bcs     LA2E7
+        bcs     @LA2E7
         lda     menu_col
         cmp     #$02
-        bcs     LA2E7
+        bcs     @LA2E7
         farcall_xy CanPowerNeighbour, $00, $FB
-        bcs     LA2E2
+        bcs     @LA2E2
         inc     menu_col
         lda     menu_cursor_shown
         sta     menu_cursor_timer
-LA2E2:  inc     menu_cursor_shown
-        bne     LA2C2
-LA2E7:  lda     menu_col
+@LA2E2:  inc     menu_cursor_shown
+        bne     @LA2C2
+@LA2E7:  lda     menu_col
         cmp     #$02
-        bcc     LA2F1
+        bcc     @LA2F1
         jsr     PushPowerTile
-LA2F1:  lda     menu_col
-        bne     LA29B
-        jmp     LA265
+@LA2F1:  lda     menu_col
+        bne     @LA29B
+        jmp     @LA265
 
-LA2F9:  rts
+@LA2F9:  rts
 
 ; X = direction 0-3 (up, right, down, left); stops at the map edge
 StepCursorDir:
         cpx     #$00
-        bne     LA307
+        bne     @LA307
         lda     map_y
-        beq     LA32E
+        beq     @LA32E
         dec     map_y
         rts
 
-LA307:  dex
-        bne     LA315
+@LA307:  dex
+        bne     @LA315
         lda     map_x
         cmp     #$4B
-        beq     LA32E
+        beq     @LA32E
         inc     map_x
         rts
 
-LA315:  dex
-        bne     LA323
+@LA315:  dex
+        bne     @LA323
         lda     map_y
         cmp     #$4B
-        beq     LA32E
+        beq     @LA32E
         inc     map_y
         rts
 
-LA323:  dex
-        bne     LA32E
+@LA323:  dex
+        bne     @LA32E
         lda     map_x
-        beq     LA32E
+        beq     @LA32E
         dec     map_x
-LA32E:  rts
+@LA32E:  rts
 
 ; Adds the cursor position to the list of tiles still to visit
 PushPowerTile:
@@ -447,26 +615,26 @@ PushPowerTile:
         ldy     $06C5
         ldx     $06C6
         iny
-        bne     LA33C
+        bne     @LA33C
         inx
-LA33C:  cpx     #$02
-        beq     LA368
+@LA33C:  cpx     #$02
+        beq     @LA368
         sty     $06C5
         stx     $06C6
         ldy     $06C5
         cpx     #$00
-        beq     LA35C
+        beq     @LA35C
         lda     map_x
         sta     $83ED,y
         lda     map_y
         sta     $86ED,y
-        jmp     LA368
+        jmp     @LA368
 
-LA35C:  lda     map_x
+@LA35C:  lda     map_x
         sta     $84ED,y
         lda     map_y
         sta     $85ED,y
-LA368:  jmp     WramWriteDisable
+@LA368:  jmp     WramWriteDisable
 
 ; Sets the cursor tile's bit in the power bitmap
 MarkPowered:
@@ -514,16 +682,16 @@ InitNewGame:
         jsr     WramWriteEnable
         ldx     #$00
         txa
-LA3C4:  sta     $87ED,x
+@LA3C4:  sta     $87ED,x
         inx
         cpx     #$78
-        bne     LA3C4
+        bne     @LA3C4
         jsr     WramWriteDisable
         ldx     #$00
-LA3D1:  sta     res_pop,x
+@LA3D1:  sta     res_pop,x
         inx
         cpx     #$DF
-        bne     LA3D1
+        bne     @LA3D1
         sta     movers_active
         lda     #$FF
         sta     slot_due_year
@@ -533,12 +701,12 @@ LA3D1:  sta     res_pop,x
         sta     $0614
         sta     $0615
         ldx     start_type
-        bne     LA3FF
+        bne     @LA3FF
         farcall LoadCity, $00, $F3
         jmp     InitNewGameCommon
 
-LA3FF:  dex
-        bne     LA428
+@LA3FF:  dex
+        bne     @LA428
         ldy     difficulty
         lda     StartFundsLo,y
         sta     funds
@@ -554,8 +722,8 @@ LA3FF:  dex
         sta     city_class
         jmp     InitNewGameCommon
 
-LA428:  dex
-        bne     LA476
+@LA428:  dex
+        bne     @LA476
         lda     #$20
         sta     funds
         lda     #$4E
@@ -577,19 +745,19 @@ LA428:  dex
         asl     a
         tay
         ldx     #$00
-LA45D:  lda     ScenarioNoticeMask,y
+@LA45D:  lda     ScenarioNoticeMask,y
         sta     $060C,x
         iny
         inx
         cpx     #$04
-        bne     LA45D
+        bne     @LA45D
         lda     #$02
         sta     game_speed
         lda     #$09
         sta     option_flags
         jmp     InitNewGameCommon
 
-LA476:  lda     #$20
+@LA476:  lda     #$20
         sta     funds
         lda     #$4E
         sta     funds+1
@@ -606,10 +774,10 @@ InitNewGameCommon:
         ldy     city_class
         lda     option_flags
         and     #$08
-        beq     LA4A3
+        beq     @LA4A3
         lda     ClassSoundTable,y
         sta     music_request
-LA4A3:  lda     #$07
+@LA4A3:  lda     #$07
         sta     tax_rate
         sta     budget_values
         lda     #$0F
@@ -628,16 +796,16 @@ LA4A3:  lda     #$07
         ldx     #$05
         ldy     #$00
         tya
-LA4D0:  sta     (sim_tmp),y
+@LA4D0:  sta     (sim_tmp),y
         iny
-        bne     LA4D0
+        bne     @LA4D0
         inc     sim_tmp+1
         dex
-        bne     LA4D0
-LA4DA:  sta     (sim_tmp),y
+        bne     @LA4D0
+@LA4DA:  sta     (sim_tmp),y
         iny
         cpy     #$70
-        bne     LA4DA
+        bne     @LA4DA
         lda     #$00
         sta     sim_tmp
         lda     #$80
@@ -645,16 +813,16 @@ LA4DA:  sta     (sim_tmp),y
         ldx     #$03
         ldy     #$00
         tya
-LA4EE:  sta     (sim_tmp),y
+@LA4EE:  sta     (sim_tmp),y
         iny
-        bne     LA4EE
+        bne     @LA4EE
         inc     sim_tmp+1
         dex
-        bne     LA4EE
-LA4F8:  sta     (sim_tmp),y
+        bne     @LA4EE
+@LA4F8:  sta     (sim_tmp),y
         iny
         cpy     #$ED
-        bne     LA4F8
+        bne     @LA4F8
         jsr     WramWriteDisable
         jmp     ClearEvaluation
 
@@ -690,22 +858,22 @@ ShiftHistory10:
         sta     sim_tmp
         jsr     WramWriteEnable
         ldx     #$00
-LA559:  lda     $87EE,x
+@LA559:  lda     $87EE,x
         sta     $87ED,x
         cmp     sim_tmp
-        bcc     LA565
+        bcc     @LA565
         sta     sim_tmp
-LA565:  lda     $87F8,x
+@LA565:  lda     $87F8,x
         sta     $87F7,x
         cmp     sim_tmp
-        bcc     LA571
+        bcc     @LA571
         sta     sim_tmp
-LA571:  lda     $8802,x
+@LA571:  lda     $8802,x
         sta     $8801,x
         cmp     sim_tmp
-        bcc     LA57D
+        bcc     @LA57D
         sta     sim_tmp
-LA57D:  lda     $880C,x
+@LA57D:  lda     $880C,x
         sta     $880B,x
         lda     $8816,x
         sta     $8815,x
@@ -713,7 +881,7 @@ LA57D:  lda     $880C,x
         sta     $881F,x
         inx
         cpx     #$09
-        bne     LA559
+        bne     @LA559
         lda     sim_tmp
         sta     $06C7
         lda     res_pop
@@ -754,9 +922,9 @@ LA57D:  lda     $880C,x
         lsr     a
         lsr     a
         adc     $8813
-        bcc     LA5E9
+        bcc     @LA5E9
         lda     #$FF
-LA5E9:  sta     $8814
+@LA5E9:  sta     $8814
         lda     funds+2
         and     #$7F
         sec
@@ -764,11 +932,11 @@ LA5E9:  sta     $8814
         lsr     a
         lsr     a
         adc     $881D
-        bcc     LA5FE
+        bcc     @LA5FE
         lda     #$FF
-LA5FE:  sta     $881E
+@LA5FE:  sta     $881E
         lda     $0137
-        bne     LA625
+        bne     @LA625
         lda     $0136
         sta     sim_tmp
         lda     $0135
@@ -783,32 +951,32 @@ LA5FE:  sta     $881E
         lsr     sim_tmp
         ror     a
         ldy     sim_tmp
-        bne     LA625
+        bne     @LA625
         adc     #$80
-        bcc     LA627
-LA625:  lda     #$FF
-LA627:  sta     $8828
+        bcc     @LA627
+@LA625:  lda     #$FF
+@LA627:  sta     $8828
         jsr     WramWriteDisable
         ldx     #$00
         lda     res_pop+1
         cmp     $067F
-        bcc     LA63B
-        bne     LA63F
-        beq     LA641
-LA63B:  ldx     #$FF
-        bne     LA641
-LA63F:  ldx     #$01
-LA641:  stx     $06A8
+        bcc     @LA63B
+        bne     @LA63F
+        beq     @LA641
+@LA63B:  ldx     #$FF
+        bne     @LA641
+@LA63F:  ldx     #$01
+@LA641:  stx     $06A8
         ldx     #$00
         lda     res_pop+1
         cmp     $0681
-        bcc     LA652
-        bne     LA656
-        beq     LA658
-LA652:  ldx     #$FF
-        bne     LA658
-LA656:  ldx     #$01
-LA658:  stx     $06A9
+        bcc     @LA652
+        bne     @LA656
+        beq     @LA658
+@LA652:  ldx     #$FF
+        bne     @LA658
+@LA656:  ldx     #$01
+@LA658:  stx     $06A9
         rts
 
 ; Once a decade: scrolls the long graph series
@@ -817,22 +985,22 @@ ShiftHistory100:
         sta     sim_tmp
         jsr     WramWriteEnable
         ldx     #$00
-LA665:  lda     $882A,x
+@LA665:  lda     $882A,x
         sta     $8829,x
         cmp     sim_tmp
-        bcc     LA671
+        bcc     @LA671
         sta     sim_tmp
-LA671:  lda     $8834,x
+@LA671:  lda     $8834,x
         sta     $8833,x
         cmp     sim_tmp
-        bcc     LA67D
+        bcc     @LA67D
         sta     sim_tmp
-LA67D:  lda     $883E,x
+@LA67D:  lda     $883E,x
         sta     $883D,x
         cmp     sim_tmp
-        bcc     LA689
+        bcc     @LA689
         sta     sim_tmp
-LA689:  lda     $8848,x
+@LA689:  lda     $8848,x
         sta     $8847,x
         lda     $8852,x
         sta     $8851,x
@@ -840,7 +1008,7 @@ LA689:  lda     $8848,x
         sta     $885B,x
         inx
         cpx     #$09
-        bne     LA665
+        bne     @LA665
         lda     sim_tmp
         sta     $06C8
         lda     $87F6
@@ -869,10 +1037,10 @@ YearlyBudget:
         sta     tax_rate_total
         sta     tax_rate_total+1
         lda     budget_due
-        beq     LA6EB
+        beq     @LA6EB
         rts
 
-LA6EB:  lda     rail_count+1
+@LA6EB:  lda     rail_count+1
         sta     sim_tmp+1
         lda     rail_count
         asl     a
@@ -980,17 +1148,17 @@ LA6EB:  lda     rail_count+1
         sta     budget_income+2
         lda     $0672
         ora     $0673
-        bne     LA7BF
+        bne     @LA7BF
         lda     #$0F
         sta     police_funding
         sta     fire_funding
         rts
 
-LA7BF:  lda     #$01
+@LA7BF:  lda     #$01
         sta     budget_due
         sta     main_thread_busy
-LA7C7:  lda     budget_due
-        bne     LA7C7
+@LA7C7:  lda     budget_due
+        bne     @LA7C7
         lda     funds
         clc
         adc     budget_income
@@ -998,61 +1166,61 @@ LA7C7:  lda     budget_due
         lda     funds+1
         adc     budget_income+1
         sta     funds+1
-        bcc     LA7E4
+        bcc     @LA7E4
         inc     funds+2
-LA7E4:  lda     funds
+@LA7E4:  lda     funds
         sec
         sbc     $063F
         sta     funds
         lda     funds+1
         sbc     $0640
         sta     funds+1
-        bcs     LA7FC
+        bcs     @LA7FC
         dec     funds+2
-LA7FC:  lda     funds
+@LA7FC:  lda     funds
         sec
         sbc     $0643
         sta     funds
         lda     funds+1
         sbc     $0644
         sta     funds+1
-        bcs     LA814
+        bcs     @LA814
         dec     funds+2
-LA814:  lda     funds
+@LA814:  lda     funds
         sec
         sbc     $0641
         sta     funds
         lda     funds+1
         sbc     $0642
         sta     funds+1
-        bcs     LA82C
+        bcs     @LA82C
         dec     funds+2
-LA82C:  lda     funds
+@LA82C:  lda     funds
         sec
         sbc     $0645
         sta     funds
         lda     funds+1
         sbc     $0646
         sta     funds+1
-        bcs     LA844
+        bcs     @LA844
         dec     funds+2
-LA844:  lda     loan_payments_left
-        beq     LA86C
+@LA844:  lda     loan_payments_left
+        beq     @LA86C
         dec     loan_payments_left
-        bne     LA856
+        bne     @LA856
         lda     loan_flags
         and     #$BF
         sta     loan_flags
-LA856:  lda     funds
+@LA856:  lda     funds
         sec
         sbc     #$F4
         sta     funds
         lda     funds+1
         sbc     #$01
         sta     funds+1
-        bcs     LA86C
+        bcs     @LA86C
         dec     funds+2
-LA86C:  lda     budget_income
+@LA86C:  lda     budget_income
         sec
         sbc     $063D
         sta     sim_tmp
@@ -1075,10 +1243,10 @@ LA86C:  lda     budget_income
         sta     $0136
         lda     $063D
         ora     $063E
-        bne     LA8A9
+        bne     @LA8A9
         lda     #$20
-        bne     LA8D7
-LA8A9:  lda     #$00
+        bne     @LA8D7
+@LA8A9:  lda     #$00
         sta     sim_tmp
         sta     sim_tmp+3
         lda     $063F
@@ -1102,13 +1270,13 @@ LA8A9:  lda     #$00
         tax
         pla
         txa
-LA8D7:  sta     road_funding
+@LA8D7:  sta     road_funding
         lda     $0650
         ora     $0651
-        bne     LA8E6
+        bne     @LA8E6
         lda     #$0F
-        bne     LA914
-LA8E6:  lda     #$00
+        bne     @LA914
+@LA8E6:  lda     #$00
         sta     sim_tmp
         sta     sim_tmp+3
         lda     $0641
@@ -1122,21 +1290,21 @@ LA8E6:  lda     #$00
         jsr     Divide16
         lda     sim_tmp
         ldy     sim_tmp+1
-        beq     LA90B
+        beq     @LA90B
         lda     #$FF
-LA90B:  pha
+@LA90B:  pha
         lda     #$10
         pha
         jsr     Multiply8x8
         pla
         pla
-LA914:  sta     police_funding
+@LA914:  sta     police_funding
         lda     $0652
         ora     $0653
-        bne     LA923
+        bne     @LA923
         lda     #$0F
-        bne     LA951
-LA923:  lda     #$00
+        bne     @LA951
+@LA923:  lda     #$00
         sta     sim_tmp
         sta     sim_tmp+3
         lda     $0643
@@ -1150,15 +1318,15 @@ LA923:  lda     #$00
         jsr     Divide16
         lda     sim_tmp
         ldy     sim_tmp+1
-        beq     LA948
+        beq     @LA948
         lda     #$FF
-LA948:  pha
+@LA948:  pha
         lda     #$10
         pha
         jsr     Multiply8x8
         pla
         pla
-LA951:  sta     fire_funding
+@LA951:  sta     fire_funding
         rts
 
 DifficultyTaxLo:
@@ -1173,16 +1341,16 @@ DifficultyCostHi:
 EvaluateCity:
         lda     $0672
         ora     $0673
-        beq     LA97B
+        beq     @LA97B
         jsr     AssessCityValue
         jsr     UpdatePopulationClass
         jsr     SurveyProblems
         jsr     UpdateCityScore
         jsr     PollApproval
-        jmp     LA97E
+        jmp     @LA97E
 
-LA97B:  jsr     ClearEvaluation
-LA97E:  lda     #$01
+@LA97B:  jsr     ClearEvaluation
+@LA97E:  lda     #$01
         rts
 
 ClearEvaluation:
@@ -1381,16 +1549,16 @@ UpdatePopulationClass:
         lda     population+2
         sta     $06B8
         ldy     #$05
-LAAF0:  lda     population
+@LAAF0:  lda     population
         cmp     ClassThresholdLo,y
         lda     population+1
         sbc     ClassThresholdMid,y
         lda     population+2
         sbc     ClassThresholdHi,y
-        bcs     LAB07
+        bcs     @LAB07
         dey
-        bpl     LAAF0
-LAB07:  sty     city_class
+        bpl     @LAAF0
+@LAB07:  sty     city_class
         rts
 
 ; Populations 0, 2000, 10000, 50000, 100000, 500000 (24-bit)
@@ -1448,49 +1616,49 @@ SurveyProblems:
         jsr     CastProblemVotes
         ldy     #$00
         tya
-LAB8F:  sta     $06DC,y
+@LAB8F:  sta     $06DC,y
         iny
         cpy     #$07
-        bne     LAB8F
+        bne     @LAB8F
         ldx     #$00
-LAB99:  ldy     #$00
+@LAB99:  ldy     #$00
         sty     sim_tmp
-LAB9D:  lda     $06DC,y
-        bne     LABB7
+@LAB9D:  lda     $06DC,y
+        bne     @LABB7
         lda     $06E3,y
         cmp     sim_tmp
-        bcc     LABB7
+        bcc     @LABB7
         sta     sim_tmp
         sta     $066E,x
         tya
         sta     $066A,x
         lda     #$01
         sta     $06DC,y
-LABB7:  iny
+@LABB7:  iny
         cpy     #$07
-        bne     LAB9D
+        bne     @LAB9D
         lda     sim_tmp
-        bne     LABC8
+        bne     @LABC8
         lda     #$FF
         sta     $066E,x
         sta     $066A,x
-LABC8:  inx
+@LABC8:  inx
         cpx     #$04
-        bne     LAB99
+        bne     @LAB99
         rts
 
 CastProblemVotes:
         ldy     #$00
         tya
-LABD1:  sta     $06E3,y
+@LABD1:  sta     $06E3,y
         iny
         cpy     #$07
-        bne     LABD1
+        bne     @LABD1
         sta     sim_tmp+2
         sta     sim_tmp+3
         sta     sim_tmp+4
         sta     sim_tmp+5
-LABE1:  lda     #$01
+@LABE1:  lda     #$01
         pha
         lda     #$90
         pha
@@ -1509,26 +1677,26 @@ LABE1:  lda     #$01
         cmp     shared_tmp_b,x
         lda     sim_tmp+1
         sbc     $06CF,x
-        bcs     LAC0C
+        bcs     @LAC0C
         ldx     sim_tmp+2
         inc     $06E3,x
         inc     sim_tmp+3
-LAC0C:  inc     sim_tmp+2
+@LAC0C:  inc     sim_tmp+2
         lda     sim_tmp+2
         cmp     #$07
-        bcc     LAC18
+        bcc     @LAC18
         lda     #$00
         sta     sim_tmp+2
-LAC18:  inc     sim_tmp+4
-        bne     LAC1E
+@LAC18:  inc     sim_tmp+4
+        bne     @LAC1E
         inc     sim_tmp+5
-LAC1E:  lda     sim_tmp+5
+@LAC1E:  lda     sim_tmp+5
         cmp     #$02
-        bcs     LAC2A
+        bcs     @LAC2A
         lda     sim_tmp+3
         cmp     #$64
-        bcc     LABE1
-LAC2A:  rts
+        bcc     @LABE1
+@LAC2A:  rts
 
 ; Residential count compared with commercial + industrial
 ZoneBalanceProblem:
@@ -1546,11 +1714,11 @@ ZoneBalanceProblem:
         rol     a
         sta     sim_tmp+1
         ora     sim_tmp
-        bne     LAC4C
+        bne     @LAC4C
         lda     #$00
         rts
 
-LAC4C:  lda     #$00
+@LAC4C:  lda     #$00
         sta     sim_tmp
         sta     sim_tmp+3
         lda     res_pop
@@ -1560,9 +1728,9 @@ LAC4C:  lda     #$00
         jsr     Divide16
         lda     sim_tmp
         ldy     sim_tmp+1
-        beq     LAC67
+        beq     @LAC67
         lda     #$FF
-LAC67:  rts
+@LAC67:  rts
 
 ; 5 x $067D
 Problem6Value:
@@ -1571,9 +1739,9 @@ Problem6Value:
         asl     a
         clc
         adc     $067D
-        bcc     LAC75
+        bcc     @LAC75
         lda     #$FF
-LAC75:  rts
+@LAC75:  rts
 
 ; City score 0-1000 in $0600, averaged with last year's
 UpdateCityScore:
@@ -1587,7 +1755,7 @@ UpdateCityScore:
         sty     sim_tmp+2
         sty     sim_tmp+3
         sty     sim_tmp+4
-LAC8E:  lda     shared_tmp_b,y
+@LAC8E:  lda     shared_tmp_b,y
         clc
         adc     sim_tmp
         sta     sim_tmp
@@ -1596,15 +1764,15 @@ LAC8E:  lda     shared_tmp_b,y
         sta     sim_tmp+1
         iny
         cpy     #$07
-        bne     LAC8E
+        bne     @LAC8E
         lda     #$03
         sta     sim_tmp+5
         jsr     Divide16
         lda     sim_tmp+1
-        beq     LACB1
+        beq     @LACB1
         lda     #$FF
         sta     sim_tmp
-LACB1:  lda     #$00
+@LACB1:  lda     #$00
         sta     sim_tmp+1
         lda     sim_tmp
         eor     #$FF
@@ -1618,76 +1786,76 @@ LACB1:  lda     #$00
         cmp     #$E8
         lda     sim_tmp+1
         sbc     #$03
-        bcc     LACD4
+        bcc     @LACD4
         lda     #$E8
         sta     sim_tmp
         lda     #$03
         sta     sim_tmp+1
-LACD4:  lda     $06AE
-        beq     LACDC
+@LACD4:  lda     $06AE
+        beq     @LACDC
         jsr     ScaleScore85
-LACDC:  lda     $06AF
-        beq     LACE4
+@LACDC:  lda     $06AF
+        beq     @LACE4
         jsr     ScaleScore85
-LACE4:  lda     $06B0
-        beq     LACEC
+@LACE4:  lda     $06B0
+        beq     @LACEC
         jsr     ScaleScore85
-LACEC:  lda     road_funding
+@LACEC:  lda     road_funding
         cmp     #$20
-        beq     LAD0A
+        beq     @LAD0A
         lda     sim_tmp
         clc
         adc     #$20
         sta     sim_tmp
-        bcc     LACFE
+        bcc     @LACFE
         inc     sim_tmp+1
-LACFE:  lda     sim_tmp
+@LACFE:  lda     sim_tmp
         sec
         sbc     road_funding
         sta     sim_tmp
-        bcs     LAD0A
+        bcs     @LAD0A
         dec     sim_tmp+1
-LAD0A:  lda     police_funding
+@LAD0A:  lda     police_funding
         cmp     #$0F
-        bcs     LAD14
+        bcs     @LAD14
         jsr     ScaleScoreByFunding
-LAD14:  lda     fire_funding
+@LAD14:  lda     fire_funding
         cmp     #$0F
-        bcs     LAD1E
+        bcs     @LAD1E
         jsr     ScaleScoreByFunding
-LAD1E:  lda     res_demand
+@LAD1E:  lda     res_demand
         cmp     #$40
-        bvc     LAD28
+        bvc     @LAD28
         jsr     ScaleScore85
-LAD28:  lda     com_demand
+@LAD28:  lda     com_demand
         cmp     #$40
-        bvc     LAD32
+        bvc     @LAD32
         jsr     ScaleScore85
-LAD32:  lda     ind_demand
+@LAD32:  lda     ind_demand
         cmp     #$40
-        bvc     LAD3C
+        bvc     @LAD3C
         jsr     ScaleScore85
-LAD3C:  lda     population
+@LAD3C:  lda     population
         ora     population+1
         ora     population+2
-        beq     LAD6A
+        beq     @LAD6A
         lda     $0660
         ora     $0661
         ora     $0662
-        beq     LAD6A
+        beq     @LAD6A
         lda     population
         cmp     $0660
-        bne     LAD6D
+        bne     @LAD6D
         lda     population+1
         cmp     $0661
-        bne     LAD6D
+        bne     @LAD6D
         lda     population+2
         cmp     $0662
-        bne     LAD6D
-LAD6A:  jmp     LADF9
+        bne     @LAD6D
+@LAD6A:  jmp     @LADF9
 
-LAD6D:  lda     $0662
-        bmi     LADAE
+@LAD6D:  lda     $0662
+        bmi     @LADAE
         lda     sim_tmp+1
         pha
         lda     sim_tmp
@@ -1717,9 +1885,9 @@ LAD6D:  lda     $0662
         pla
         sta     sim_tmp+3
         pla
-        jmp     LADF9
+        jmp     @LADF9
 
-LADAE:  lda     sim_tmp+1
+@LADAE:  lda     sim_tmp+1
         pha
         lda     sim_tmp
         pha
@@ -1758,22 +1926,22 @@ LADAE:  lda     sim_tmp+1
         pla
         sta     sim_tmp+3
         pla
-LADF9:  lda     sim_tmp+1
-        bpl     LAE05
+@LADF9:  lda     sim_tmp+1
+        bpl     @LAE05
         lda     #$00
         sta     sim_tmp
         sta     sim_tmp+1
-        beq     LAE17
-LAE05:  lda     sim_tmp
+        beq     @LAE17
+@LAE05:  lda     sim_tmp
         cmp     #$E8
         lda     sim_tmp+1
         sbc     #$03
-        bcc     LAE17
+        bcc     @LAE17
         lda     #$E8
         sta     sim_tmp
         lda     #$03
         sta     sim_tmp+1
-LAE17:  lda     city_score
+@LAE17:  lda     city_score
         clc
         adc     sim_tmp
         sta     city_score
@@ -1831,7 +1999,7 @@ PollApproval:
         sta     $065B
         sta     $065C
         ldy     #$64
-LAE75:  lda     #$03
+@LAE75:  lda     #$03
         pha
         lda     #$E8
         pha
@@ -1847,12 +2015,12 @@ LAE75:  lda     #$03
         cmp     city_score
         lda     sim_tmp+1
         sbc     city_score+1
-        bcs     LAE9A
+        bcs     @LAE9A
         inc     $065B
-        bne     LAE9D
-LAE9A:  inc     $065C
-LAE9D:  dey
-        bne     LAE75
+        bne     @LAE9D
+@LAE9A:  inc     $065C
+@LAE9D:  dey
+        bne     @LAE75
         rts
 
 ; Scenario end, practice-game messages, advisor demands and milestones
@@ -1861,15 +2029,15 @@ CheckMessages:
         jsr     CheckPracticeMessages
         jsr     CheckAdvisors
         lda     banner_request
-        bne     LAED8
+        bne     @LAED8
         lda     banner_number
         sta     $D9
         ldx     #$00
         ldy     #$00
-LAEB7:  lda     $060C,x
+@LAEB7:  lda     $060C,x
         sta     sim_tmp
-LAEBC:  lsr     sim_tmp
-        bcs     LAECB
+@LAEBC:  lsr     sim_tmp
+        bcs     @LAECB
         txa
         pha
         tya
@@ -1879,15 +2047,15 @@ LAEBC:  lsr     sim_tmp
         tay
         pla
         tax
-LAECB:  iny
+@LAECB:  iny
         cpy     #$1B
-        beq     LAED8
+        beq     @LAED8
         tya
         and     #$07
-        bne     LAEBC
+        bne     @LAEBC
         inx
-        bne     LAEB7
-LAED8:  rts
+        bne     @LAEB7
+@LAED8:  rts
 
 ; Y = check number 0-26, jumps through MilestoneCheckLo/Hi
 RunMilestoneCheck:
@@ -2075,10 +2243,10 @@ MilestoneReached:
 QueueMessage:
         sty     banner_number
 LB050:  cpy     $D9
-        beq     LB059
+        beq     @LB059
         lda     #$01
         sta     banner_request
-LB059:  pla
+@LB059:  pla
         pla
         pla
         pla
@@ -2089,33 +2257,33 @@ PresentListFull:
         ldx     #$02
         lda     $060C
         and     #$04
-        beq     LB069
+        beq     @LB069
         ldx     #$03
-LB069:  lda     building_slots,x
-        beq     LB071
+@LB069:  lda     building_slots,x
+        beq     @LB071
         dey
-        bpl     LB069
-LB071:  rts
+        bpl     @LB069
+@LB071:  rts
 
 ; Adds event Y with the current year to the 7-entry log at $061A
 LogEvent:
         tya
         pha
         ldy     #$00
-LB076:  lda     event_log,y
-        beq     LB08F
+@LB076:  lda     event_log,y
+        beq     @LB08F
         iny
         iny
         iny
         cpy     #$15
-        bne     LB076
+        bne     @LB076
         ldy     #$00
-LB084:  lda     event_log+3,y
+@LB084:  lda     event_log+3,y
         sta     event_log,y
         iny
         cpy     #$12
-        bne     LB084
-LB08F:  pla
+        bne     @LB084
+@LB08F:  pla
         sta     event_log,y
         lda     sim_year
         sta     event_log+1,y
@@ -2174,62 +2342,62 @@ LB124:  rts
 CheckScenarioEnd:
         lda     start_type
         cmp     #$02
-        bne     LB197
+        bne     @LB197
         lda     $05A0
         cmp     sim_year
-        bne     LB197
+        bne     @LB197
         ldx     scenario
-        bne     LB142
+        bne     @LB142
         lda     city_class
         cmp     #$04
-        bcc     LB19C
-        bcs     LB198
-LB142:  dex
-        bne     LB153
+        bcc     @LB19C
+        bcs     @LB198
+@LB142:  dex
+        bne     @LB153
         lda     traffic_level+1
-        bne     LB19C
+        bne     @LB19C
         lda     traffic_level
         cmp     #$50
-        bcs     LB19C
-        bcc     LB198
-LB153:  dex
-        bne     LB164
+        bcs     @LB19C
+        bcc     @LB198
+@LB153:  dex
+        bne     @LB164
         lda     avg_crime+1
-        bne     LB19C
+        bne     @LB19C
         lda     avg_crime
         cmp     #$3C
-        bcs     LB19C
-        bcc     LB198
-LB164:  dex
-        bne     LB175
+        bcs     @LB19C
+        bcc     @LB198
+@LB164:  dex
+        bne     @LB175
         lda     city_score
         cmp     #$F4
         lda     city_score+1
         sbc     #$01
-        bcc     LB19C
-        bcs     LB198
-LB175:  dex
-        bne     LB186
+        bcc     @LB19C
+        bcs     @LB198
+@LB175:  dex
+        bne     @LB186
         lda     city_score
         cmp     #$F4
         lda     city_score+1
         sbc     #$01
-        bcc     LB19C
-        bcs     LB198
-LB186:  dex
-        bne     LB197
+        bcc     @LB19C
+        bcs     @LB198
+@LB186:  dex
+        bne     @LB197
         lda     city_score
         cmp     #$F4
         lda     city_score+1
         sbc     #$01
-        bcc     LB19C
-        bcs     LB198
-LB197:  rts
+        bcc     @LB19C
+        bcs     @LB198
+@LB197:  rts
 
-LB198:  lda     #$01
-        bne     LB19E
-LB19C:  lda     #$02
-LB19E:  sta     scenario_result
+@LB198:  lda     #$01
+        bne     @LB19E
+@LB19C:  lda     #$02
+@LB19E:  sta     scenario_result
         lda     #$0B
         sta     front_end_state
         dec     $0583
@@ -2251,10 +2419,10 @@ CheckPracticeMessages:
         bne     LB1FB
         lda     sim_year
         cmp     #$6C
-        bne     LB1D1
+        bne     @LB1D1
         ldx     #$1B
         bne     LB1F4
-LB1D1:  cmp     #$6D
+@LB1D1:  cmp     #$6D
         bne     LB1FB
         ldx     #$1C
         bne     LB1F4
@@ -2283,15 +2451,15 @@ CheckAdvisors:
         jsr     RandomBelow
         sta     sim_tmp+5
         tay
-LB204:  sty     sim_tmp+4
+@LB204:  sty     sim_tmp+4
         jsr     RunAdvisorCheck
         ldy     sim_tmp+4
         iny
         cpy     #$10
-        bne     LB212
+        bne     @LB212
         ldy     #$00
-LB212:  cpy     sim_tmp+5
-        bne     LB204
+@LB212:  cpy     sim_tmp+5
+        bne     @LB204
         rts
 
 ; $EA = check number 0-15
@@ -2384,11 +2552,11 @@ LB2C1:  lda     $0675
         jmp     AdvisorRequest
 
 LB2DE:  lda     $0676
-        bne     LB2EA
+        bne     @LB2EA
         lda     $0675
         cmp     #$0A
         bcc     LB2C0
-LB2EA:  lda     shared_tmp_a
+@LB2EA:  lda     shared_tmp_a
         bne     LB2C0
         jmp     AdvisorRequest
 
@@ -2636,6 +2804,174 @@ Bank0A_Filler:
 
 .segment "BANK0A_SOUND"
 
+@LE00B          := $E00B
+@LE023          := $E023
+@LE030          := $E030
+@LE033          := $E033
+@LE03C          := $E03C
+@LE049          := $E049
+@LE053          := $E053
+@LE09D          := $E09D
+@LE0F0          := $E0F0
+@LE13A          := $E13A
+@LE148          := $E148
+@LE178          := $E178
+@LE193          := $E193
+@LE196          := $E196
+@LE1B8          := $E1B8
+@LE1DE          := $E1DE
+@LE1EA          := $E1EA
+@LE213          := $E213
+@LE258          := $E258
+@LE27C          := $E27C
+@LE284          := $E284
+@LE28D          := $E28D
+@LE295          := $E295
+@LE2A1          := $E2A1
+@LE2B4          := $E2B4
+@LE2BC          := $E2BC
+@LE2CA          := $E2CA
+@LE2CE          := $E2CE
+@LE2D6          := $E2D6
+@LE2E5          := $E2E5
+@LE2FC          := $E2FC
+@LE30D          := $E30D
+@LE324          := $E324
+@LE328          := $E328
+@LE32E          := $E32E
+@LE356          := $E356
+@LE382          := $E382
+@LE3A6          := $E3A6
+@LE3B2          := $E3B2
+@LE3BD          := $E3BD
+@LE3CF          := $E3CF
+@LE41F          := $E41F
+@LE438          := $E438
+@LE448          := $E448
+@LE44B          := $E44B
+@LE457          := $E457
+@LE45A          := $E45A
+@LE478          := $E478
+@LE48B          := $E48B
+@LE50A          := $E50A
+@LE50C          := $E50C
+@LE51E          := $E51E
+@LE525          := $E525
+@LE54E          := $E54E
+@LE557          := $E557
+@LE560          := $E560
+@LE57B          := $E57B
+@LE587          := $E587
+@LE58E          := $E58E
+@LE590          := $E590
+@LE5AE          := $E5AE
+@LE5BD          := $E5BD
+@LE5C2          := $E5C2
+@LE5C8          := $E5C8
+@LE5D9          := $E5D9
+@LE603          := $E603
+@LE615          := $E615
+@LE639          := $E639
+@LE643          := $E643
+@LE666          := $E666
+@LE692          := $E692
+@LE69D          := $E69D
+@LE6A4          := $E6A4
+@LE6C1          := $E6C1
+@LE6C7          := $E6C7
+@LE6E8          := $E6E8
+@LE6ED          := $E6ED
+@LE6EF          := $E6EF
+@LE6FB          := $E6FB
+@LE714          := $E714
+@LE71A          := $E71A
+@LE739          := $E739
+@LE740          := $E740
+@LE74F          := $E74F
+@LE765          := $E765
+@LE865          := $E865
+@LE866          := $E866
+@LE881          := $E881
+@LE889          := $E889
+@LE894          := $E894
+@LE8CA          := $E8CA
+@LE8DD          := $E8DD
+@LE8E3          := $E8E3
+@LE916          := $E916
+@LE92B          := $E92B
+@LE97B          := $E97B
+@LE986          := $E986
+@LE99B          := $E99B
+@LE9A4          := $E9A4
+@LE9B9          := $E9B9
+@LE9C6          := $E9C6
+@LE9CB          := $E9CB
+@LEA19          := $EA19
+@LEA20          := $EA20
+@LEA60          := $EA60
+@LEA64          := $EA64
+@LEA6D          := $EA6D
+@LEA7A          := $EA7A
+@LEA80          := $EA80
+@LEA9F          := $EA9F
+@LEAA3          := $EAA3
+@LEAAF          := $EAAF
+@LEAB5          := $EAB5
+@LEAC5          := $EAC5
+@LEAC9          := $EAC9
+@LEAD2          := $EAD2
+@LEADF          := $EADF
+@LEAE5          := $EAE5
+@LEB01          := $EB01
+@LEB07          := $EB07
+@LEB3D          := $EB3D
+@LEB49          := $EB49
+@LEB4E          := $EB4E
+@LEB55          := $EB55
+@LEB71          := $EB71
+@LEB79          := $EB79
+@LEB7B          := $EB7B
+@LEB87          := $EB87
+@LEB8C          := $EB8C
+@LEB98          := $EB98
+@LEBB5          := $EBB5
+@LEC59          := $EC59
+@LEC83          := $EC83
+@LECA7          := $ECA7
+@LECA9          := $ECA9
+@LECBA          := $ECBA
+@LECC0          := $ECC0
+@LECD8          := $ECD8
+@LECE4          := $ECE4
+@LECEB          := $ECEB
+@LED00          := $ED00
+@LED15          := $ED15
+@LED45          := $ED45
+@LED78          := $ED78
+@LED80          := $ED80
+@LED8D          := $ED8D
+@LEDA1          := $EDA1
+@LEDB8          := $EDB8
+@LEDD3          := $EDD3
+@LEDE6          := $EDE6
+@LEDFD          := $EDFD
+@LEE15          := $EE15
+@LEE19          := $EE19
+@LEE21          := $EE21
+@LEE56          := $EE56
+@LEE69          := $EE69
+@LEEA8          := $EEA8
+@LEEB4          := $EEB4
+@LFB97          := $FB97
+@LFBAC          := $FBAC
+@LFBCA          := $FBCA
+@LFBCD          := $FBCD
+@LFBEC          := $FBEC
+@LFBF7          := $FBF7
+@LFE0B          := $FE0B
+@LFE0D          := $FE0D
+@LFE32          := $FE32
+; Sound effect routine, jumped to from bank $00
 Sfx9800:
         sty     sfx_current
         lda     #$0A
@@ -2671,10 +3007,10 @@ Sfx9840:
         jsr     SfxDone
         sty     sfx_current
         lda     $FD
-        bne     L984D
+        bne     @L984D
         lda     #$14
         sta     $FD
-L984D:  lda     #$C6
+@L984D:  lda     #$C6
         sta     SQ2_VOL
         lda     #$7F
         sta     SQ2_SWEEP
@@ -2685,18 +3021,18 @@ Sfx9857:
         asl     a
         asl     a
         asl     a
-        bcs     L9861
+        bcs     @L9861
         eor     #$F0
-L9861:  sta     SQ2_LO
+@L9861:  sta     SQ2_LO
         lda     #$08
         sta     SQ2_HI
         dec     $FD
         dec     $FD
-        bne     L9876
+        bne     @L9876
         lda     #$00
         sta     sfx_current
         jsr     SfxDone
-L9876:  rts
+@L9876:  rts
 
 Sfx9877:
         jsr     SilenceForSfx
@@ -2749,75 +3085,75 @@ SfxDispatch:
         ldy     sfx2_request
         tya
         cmp     #$30
-        beq     L9953
+        beq     @L9953
         lda     sfx2_current
         cmp     #$30
-        beq     L9956
+        beq     @L9956
         lsr     sfx2_request
-        bcs     L9929
+        bcs     @L9929
         lsr     a
-        bcs     L992C
+        bcs     @L992C
         lsr     sfx2_request
         bcs     Sfx2_02Start
         lsr     a
         bcs     Sfx2_02Step
         lsr     sfx2_request
-        bcs     L992F
+        bcs     @L992F
         lsr     a
-        bcs     L9932
+        bcs     @L9932
         lsr     sfx2_request
-        bcs     L9935
+        bcs     @L9935
         lsr     a
-        bcs     L9938
+        bcs     @L9938
         lsr     sfx2_request
-        bcs     L993B
+        bcs     @L993B
         lsr     a
-        bcs     L993E
+        bcs     @L993E
         lsr     sfx2_request
-        bcs     L9941
+        bcs     @L9941
         lsr     a
-        bcs     L9944
+        bcs     @L9944
         lsr     sfx2_request
-        bcs     L9947
+        bcs     @L9947
         lsr     a
-        bcs     L994A
+        bcs     @L994A
         lsr     sfx2_request
-        bcs     L994D
+        bcs     @L994D
         lsr     a
-        bcs     L9950
+        bcs     @L9950
         rts
 
-L9929:  jmp     Sfx2_01Start
+@L9929:  jmp     Sfx2_01Start
 
-L992C:  jmp     Sfx2_01Step
+@L992C:  jmp     Sfx2_01Step
 
-L992F:  jmp     Sfx2_04Start
+@L992F:  jmp     Sfx2_04Start
 
-L9932:  jmp     Sfx2_04Step
+@L9932:  jmp     Sfx2_04Step
 
-L9935:  jmp     Sfx2_08Start
+@L9935:  jmp     Sfx2_08Start
 
-L9938:  jmp     Sfx2_08Step
+@L9938:  jmp     Sfx2_08Step
 
-L993B:  jmp     Sfx2_10Start
+@L993B:  jmp     Sfx2_10Start
 
-L993E:  jmp     Sfx2_10Step
+@L993E:  jmp     Sfx2_10Step
 
-L9941:  jmp     Sfx2_20Start
+@L9941:  jmp     Sfx2_20Start
 
-L9944:  jmp     Sfx2_20Step
+@L9944:  jmp     Sfx2_20Step
 
-L9947:  jmp     Sfx2_40Start
+@L9947:  jmp     Sfx2_40Start
 
-L994A:  jmp     Sfx2_40Step
+@L994A:  jmp     Sfx2_40Step
 
-L994D:  jmp     Sfx2_80Start
+@L994D:  jmp     Sfx2_80Start
 
-L9950:  jmp     Sfx2_80Step
+@L9950:  jmp     Sfx2_80Step
 
-L9953:  jmp     Sfx2_30Start
+@L9953:  jmp     Sfx2_30Start
 
-L9956:  jmp     Sfx2_30Step
+@L9956:  jmp     Sfx2_30Step
 
 ; sfx2 bit 1: plays the DMC sample at $C000. Not in the candidate list (branch target)
 Sfx2_02Start:
@@ -2832,20 +3168,20 @@ Sfx2_02Start:
         lda     APUSTATUS
         and     #$09
         ldx     sound_flags
-        bmi     L9978
+        bmi     @L9978
         ora     #$10
-L9978:  sta     APUSTATUS
+@L9978:  sta     APUSTATUS
 ; Not in the candidate list (branch target)
 Sfx2_02Step:
         lda     APUSTATUS
         and     #$10
-        bne     L998E
+        bne     @L998E
         ora     #$0F
         sta     APUSTATUS
         jsr     SilenceForSample
         lda     #$00
         sta     sfx2_current
-L998E:  rts
+@L998E:  rts
 
 ; sfx2 bit 0: plays the DMC sample at $D000
 Sfx2_01Start:
@@ -2860,20 +3196,20 @@ Sfx2_01Start:
         lda     APUSTATUS
         and     #$09
         ldx     sound_flags
-        bmi     L99AE
+        bmi     @L99AE
         ora     #$19
-L99AE:  sta     APUSTATUS
+@L99AE:  sta     APUSTATUS
 ; Waits for the sample to end, then restores the channels
 Sfx2_01Step:
         lda     APUSTATUS
         and     #$10
-        bne     L99C4
+        bne     @L99C4
         ora     #$0F
         sta     APUSTATUS
         jsr     SilenceForSample
         lda     #$00
         sta     sfx2_current
-L99C4:  rts
+@L99C4:  rts
 
 ; sfx2 bit 2: falling noise, 122 frames
 Sfx2_04Start:
@@ -2935,10 +3271,10 @@ Sfx2_30Step:
         lda     #$18
         sta     NOISE_HI
         dec     sfx2_timer
-        bne     L9A4A
+        bne     @L9A4A
         lda     #$00
         sta     sfx2_current
-L9A4A:  rts
+@L9A4A:  rts
 
 ; sfx2 bit 3: 10-frame noise burst
 Sfx2_08Start:
@@ -2980,7 +3316,7 @@ Sfx2_10Start:
 ; Pauses while a bank $00 effect plays (sfx_timer)
 Sfx2_10Step:
         lda     sfx_timer
-        bne     L9AB1
+        bne     @L9AB1
         ldy     sfx2_timer
         lda     Sfx2_10TriLinear,y
         sta     TRI_LINEAR
@@ -2990,7 +3326,7 @@ Sfx2_10Step:
         jsr     PlayNoteTri
         lda     #$38
         jsr     PlayNoteSq2
-L9AB1:  dec     sfx2_timer
+@L9AB1:  dec     sfx2_timer
         bne     Sfx2_10TriLinear
         lda     #$00
         sta     sfx2_current
@@ -3038,11 +3374,11 @@ Sfx2_20Start:
         sta     TRI_HI
 Sfx2_20Step:
         dec     sfx2_timer
-        bne     L9B70
+        bne     @L9B70
         lda     #$00
         sta     sfx2_current
         jsr     SfxDone
-L9B70:  rts
+@L9B70:  rts
 
 ; sfx2 bit 6: like Sfx2_20Start, 10 frames, lower pitch
 Sfx2_40Start:
@@ -3064,11 +3400,11 @@ Sfx2_40Start:
         sta     TRI_HI
 Sfx2_40Step:
         dec     sfx2_timer
-        bne     L9BA4
+        bne     @L9BA4
         lda     #$00
         sta     sfx2_current
         jsr     SfxDone
-L9BA4:  rts
+@L9BA4:  rts
 
 ; sfx2 bit 7: 21-frame pulse 2 and triangle note
 Sfx2_80Start:
@@ -3088,11 +3424,11 @@ Sfx2_80Start:
         jsr     PlayNoteSq2
 Sfx2_80Step:
         dec     sfx2_timer
-        bne     L9BD2
+        bne     @L9BD2
         jsr     SfxDone
         lda     #$00
         sta     sfx2_current
-L9BD2:  rts
+@L9BD2:  rts
 
 SoundFiller:
         .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF

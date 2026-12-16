@@ -7,7 +7,8 @@ as .byte/.word data in our own source. CHR (graphics) is not counted.
 
 Byte coverage only says every byte is in source. The "Named" column says how
 much of that is understood: the share of each bank's labels that have a real
-name instead of da65's automatic Lxxxx name.
+name instead of da65's automatic Lxxxx name. Local labels count too: @Lxxxx
+is still automatic, @name is named.
 
 Usage:
     tools/progress.py                 print the summary
@@ -54,8 +55,8 @@ def raw_bytes_per_bank():
     return [sum(covered[b * BANK_SIZE:(b + 1) * BANK_SIZE]) for b in range(NUM_BANKS)]
 
 
-LABEL_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*):")
-AUTO_RE = re.compile(r"^L[0-9A-F]{4}$")
+LABEL_RE = re.compile(r"^(@?[A-Za-z_][A-Za-z0-9_]*):")
+AUTO_RE = re.compile(r"^@?L[0-9A-F]{4}$")
 
 
 def labels_per_bank():
@@ -105,7 +106,7 @@ def render(raw, labels):
         "",
         "_Disassembled: PRG bytes written as source rather than pulled raw from the "
         "base ROM (CHR graphics are not counted). Named: labels with a real name "
-        "rather than da65's automatic `Lxxxx`. Regenerate with `make progress`._",
+        "rather than da65's automatic `Lxxxx` (local `@Lxxxx` labels inside routines count as unnamed). Regenerate with `make progress`._",
     ]
     return "\n".join(lines)
 
