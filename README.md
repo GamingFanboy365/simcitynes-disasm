@@ -17,7 +17,7 @@ December 2018. The source here assembles with
 
 `██████████████████████████████`
 
-**RAM named: 99.81%** (526 named in `include/ram.inc`, 1 addresses still raw)
+**RAM named: 100.00%** (526 named in `include/ram.inc`, 0 addresses still raw)
 
 `██████████████████████████████`
 
@@ -55,6 +55,16 @@ make
 
 `make` builds `build/simcity.nes` and checks that it matches the original.
 See [docs/building.md](docs/building.md) for details.
+
+## Assets
+
+`make assets` (run automatically by the first `make`) uses the Python tools
+in `tools/assets/` to extract the graphics as PNG pages, the palettes, every
+metasprite built from its tiles in its own colours, the DMC samples as WAV,
+and the scenario maps from your ROM into `assets/`. CHR ROM is built back
+from those pages, so edited graphics end up in the ROM. The extracted files
+are the game's own artwork and are never committed. See
+[docs/assets.md](docs/assets.md).
 
 ## Documentation
 

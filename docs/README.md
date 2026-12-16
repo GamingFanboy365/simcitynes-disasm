@@ -10,6 +10,8 @@ structure. Articles about the game itself are in [../wiki/](../wiki/README.md).
 - [sources.md](sources.md): everything we cite
 - [building.md](building.md): requirements, base ROM, build targets,
   repository layout
+- [assets.md](assets.md): extracting graphics, palettes, metasprites, DMC
+  samples and scenario maps; building CHR ROM from the extracted graphics
 
 ## ROM and hardware
 

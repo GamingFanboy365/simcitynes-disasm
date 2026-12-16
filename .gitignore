@@ -4,6 +4,7 @@
 *.zip
 /baserom/
 /reference/
+/assets/
 
 # Build output
 /build/

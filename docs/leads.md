@@ -8,7 +8,9 @@ confirmed it moves to the bank page or to
 ## Possible bugs
 
 - **Bank `$09`, `$AAA7`:** branches to itself when a tile is `$FF` or more,
-  which would hang.
+  which would hang. None of the nine packed maps contains tile `$FF`
+  (checked with `tools/assets/extract.py maps`), so a scenario's starting
+  map can't trigger it.
 - **Bank `$09`, `$B389`:** may loop forever when `TrimBudget` can't cover an
   overspend.
 - **Bank `$05`, `MoverBit4`:** starts with a 256-step busy wait inside the NMI.
@@ -56,7 +58,11 @@ confirmed it moves to the bank page or to
 - Bank `$02`: the icon-panel copy reads 240 bytes into each 225-byte grid, so
   it picks up one row of the following data.
 - Bank `$0D`: road crossings `$E0`/`$E1` pick pieces 15 and 16, past the end
-  of the 15-piece road table.
+  of the 15-piece road table. **Checked in FCEUX, no visible effect:** in the
+  San Francisco scenario all four road bridges (two `$E0` at (56, 52)–(57, 52),
+  two `$E1` at (16, 63)–(16, 64)) are drawn as ordinary grey road over the
+  water, so the entries read past the end give usable road tiles. Whether
+  that layout was planned isn't known.
 
 ## Meanings still to confirm
 

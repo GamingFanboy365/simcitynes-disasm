@@ -1,0 +1,3 @@
+# Hand fix-ups applied by tools/apply_fixups.py after a reimport.
+# FundsToDigits puts "0" in the cell before the first digit: Y >= 1 here.
+        sta     $06FF,y ==>         sta     tile_buffer-1,y

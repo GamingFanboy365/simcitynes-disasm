@@ -47,7 +47,7 @@ sound effect below is the only specific example we have so far.
 | Small fragments in banks `$0C` and `$0D` | `$9D0B` (`lda #0` / `sta $53` / `rts`) and `$9D80` (`sec` / `rts`) in bank `$0C`; in bank `$0D`, a stub that sets the music request (`$A08C`), a table lookup routine (`$B07D`–`$B0B1`) and a palette-loading fragment (`$B331`). None of them is referred to. (The two bytes before that fragment, `$B32F`, looked like part of it but are a nibble-mask table the map reader uses.) | Verified (no references) | [bank0C.md](../docs/bank0C.md), [bank0D.md](../docs/bank0D.md) |
 | Small fragments in banks `$01` and `$06` | `UnusedIncTmp0` (`$A4F1`, bank `$01`): `inc tmp0` / `bne` / `inc tmp0+1` / `rts`. `Unused8097` (`$8097`–`$80AF`, bank `$06`): 25 bytes of code between two routines. No jump, call or pointer (either byte order, or minus one) reaches either. | Verified (no references) | [bank01.md](../docs/bank01.md), [bank06.md](../docs/bank06.md) |
 | Empty metasprite slots | 8 of the 169 metasprite pointers (`$0F` and `$89`–`$8F`) are `$0000`. | Verified (contents only; whether anything asks for them isn't checked) | [bank08.md](../docs/bank08.md) |
-| Mover 2 (bank `$05`) | A sixth moving object that never appears: no code anywhere sets its bit (bit 2 of `movers_active`). Its handler would also loop forever if it did run. It follows tiles `$FE`, and its sprite changes from 1950 on. **Tentative:** this is the boat that VGHF and the BFS notes say never sails. | Verified (never started) | [bank05.md](../docs/bank05.md) |
+| Mover 2 (bank `$05`) | A sixth moving object that never appears: no code anywhere sets its bit (bit 2 of `movers_active`). Its handler would also loop forever if it did run. It follows tiles `$FE`, and its sprite changes from 1950 on. It is almost certainly the boat that VGHF and the BFS notes say never sails: while a seaport (tile `$62`) is on the map, the simulation's map scan (bank `$0B`) finds the first `$FE` tile and stores it as mover 2's position (`mover_pos+4`/`+5`), but never sets the active bit. Of the nine packed maps, only Detroit's has `$FE` tiles: 104 of them, a channel of water for the boat to follow. | Verified (never started; seaport sets its position) | [bank05.md](../docs/bank05.md) |
 | Unused screen code (`$AF0B`, bank `$03`) | 71 bytes of code that queue a run of ExRAM bytes, with the same row wrap as its neighbours. No jump, call or pointer reaches it. | Verified (no references) | [bank03.md](../docs/bank03.md) |
 | Mover code (`$8A46`, bank `$05`) | 56 bytes of code in the moving-sprite bank that compare a position with a table at `$9D36`. Nothing refers to it. A lone `rts` at `$8CFD` is also unreferenced. | Verified (no references) | [bank05.md](../docs/bank05.md) |
 
@@ -56,6 +56,7 @@ sound effect below is the only specific example we have so far.
 | Item | Description | Status | Source |
 |------|-------------|--------|--------|
 | Bonus scenarios | Two extra scenarios unlock after the six regular ones: "Las Vegas UFO" and a second one the Guide calls "Freeland" and the BFS notes call "Freedom". Both open with blank briefing windows and have no win or lose condition. VGHF calls the Las Vegas one a placeholder in which no UFO ever shows up. We've checked part of this: the scenario tables in bank `$0A` have a seventh entry (start year 2100, 10 years), and `CheckScenarioEnd` (`$B125`) has no test for it, so it can never be won or lost. The tables have no eighth entry. | Partly verified | VGHF; Guide §XVI; BFS notes; [bank0A.md](../docs/bank0A.md) |
+| Freedom's map is empty | The ROM has nine packed maps: the six scenarios, Las Vegas, "Freedom" and the practice island (named SIMCITY in the table). Freedom's is 69 bytes long and decodes to 5,776 cells of bare land (tile `$90`): an empty plain with no water, trees or buildings. Checked by decoding all nine maps with `tools/assets/extract.py maps`; each one's packed data ends exactly where the next begins. | Verified (code) | [bank01.md](../docs/bank01.md) |
 | Bonus scenario setup | The second bonus scenario has map data but no scenario settings (money, flags and so on), so its starting state isn't set properly. | Reported | BFS notes |
 | UFO disaster | No UFO disaster exists in code, even though a scenario is named after it. *Conflict:* the Guide's scenario walkthrough describes UFO attacks, but that text probably carries over from its Super NES source. VGHF and the BFS notes both say no code calls the UFO graphics. | Reported | VGHF; BFS notes; Guide §X, §XVI |
 | Presents and land value | Presents don't seem to raise nearby land value as they do on the Super NES, and land value overall doesn't behave properly. | Reported | VGHF |
@@ -71,6 +72,21 @@ sound effect below is the only specific example we have so far.
 | Soft reset | Holding A+B+Select+Start on controller 1 resets the game. The NMI handler checks for it every frame (`$E3B2`), and the boot code waits for those buttons to be released (`$E053`). | Verified | Guide §XII; BFS notes; [bank0F.md](../docs/bank0F.md) |
 | Clear save data | Holding A+B+Up+Left on controller 2 at the title screen erases the save. `TitleScreen` (bank `$07`) checks for it every frame and calls `EraseSaveAndReset` (bank `$03`, `$BBD0`). That routine doesn't clear anything itself: it spoils the stored checksum and resets, and the boot check (`CheckSaveRam`) then finds the mismatch and clears save RAM. | Verified | Guide §XII; BFS notes; BFS project README; [bank07.md](../docs/bank07.md), [bank03.md](../docs/bank03.md) |
 | Movable windows | The small menu windows can be dragged around by grabbing their top-left corner with A. | Reported | BFS notes |
+
+## Unused RAM
+
+Reset clears all 2 KiB of CPU RAM (`$0000`–`$07FF`) on every boot. Beyond
+that, these bytes are never used for anything. Each was checked by listing
+every instruction in the source that names the byte, and every indexed access
+whose range could reach it.
+
+| Byte | Description | Status | Source |
+|------|-------------|--------|--------|
+| `$0570` | Never touched at all. It sits between the moving-object tables (`mover_turn_step` at `$056C`–`$056F`, indexed 0–3) and `mover3_hidden` at `$0571`. Perhaps a fifth entry of an earlier, longer table. | Verified (code) | [include/ram.inc](../include/ram.inc) |
+| `$0009`, `$0020`–`$0022` | Written once by Reset and never read. `$0020`–`$0022` hold copies of the MMC5 split-screen and ExRAM mode settings; later ExRAM mode changes don't update `$0022`. | Verified (code) | [bank0F.md](../docs/bank0F.md) |
+| `$0037` (`display_busy`) | Written at five places with the state of the update queues, never read. | Verified (code) | [bank0C.md](../docs/bank0C.md) |
+| `$06B2`–`$06B3`, `$06C7`, `$06C8`, `$06CB` | Values the simulation keeps but never reads back: the population before each demand update, the largest entries of the 10- and 100-year graphs, and a count of negative budget totals. | Verified (code) | [bank0A.md](../docs/bank0A.md) |
+| `$003B` (`spare_request`), `$0137` | Read but never written, so always 0. `$003B` is ORed into the main thread's request flags; `$0137` is the top byte of the yearly cash flow. | Verified (code) | [bank0C.md](../docs/bank0C.md), [bank0A.md](../docs/bank0A.md) |
 
 ## Related findings (not unused)
 

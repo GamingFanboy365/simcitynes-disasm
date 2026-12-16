@@ -79,7 +79,7 @@ FundsToDigits:
         lda     tmp2+1
         bne     @next_digit
         lda     #$30
-        sta     $06FF,y
+        sta     tile_buffer-1,y
         dec     tmp2+1
 @next_digit:
         iny

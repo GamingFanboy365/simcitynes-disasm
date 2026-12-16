@@ -1,0 +1,128 @@
+# Assets: graphics, palettes, metasprites, samples and maps
+
+The game's graphics and sound are not in this repository. They are the
+original artwork, so like the ROM itself they stay out of a CC0 project.
+What is committed are the Python tools that pull them out of your own copy of
+the ROM, and turn the graphics back into CHR ROM for the build.
+
+```bash
+make assets                               # extract everything into assets/
+tools/assets/extract.py chr palettes      # or only some kinds
+```
+
+`make` runs the extraction by itself the first time, because CHR ROM is now
+built from the extracted pages (see [Graphics](#graphics-chr-rom)).
+`assets/` is git-ignored. The tools use only the Python standard library.
+
+| Tool | What it does |
+|------|--------------|
+| `tools/assets/extract.py` | Extracts every kind of asset below |
+| `tools/assets/build_chr.py` | Builds CHR ROM from `assets/chr/` |
+| `tools/assets/png.py` | Reads and writes PNG files |
+| `tools/assets/nespal.py` | Generates the NES colour palette |
+| `tools/assets/rom.py` | Reads the base ROM; addresses of the tables used |
+| `tools/assets/metasprite_context.txt` | CHR banks and palette of each metasprite, recorded in an emulator |
+
+The table addresses in `rom.py` are checked against the linker's labels on
+every `make`, so they can't drift from the source.
+
+## Graphics (CHR ROM)
+
+`assets/chr/chr_00.png` to `chr_19.png` are CHR ROM's first 104 KiB as
+26 pages of 4 KiB. Each page is 256 tiles, 16 across, in a 128×128 image with
+four greys for colours 0–3 (black, dark grey, light grey, white).
+
+The last 24 KiB (`$1A000`–`$1FFFF`) aren't graphics: they hold the packed
+scenario maps, which the game reads through `PPUDATA` (`LoadScenarioCity`,
+bank `$01`). They are kept as `assets/chr/scenario_maps.bin`.
+
+`make` builds `build/chr.bin` from these files with
+`tools/assets/build_chr.py`, and `src/chr.s` includes it. Edit a page and the
+next `make` puts it in the ROM (the checksum check will then report the
+difference, as it should). A page saved again by an image editor still
+works: any colour is matched to the nearest of the four greys.
+
+### How the game uses CHR
+
+The background is drawn in MMC5 extended-attribute mode: each tile's ExRAM
+byte chooses a 4 KiB page and a palette, so a page above is exactly one
+choice of background tiles. Sprites are 8×8 and use four 1 KiB banks
+(MMC5 registers `$5120`–`$5123`), which change often: the moving objects
+switch them every frame.
+
+## Palettes
+
+`assets/palettes/` has a swatch for each of the 20 background and 12 sprite
+palette sets in bank `$0F` (`BgPalettes`, `SpritePalettes`; `LoadPalette`
+loads background set *n* for *n* and sprite set *n* for `$80` + *n*), and
+`palettes.txt` with each set's NES colour numbers and RGB values. Other
+palette tables (the menu, month and banner palettes in banks `$04`, `$06`,
+`$07` and `$0C`) aren't extracted yet.
+
+NES colour numbers are turned into RGB by `nespal.py`, which generates the
+64 colours from the NTSC signal the console outputs, following the method on
+the NESdev wiki's NTSC video page. No palette table from another project is
+used. `nes_master_palette.png` and `.pal` (192 bytes of RGB) show the result.
+
+## Metasprites
+
+A metasprite is a list of 8×8 sprites ([bank08.md](bank08.md) has the
+format). `assets/metasprites/metasprite_NN.png` is metasprite `NN` from
+`MetaspritePtrLo`/`MetaspritePtrHi`, built piece by piece from its CHR
+tiles: each piece's tile, flip bits, palette bits and X/Y offset are applied
+exactly as in the list, and pieces earlier in the list are drawn in front.
+Colour 0 is transparent. `metasprites.txt` lists every piece.
+
+The data bank follows from where the pointer points, because each drawing
+routine maps a different bank: `DrawMetaspriteClip` maps bank `$08` at
+`$8000`, `DrawMetaspriteFlip` maps bank `$02` at `$A000`, and the cursor's
+lists are in the fixed bank `$0F`.
+
+The tiles a piece names depend on the CHR banks in use at the time, and its
+colours on the sprite palette loaded. Neither is stored with the metasprite,
+so they were recorded by running the game in FCEUX: a Lua script logged
+every write to the sprite CHR bank registers and, at each call of the three
+drawing routines, noted the banks and the game's palette buffer
+(`$07D0`–`$07DF`). It played each scenario, the practice game and a new city
+with random input, and showed every banner. `metasprite_context.txt` keeps,
+for each metasprite seen, the banks and the palette set it was drawn with
+most often. Metasprites never seen in those runs are drawn with the banks
+`InitThreads` sets (`$34 $35 $3A $37`) and sprite palette 0, so they may look
+wrong; `metasprites.txt` marks which context each one used.
+
+## Samples
+
+`assets/samples/` has the DMC samples in bank `$0E`
+([bank0E.md](bank0E.md)) as 8-bit mono WAV files, decoded the way the APU
+plays them: one bit per step, least significant bit first, each bit moving
+the output level up or down by 2 within 0–127, starting from the level
+`SoundInit` sets (0). The sample rate is the DMC rate the game selects for
+each one ([NESdev wiki: APU DMC](https://www.nesdev.org/wiki/APU_DMC)).
+
+| File | Data | Rate | Played by |
+|------|------|------|-----------|
+| `sample_c000.wav` | `$C000`, 4,081 bytes | `$C` (16,884.6 Hz) | sound effect, `$F2` bit 1 |
+| `sample_d000.wav` | `$D000`, 3,569 bytes | `$D` (21,306.8 Hz) | sound effect, `$F2` bit 0 |
+| `drum_short.wav` | `$DE00`, 49 bytes | `$6` (7,919.35 Hz) | music drum |
+| `drum_long.wav` | `$DE00`, 129 bytes | `$F` (33,143.9 Hz) | music drum |
+
+## Scenario maps
+
+`assets/maps/map_N_NAME.bin` is each of the nine packed maps decoded the way
+`DecodeMapFromChr` and `PlaceDecodedTile` (bank `$01`) decode them: 76×76
+map tile numbers, row by row, as they end up in `city_map` (`$6000`). The
+names come from the game's own table: CISCO, BERN, DETROIT, TOKYO, BOSTON,
+RIO, LAS VEGAS, FREEDOM and SIMCITY (the practice island).
+
+The packed format: a byte `$8F n t` is *n* copies of tile *t*; `$80`–`$8E`
+is a pair of tiles from that map's 15-pair table in bank `$01`; any other byte
+is one tile. Each tile goes into the next cell that is still empty (`$90`).
+A tile below `$80` is a building's corner: it also fills a 2×2 block (3×3
+from `$60`, 4×4 for `$64`) with the part tiles `$80`–`$8E`. Each map's
+packed data ends exactly where the next one begins.
+
+`map_N_NAME.png` is a schematic preview, four pixels per tile. Its colours
+group tile numbers by what the code does with them (zones, roads, rail, power
+lines, water, trees and so on, listed in `extract.py`); they are not the
+game's own colours. Drawing the maps with the game's real tiles would need
+the map-drawing code in bank `$0D` worked out first.

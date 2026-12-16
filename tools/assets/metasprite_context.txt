@@ -1,0 +1,98 @@
+# Metasprite context: the CHR banks (MMC5 1 KiB sprite banks 0-3) and sprite
+# palette each metasprite is drawn with, recorded in FCEUX by logging every
+# CHR bank register write and the game's palette buffer ($07D0-$07DF) at
+# each call of DrawMetaspriteClip, DrawMetaspriteFlip and DrawCursorMetasprite,
+# during scripted and random play. tools/assets/extract.py uses it to draw
+# each metasprite; ids not listed here use the default banks and palette.
+#
+# id  bank0 bank1 bank2 bank3  palette  [attr]   # drawer, how it was seen
+# palette is spr:NN (SpritePalettes set NN) or raw: plus 16 bytes when no
+# set matched (for example during a fade). attr: palette bits the drawer ORs in.
+00  34 35 3A 36  spr:00  00   # flip; 9 context(s) seen; 0, 1, 2, 3, 4, 5, 6, banners, new, practice
+01  34 35 3A 37  spr:00  00   # cursor; 7 context(s) seen; 0, 1, 2, 3, 4, 5, 6, new, practice
+02  34 35 3A 37  spr:00  00   # cursor; 7 context(s) seen; 0, 1, 2, 3, 4, 5, 6, new, practice
+03  34 35 3A 37  spr:00  00   # cursor; 7 context(s) seen; 0, 1, 2, 3, 4, 5, 6, new, practice
+04  34 35 3A 37  spr:00  00   # cursor; 7 context(s) seen; 0, 1, 2, 3, 5, 6, practice
+05  34 35 3A 36  spr:00  00   # flip; 2 context(s) seen; 0, 1, 2, 3, 4, 5, 6, new, practice
+06  34 35 36 37  spr:00  00   # flip; 3 context(s) seen; 0, 1, 2, 3, 4, 5, 6, banners, new, practice
+07  34 35 36 37  spr:00  00   # flip; 3 context(s) seen; 0, 1, 2, 3, 4, 5, 6, banners, new, practice
+08  34 35 36 37  spr:00  00   # flip; 3 context(s) seen; 0, 1, 2, 3, 4, 5, 6, banners, new, practice
+09  34 35 36 37  spr:00  00   # flip; 3 context(s) seen; 0, 1, 2, 3, 4, 5, 6, banners, new, practice
+0A  34 35 36 37  spr:00  00   # flip; 3 context(s) seen; 0, 1, 2, 3, 4, 5, 6, banners, new, practice
+0B  34 35 36 37  spr:00  00   # flip; 3 context(s) seen; 0, 1, 2, 3, 4, 5, 6, banners, new, practice
+10  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners
+11  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners
+12  30 31 32 57  spr:01  00   # clip; 3 context(s) seen; banners
+13  30 31 32 33  spr:01  00   # clip; 4 context(s) seen; banners
+14  30 31 32 33  spr:01  00   # clip; 4 context(s) seen; 0, banners, practice
+15  30 31 32 33  spr:01  00   # clip; 4 context(s) seen; banners
+16  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners
+17  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners
+18  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners
+19  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners
+1A  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners
+1B  30 31 32 33  spr:01  00   # clip; 1 context(s) seen; banners
+1C  30 31 32 33  spr:01  00   # clip; 1 context(s) seen; banners
+1E  30 31 32 33  spr:01  00   # clip; 1 context(s) seen; banners
+1F  30 31 32 57  spr:01  00   # clip; 2 context(s) seen; banners
+20  30 31 32 57  spr:01  00   # clip; 2 context(s) seen; banners
+25  30 31 32 33  spr:01  00   # clip; 1 context(s) seen; banners
+26  30 31 32 33  spr:01  00   # clip; 4 context(s) seen; 0, 1, 2, banners, new, practice
+27  30 31 32 33  spr:01  00   # clip; 3 context(s) seen; 0, 1, 2, banners, new, practice
+28  30 31 32 33  spr:01  00   # clip; 3 context(s) seen; 0, 1, 2, banners, new, practice
+29  30 31 32 33  spr:01  00   # clip; 4 context(s) seen; 0, 1, 2, banners, new, practice
+2A  30 31 32 33  spr:01  00   # clip; 4 context(s) seen; 0, banners, practice
+2B  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners
+2E  30 31 32 57  spr:01  00   # clip; 3 context(s) seen; banners
+2F  30 31 32 57  spr:01  00   # clip; 2 context(s) seen; banners
+30  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners
+48  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners
+49  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners
+4A  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners
+4B  30 31 32 33  spr:01  00   # clip; 2 context(s) seen; banners
+5A  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
+5B  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
+5C  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
+5D  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
+5E  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
+5F  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
+60  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
+61  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
+62  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
+63  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
+64  30 31 32 33  spr:01  00   # clip; 3 context(s) seen; banners
+65  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
+66  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
+67  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
+69  30 31 32 3D  spr:0A  00   # clip; 1 context(s) seen; banners
+77  30 31 32 35  spr:09  00   # clip; 1 context(s) seen; banners
+78  30 31 32 35  spr:09  00   # clip; 1 context(s) seen; banners
+79  30 31 32 35  spr:09  00   # clip; 1 context(s) seen; banners
+7A  30 31 32 35  spr:09  00   # clip; 1 context(s) seen; banners
+7D  30 31 32 35  spr:09  00   # clip; 1 context(s) seen; banners
+7E  30 31 32 35  spr:09  00   # clip; 1 context(s) seen; banners
+7F  30 31 32 35  spr:09  00   # clip; 1 context(s) seen; banners
+80  30 31 32 35  spr:09  00   # clip; 1 context(s) seen; banners
+81  30 31 32 35  spr:09  00   # clip; 1 context(s) seen; banners
+82  30 31 32 35  spr:09  00   # clip; 1 context(s) seen; banners
+83  30 31 32 35  spr:09  00   # clip; 1 context(s) seen; banners
+84  30 31 32 35  spr:09  00   # clip; 1 context(s) seen; banners
+85  30 31 32 35  spr:09  00   # clip; 1 context(s) seen; banners
+86  30 31 32 35  spr:09  00   # clip; 1 context(s) seen; banners
+87  30 31 32 35  spr:09  00   # clip; 1 context(s) seen; banners
+88  30 31 32 35  spr:09  00   # clip; 1 context(s) seen; banners
+90  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
+91  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
+92  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
+93  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
+94  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
+95  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
+96  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
+97  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
+98  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
+99  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
+9A  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
+9B  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
+9C  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
+9D  30 31 32 57  spr:01  00   # flip; 2 context(s) seen; banners
+9E  31 32 33 20  spr:01  00   # flip; 2 context(s) seen; banners

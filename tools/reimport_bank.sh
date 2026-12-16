@@ -5,7 +5,8 @@
 #   tools/trace/bankNN.entries  entry points
 #   tools/trace/bankNN.names    our names and comments (optional)
 # Then tools/localize_labels.py turns routine-internal branch targets into @locals,
-# and tools/link_names.py syncs its .export block and names its far calls.
+# tools/link_names.py syncs its .export block and names its far calls, and
+# tools/apply_fixups.py applies tools/trace/bankNN.fixups (optional).
 # Usage: tools/reimport_bank.sh NN
 # This overwrites src/bankNN.s. Banks that use each other's names may need
 # two runs, with a `make` in between, so build/simcity.lbl has the names.
@@ -27,3 +28,4 @@ python3 tools/import_bank.py --bank "$bank" --base "$base" --listing "build/b$ba
     --out "src/bank$bank.s" --title "$title" --export
 python3 tools/localize_labels.py "src/bank$bank.s"
 python3 tools/link_names.py "src/bank$bank.s"
+python3 tools/apply_fixups.py "src/bank$bank.s"
