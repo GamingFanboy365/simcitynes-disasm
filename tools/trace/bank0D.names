@@ -2,6 +2,10 @@
 # Format: ADDR NAME [SIZE] [; comment]
 # All names and comments here are this project's own.
 
+A000 Mode01QueueViewRedraw ; Mode $01 handler: queues a redraw of the whole map view (bank $0C $871F); once that succeeds sets CHR bank 2 to $3A, $D6=$FF, bit 1 of $3C and $0501=$FF
+A01C ModeHandler09 ; Mode $09 handler: once the PPU/RAM queues are empty calls bank $0C $8BF9 and clears $D6
+A02B Mode14ChoosePresent ; Mode $14 handler: hides sprites, sets $89/$8A/$93/$95, then runs ChoosePresentLoop (bank $02) between bank $0C's $943F and $94AC; clears $0526
+A058 Mode15SwapCursorArea ; Mode $15 handler: if the cursor is off the map, moves it to the map position saved at $054A/$054B (if any); else saves it there and moves it to $0548/$0549
 A087 PlaySfx02 ; Sets sfx_request bit 1
 A089 SetSfxRequest
 A08C SetMusicRequest ; sta music_request / rts. Nothing calls it
@@ -13,6 +17,105 @@ A09E PlaySfx04
 A0A2 PlaySfx08
 A0A6 PlaySfx2_20
 A0AA PlaySfx2_40
+A0AE QueueTileRowDF ; Queues 32 tiles of $DF to the nametable row ($3E/2+27) mod 30. Tentative: blanks the row just below the visible screen
+A0F1 SwapRedrawRect ; Swaps the 5 bytes at $53-$57 (redraw_rect) with $5D-$61 (redraw_rect_next)
+A11A SwapRedrawRectAndClear ; SwapRedrawRect, then clears $5D and $5C
+A124 QueueMapStripe ; Queues one row (32 tiles, $71=0) or column (30 tiles) of map tiles to the nametable and the matching ExRAM bytes via ram_queue; $72/$73 give the offset from the view origin
+A1C5 QueueMapColumn ; Column half of QueueMapStripe: 30 tiles down from view x+$72, ExRAM bytes to ram_queue
+A262 FillRowTileBuffer ; Converts 32 map tiles going right from ($5A,$5B) with bank $0C $9E6E; tiles to $0700, ExRAM bytes to $0720
+A282 FillColumnTileBuffer ; Same as FillRowTileBuffer but 30 tiles going down
+A2A2 CalcNametableAddr ; $77/$78 = $2000 + row $75 * 32 + column $74
+A2BD MoveCursorWithPad ; Moves the cursor ($BA,$BB) by the d-pad: 2 px per frame held, or 8 px per auto-repeat step when over the map and $0102 is 0; then UpdateCursorOnMap and ClampCursor
+A351 ToolSizes 14 ; Footprint width in tiles for each tool ($B7 0-13); tool $0C is one wider when $C9 is set
+A35F UpdateCursorOnMap ; Sets cursor_on_map ($B9) if $BA and $BB are both >= $38, and $BC/$BD = $BA/8, $BB/8
+A383 ClampCursor ; On the map: keeps the tool footprint inside the view, sets tool_size ($C0) and $BC/$BD = pixel/8 - 7; off the map: clamps $BA to $10-$E8 and $BB to $10-$D8
+A3FB FindMenuItemAtCursor ; Carry clear if the cursor is on a menu item: top strip ($BB $28-$37) gives $88 = 0-6; left panel ($BB $40-$AF, $BA $10-$2F) gives $B8 = 2 columns by rows
+A452 SetPresentYearIfType0F ; If the tool is $0D and slot $0527 holds type $0F, sets $0610/$0611 to sim_year + 5
+A475 RemovePlacedPresent ; If the tool is $0D, removes slot $0527 from the 4-entry list at $0616 by shifting the rest down and clearing $0619
+A498 GetToolCost ; Sets $34/$35 to the cost of the current tool from ToolCosts (variants for tools $0B/$0C by $C8/$C9; tool $0D by its slot type)
+A4CD ToolCosts 32 ; 16 words, the amount bank $07 subtracts from funds: 1,10,5,20,10,100,100,100,500,500,3000,3000,5000,100,5000,10000
+A4ED PresentCostIndex 16 ; ToolCosts index for each slot type used with tool $0D; all $0D (100)
+A4FD GetCursorTile ; Sets cursor_map_ptr ($C1) and footprint_ptr ($C5) for the current tool; $C7 = the map tile under the cursor
+A50A PlaceToolTiles ; Writes the current tool's tiles into city_map at the cursor (tile list from GetToolTileList), or the single tile $CA unless $CA is $FF
+A551 ReconnectAroundStructure ; ReconnectBorder for a structure of size $CC (after it is cleared)
+A55A ReconnectAroundTool ; ReconnectBorder for the current tool's footprint size $C0
+A560 ReconnectBorder ; X = size-1: for every in-map tile around a square of that size at the cursor, re-picks its road/rail/wire piece with ReconnectLineTile
+A585 BorderListLo 4 ; Low bytes of the four border offset lists (dx,dy pairs ending in $80) for sizes 1-4
+A589 BorderListHi 4 ; High bytes for BorderListLo; the lists follow ($A58D-$A5E2)
+A5E3 GetBorderTilePtr ; Y = index into the ($D0) offset list: $0511/$0512 = $050F/$0510 + dx,dy; $D2/$D3 = its city_map address; carry set if off the map
+A636 ReconnectLineTile ; If the tile at ($D2) is a road ($91-$9B), rail ($9C-$A6) or wire ($A7-$B1) piece, rewrites it with the piece that matches its neighbours
+A686 NeighbourMaskPiece 16 ; Piece number (0-10) for each 4-bit neighbour mask (up, down, left, right)
+A696 ClipNeighbourMask ; Clears neighbour bits in $D5 that point off the map edge, using $0511/$0512
+A6BC GetRoadNeighbours ; $D5 = mask of neighbours of ($D2) that join a road: road tiles, or crossings $B7-$B9/$BA/$E0/$E1 in the right direction
+A725 GetRailNeighbours ; $D5 = mask of neighbours of ($D2) that join a rail (IsRailLink, or crossings $B7/$B8/$BB/$BC/$E2/$E3 in the right direction)
+A7AE GetWireNeighbours ; $D5 = mask of neighbours of ($D2) that join a wire (IsWireLink, or crossings $B9-$BC/$E4/$E5 in the right direction)
+A817 ReadTileAbove ; A = tile one row above ($D2), or $FF above the top row; also moves tmp6 up a page for IsRailLink
+A833 ReadTileLeft ; A = tile left of ($D2), or $FF at the start of the map
+A84D ReadTileRight ; A = tile right of ($D2)
+A852 ReadTileBelow ; A = tile one row ($4C) below ($D2)
+A857 IsRoadTile ; Carry set if A is $91-$9B
+A863 IsRailLink ; Carry set if A is $9C-$A6, $7D, or a part tile $80-$87 of a structure whose origin is $7D
+A89C PartOriginOffsetWords 16 ; 8 words: how far back from part tile $80-$87 its structure's origin tile is
+A8AC IsWireLink ; Carry set if A is below $90 or $A7-$B1. Tentative: tiles that carry power
+A8BC BulldozeAtCursor ; Finds the structure under the cursor, checks it with ChooseClearTile, then fills its whole footprint with $CB; carry set if refused
+A8E6 FindStructureAtCursor ; Follows a part tile ($80-$8E) back to its origin; sets $CB = origin tile, $CC = size 1-4, $CE/$CF = part offset, $34/$35 = size squared
+A93D PartOriginOffset 15 ; Distance back from part tile $80-$8E to its origin (in map bytes, 76 per row)
+A94C PartOffsetX 15 ; Column of part tile $80-$8E within its structure
+A95B PartOffsetY 15 ; Row of part tile $80-$8E within its structure
+A96A StructureTileCounts 4 ; 1,4,9,16: tiles in a structure of size 1-4, used as the clearing cost
+A96E ChooseClearTile ; Picks the tile to clear with ($90, $BD or $E7) into $CB and pays via bank $07 $8461; carry set if it can't, with $CD=$FF when already clear
+A9CF QueueRedrawAroundStructure ; Sets redraw_rect_next ($5D-$61) to the area around structure size $CC (offset $CE/$CF) plus one tile, then swaps it in
+A9D5 QueueRedrawAroundTool ; Same for the current tool's footprint ($C0)
+AA20 CalcCursorMapPtr ; $050F/$0510 = map tile under the cursor ($51+$BC, $52+$BD); $C1/$C2 = its city_map address
+AA4A GetToolTileList ; Sets $C3/$C4 to the tile list for the current tool from ToolTileListLo/Hi
+AA7B MaybeAltParkList ; With chance 32/256 replaces list index X with $0C (tile $B3 instead of $B2 for tool 4)
+AA8B ToolTileListLo 29 ; Low bytes of the per-tool tile lists (first tile, then part tiles $80+, ending $DF)
+AAA8 ToolTileListHi 29 ; High bytes for ToolTileListLo; the lists follow ($AAC5-$ABAC)
+ABAD GetStructureFootprint ; Sets footprint_ptr ($C5) for structure size $CC
+ABB3 GetToolFootprint ; Sets footprint_ptr ($C5) for the current tool's size
+ABC2 SetFootprintPtr ; Y = size-1: $C5/$C6 = FootprintLo/Hi entry
+ABCD FootprintLo 4 ; Low bytes of the map offset lists for square footprints of size 1-4 (ending $80)
+ABD1 FootprintHi 4 ; High bytes for FootprintLo; the lists follow ($ABD5-$ABF6)
+ABF7 GetAnimatedBuildingTile ; A = map tile, X = part number: for tiles $41-$48, $60, $61, $63 (when $0538 is set), $71, $72 sets $6D/$6C from a frame table by anim_frame; carry set if handled
+ACBF AnimTiles60 72 ; Tile $60: 9 parts x 4 frames, 2 bytes each ($6D, $6C)
+AD07 AnimTiles61 72 ; Tile $61: 9 parts x 4 frames
+AD4F AnimTiles71 36 ; Tile $71: 9 parts x 2 frames
+AD73 AnimTiles72 36 ; Tile $72: 9 parts x 2 frames
+AD97 AnimTiles63 72 ; Tile $63: 9 parts x 4 frames
+ADDF AnimTileHandlers 16 ; 8 code addresses for tiles $41-$48 ($ADEF-$AFB3); the code and tables after it are not traced
+AFCF ClassifyAnimatedTile ; A = map tile: sets $0533 (0 none, 2 road/traffic, 4 tiles $BE-$CD, 8 tiles $B3/$E6) and $0534 (index within the group); returns A unchanged
+B04E ApplyTileAnimation ; Replaces $6C/$6D by the frame for $0533/$0534 and anim_frame; group 1 (buildings, set by bank $0C) shows $87/$02 on odd frames over part 0 of an unpowered building
 B07D UnusedB07D ; Nothing refers to this code
+B125 UnusedB07DTableA 4 ; Read only by UnusedB07D
+B129 UnusedB07DTableB 4 ; Read only by UnusedB07D
+B12D UnusedB07DTableC 9 ; Read only by UnusedB07D
+B136 UnusedB07DTableD 9 ; Read only by UnusedB07D
+B13F UnusedB07DTableE 16 ; Read only by UnusedB07D
+B14F UnusedB07DTableF 16 ; Read only by UnusedB07D
+B15F RoadAnimTiles 240 ; Road tiles: 15 pieces x 2 levels x 4 frames, 2 bytes each; level from ReadMap7962Level. Crossings $E0/$E1 give pieces 15/16, which read past the end into AnimTilesBE
+B24F AnimTilesBE 64 ; Tiles $BE-$CD: 16 x 2 frames, 2 bytes each
+B28F AnimTilesB3 16 ; Tiles $B3 and $E6: 2 x 4 frames, 2 bytes each
+B29F IsTileUnpowered ; Carry set if the power_bitmap bit for the city_map tile at ($6E) is clear; always clear if bit 1 of $0103 is set
+B2DB PowerBitMasks 8 ; $80,$40,...,$01: bit of a tile within its power_bitmap byte (IsTileUnpowered)
+B2E3 ReadMap7962Level ; Reads the 38x38 nibble map at $7962 for tile ($5A,$5B): carry clear if below 5, else carry set with A=0 (5-10) or 1 (11-15)
 B32F NibbleMasks 2 ; $F0, $0F: picks the high or low nibble (read by the $7962 map reader)
 B331 UnusedPaletteFragment ; Loads palettes 0 and $80. Nothing refers to it
+B33C SetFlagAC ; $AC = $FF. Tentative: asks for the redraw that RebuildScreen waits on
+B341 SetMenuIconExram83 ; Queues ExRAM bytes $83 over menu item $88 (row $1C, width/column from MenuIconWidth/MenuIconColumn)
+B358 SetMenuIconExram82 ; Same with $82. Tentative: the two set the item's highlighted and normal palette
+B36F MenuIconColumn 6 ; Column offset of menu item $88 (0-5)
+B375 MenuIconWidth 6 ; Width in tiles of menu item $88
+B37B CalcMenuIconExramAddr ; tmp0 = ExRAM ($5C00) address of menu item $88 after scrolling; tmp2/tmp4 = run lengths split where the row or screen wraps
+B3E4 QueueMenuIconExram82 ; Queues the ExRAM runs from CalcMenuIconExramAddr with the value from MenuIconExram82
+B457 QueueMenuIconExram83 ; Same with MenuIconExram83
+B4CA MenuIconExram82 6 ; All $82, indexed by menu item $88
+B4D0 MenuIconExram83 6 ; All $83, indexed by menu item $88
+BEA6 DrawViewMarkerSprites ; Draws metasprite 7 at ($51/2+12, $52/2+83) and metasprite 6 at (8,$48). Tentative: the view box on a minimap
+BED0 DrawEdgeMarkerSprites ; Draws metasprites 8-11 at top, bottom, left and right of the view; a set bit in EdgeMarkerBlinkBits would make one blink
+BF03 EdgeMarkerX 4 ; X of metasprites 8-11
+BF07 EdgeMarkerY 4 ; Y of metasprites 8-11
+BF0B EdgeMarkerBlinkBits ; lda #0 / rts: always 0, so no marker blinks
+BF0E ResetState0539 ; Clears $0539, $053A and $053C and sets $053B to $FF
+BF1F RebuildScreen ; With rendering off and ExRAM in mode 2: redraws the view and panels through bank $0C and $07, flushing the queues until $AC and $53 are 0, then mode 1 and rendering on
+BF84 FlushQueuesUntilEmpty ; Runs FlushPpuQueue and FlushRamQueue until QueuesBusy says both are empty
+BF90 CallB906Every256Frames ; When frame_counter is 0, far-calls bank $0B $B906 with X=$054C, Y=$054D

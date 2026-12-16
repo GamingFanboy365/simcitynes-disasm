@@ -14,20 +14,20 @@ LA000:  jsr     LB440
         jsr     RenderingOff
         dec     bankswitch_lock
         jsr     HideAllSprites
-        farcall $8000, $F6, $F9
+        farcall InitMenuScreen, $F6, $F9
         jsr     WaitForNmi
-        farcall $806B, $F6, $F9
+        farcall LoadMenuBgPalette, $F6, $F9
         jsr     WaitForNmi
-        farcall $8A69, $F6, $F9
+        farcall DrawMenuScreen, $F6, $F9
         jsr     LAEE4
         jsr     LB053
         jsr     LB292
         jsr     LB2BF
-        lda     $0117
+        lda     menu_screen
         lsr     a
         tay
         lda     LA08C,y
-        sta     $0116
+        sta     menu_flags
         jsr     ResetScroll
         jsr     WaitForNmi
         jsr     RenderingOn
@@ -36,19 +36,19 @@ LA000:  jsr     LB440
         sta     $0115
         jsr     FadeIn
 LA050:  jsr     WaitForNmi
-        farcall $97F8, $F7, $F9
+        farcall HideFirstFourSprites, $F7, $F9
         jsr     HideUnusedSprites
-        farcall $8316, $F6, $F9
-        farcall $834E, $F6, $F9
+        farcall MoveCursorInMenu, $F6, $F9
+        farcall DrawMenuCursor, $F6, $F9
         jsr     LA094
-        bit     $0116
+        bit     menu_flags
         bvc     LA07F
         lda     #$01
         sta     sfx_request
-        farcall $80B9, $F6, $F9
+        farcall LeaveMenuScreen, $F6, $F9
         rts
 
-LA07F:  lda     $0116
+LA07F:  lda     menu_flags
         cmp     #$10
         bne     LA089
         jmp     LA000
@@ -56,7 +56,7 @@ LA07F:  lda     $0116
 LA089:  jmp     LA050
 
 LA08C:  .byte   $00,$00,$20,$08,$08,$08,$08,$A8
-LA094:  lda     $0117
+LA094:  lda     menu_screen
         jsr     JumpTableBigEndian
 ; 16 big-endian handler addresses, indexed by $0117
 Bank09StateTable:
@@ -69,34 +69,34 @@ LA0BA:  lda     #$00
         sta     $010D
         sta     $0140
         sta     $0141
-        sta     $0113
+        sta     menu_item
         sta     $012E
-        sta     $06D1
-        inc     $0117
+        sta     menu_cursor_shown
+        inc     menu_screen
         lda     #$10
-        sta     $06D0
+        sta     menu_cursor_timer
         jmp     LA29D
 
 LA0DC:  lda     #$80
-        sta     $0106
+        sta     main_thread_busy
         jsr     LA18F
-        bit     $0116
+        bit     menu_flags
         bpl     LA0FD
         jsr     LA405
 LA0EC:  jsr     WaitForNmi
         jsr     LAB7A
-        bit     $0116
+        bit     menu_flags
         bmi     LA0EC
         lda     #$20
-        sta     $0116
+        sta     menu_flags
         rts
 
 LA0FD:  bit     pad1_pressed
         bvc     LA10C
         lda     #$40
-        sta     $0116
+        sta     menu_flags
         lda     #$02
-        sta     $0142
+        sta     menu_state
         rts
 
 LA10C:  bmi     LA124
@@ -117,7 +117,7 @@ LA124:  lda     $0140
 LA12C:  cmp     #$01
         bne     LA138
         lda     #$00
-        sta     $0142
+        sta     menu_state
         jmp     LA1C5
 
 LA138:  jmp     LA1F4
@@ -173,10 +173,10 @@ LA19B:  clc
 LA19F:  asl     a
         tay
         lda     LA1B5,y
-        sta     $06CE
+        sta     frontend_cursor_y
         lda     LA1B6,y
-        sta     $06CC
-        farcall $A60B, $00, $F1
+        sta     frontend_cursor_x
+        farcall DrawBlinkingCursor, $00, $F1
         rts
 
 LA1B5:  .byte   $48
@@ -202,7 +202,7 @@ LA1E8:  jsr     WaitForNmi
         dex
         bne     LA1E8
         lda     #$40
-        sta     $0116
+        sta     menu_flags
 LA1F3:  rts
 
 LA1F4:  lda     #$04
@@ -220,10 +220,10 @@ LA203:  stx     $015E
         lda     #$80
         sta     $015C
         sta     $015B
-        farcall $96A1, $F7, $F9
-        lda     $012B
+        farcall SetDigitArrowTile, $F7, $F9
+        lda     map_number
         sta     tmp0
-        lda     $012C
+        lda     map_number+1
         sta     tmp0+1
         jsr     LBA0F
         ldy     $0141
@@ -257,11 +257,11 @@ LA24E:  sta     tmp0,y
         clc
         adc     tmp0
         sta     tmp0
-        sta     $012B
+        sta     map_number
         lda     tmp2+1
         adc     #$00
         sta     tmp0+1
-        sta     $012C
+        sta     map_number+1
         jsr     LBA0F
         jsr     LA422
         lda     #$F2
@@ -273,17 +273,17 @@ LA289:  jsr     LA433
         bit     $015E
         bpl     LA295
         lda     #$F6
-LA295:  farcall $96A1, $F7, $F9
+LA295:  farcall SetDigitArrowTile, $F7, $F9
         rts
 
 LA29D:  jsr     LA405
         jsr     LACE4
-        farcall $966E, $F7, $F9
+        farcall DrawFixedSprites, $F7, $F9
         jsr     WaitForNmi
         jsr     WramWriteEnable
-        farcall $B31D, $00, $F3
+        farcall GenerateMap, $00, $F3
         lda     #$80
-        sta     $0116
+        sta     menu_flags
         lda     #$00
         sta     $015B
         jmp     LA405
@@ -310,11 +310,11 @@ LA2E5:  lda     #$40
         lda     #$00
         jsr     LA366
         jsr     WaitForNmi
-        lda     $012B
+        lda     map_number
         clc
         adc     #$01
         sta     tmp0
-        lda     $012C
+        lda     map_number+1
         adc     #$00
         sta     tmp0+1
         cmp     #$03
@@ -327,9 +327,9 @@ LA321:  lda     #$00
         sta     tmp0+1
         sta     tmp0
 LA327:  lda     tmp0
-        sta     $012B
+        sta     map_number
         lda     tmp0+1
-        sta     $012C
+        sta     map_number+1
         jsr     LBA0F
         lda     #$01
         ldx     tmp0
@@ -394,9 +394,9 @@ LA38F:  stx     ram_queue_write
         .byte   $0A,$0A,$00,$01,$00,$0A,$00,$64
         .byte   $00,$64,$00
 LA405:  jsr     LA422
-        lda     $012B
+        lda     map_number
         sta     tmp0
-        lda     $012C
+        lda     map_number+1
         sta     tmp0+1
         jsr     LBA0F
         ldx     #$50
@@ -519,12 +519,12 @@ LA507:  sta     tmp0,y
         lda     $015D
         jmp     LA4CE
 
-LA510:  lda     $52
+LA510:  lda     view_y
         asl     a
         clc
         adc     #$3C
         sta     $0138
-        lda     $51
+        lda     view_x
         asl     a
         clc
         adc     #$45
@@ -534,9 +534,9 @@ LA510:  lda     $52
         jsr     LADB2
         lda     #$00
         sta     $013C
-        inc     $0117
+        inc     menu_screen
         lda     #$80
-        sta     $0116
+        sta     menu_flags
         lda     #$0B
         sta     $0114
         jmp     LA5BF
@@ -545,7 +545,7 @@ LA540:  jsr     LAD6B
         jsr     LADB2
         jsr     LADC9
         jsr     LADD5
-        bit     $0116
+        bit     menu_flags
         bpl     LA554
         jmp     LA617
 
@@ -553,19 +553,19 @@ LA554:  bit     $013C
         bpl     LA580
         bvc     LA563
         lda     #$40
-        sta     $0116
+        sta     menu_flags
         jmp     LA5F2
 
 LA563:  lda     $013C
         and     #$0F
         tax
         lda     LB743,x
-        sta     $0116
+        sta     menu_flags
         lda     #$00
         sta     $013C
-        lda     $0113
+        lda     menu_item
         sta     $0114
-        stx     $0113
+        stx     menu_item
         jmp     LA5C6
 
 LA580:  lda     $0639
@@ -579,58 +579,58 @@ LA588:  lda     $0107
         jmp     LADE0
 
 LA594:  lda     #$00
-        sta     $0116
-        sta     $0106
+        sta     menu_flags
+        sta     main_thread_busy
         bit     pad1_pressed
         bpl     LA5E8
         lda     #$20
         sta     sfx2_request
         lda     #$80
-        sta     $0106
+        sta     main_thread_busy
         jsr     LA662
         bcc     LA5F2
-        lda     $0113
+        lda     menu_item
         sta     $0114
-        stx     $0113
+        stx     menu_item
         jmp     LA5BF
 
 LA5BA:  lda     #$A0
-        sta     $0116
-LA5BF:  farcall $8183, $F6, $F9
+        sta     menu_flags
+LA5BF:  farcall HighlightMenuItem, $F6, $F9
 LA5C6:  jsr     LB440
         jsr     LABC3
-        lda     $0116
+        lda     menu_flags
         beq     LA5E8
         jsr     LACD9
         jsr     WaitForNmi
-        farcall $806B, $F6, $F9
-        farcall $8251, $F6, $F9
+        farcall LoadMenuBgPalette, $F6, $F9
+        farcall QueueMapTitle, $F6, $F9
         jmp     LAB7A
 
 LA5E8:  lda     pad1_held
         beq     LA5F1
         lda     #$80
-        sta     $0106
+        sta     main_thread_busy
 LA5F1:  rts
 
 LA5F2:  lda     $0138
         sec
         sbc     #$3C
         lsr     a
-        sta     $52
+        sta     view_y
         lda     $0139
         sec
         sbc     #$45
         lsr     a
-        sta     $51
+        sta     view_x
         rts
 
 LA605:  lda     #$80
         sta     $013B
         lda     #$02
-        sta     $0117
+        sta     menu_screen
         lda     #$10
-        sta     $0116
+        sta     menu_flags
         jmp     FadeOut
 
 LA617:  bit     pad1_pressed
@@ -639,39 +639,39 @@ LA617:  bit     pad1_pressed
         bne     LA65F
         lda     #$20
         sta     sfx2_request
-        lda     $0116
+        lda     menu_flags
         pha
         jsr     LA662
         pla
         bcc     LA65F
-        sta     $0116
+        sta     menu_flags
         stx     tmp0
         bcs     LA637
         ldx     #$C0
 LA637:  txa
         ora     #$80
         sta     $013C
-        lda     $0113
+        lda     menu_item
         pha
         lda     $0114
         pha
-        lda     $0113
+        lda     menu_item
         sta     $0114
         lda     tmp0
-        sta     $0113
-        farcall $8183, $F6, $F9
+        sta     menu_item
+        farcall HighlightMenuItem, $F6, $F9
         pla
         sta     $0114
         pla
-        sta     $0113
+        sta     menu_item
 LA65F:  jmp     LAB7A
 
-LA662:  ldy     $BB
+LA662:  ldy     cursor_y
         cpy     #$40
         bcc     LA6A2
         cpy     #$C0
         bcs     LA6A2
-        ldx     $BA
+        ldx     cursor_x
         cpx     #$30
         bcs     LA6A2
         cpx     #$10
@@ -696,7 +696,7 @@ LA687:  inx
         bcc     LA696
         inx
 LA696:  lda     LB743,x
-        sta     $0116
+        sta     menu_flags
         cmp     #$40
         beq     LA6A2
         sec
@@ -710,13 +710,13 @@ LA6A4:  inc     $010D
         cmp     #$13
         bne     LA6EE
         lda     #$00
-        sta     $0116
+        sta     menu_flags
         sta     $010D
         sta     $010E
-        ldx     $0117
+        ldx     menu_screen
         cpx     #$0A
         bcs     LA6C3
-        sta     $0106
+        sta     main_thread_busy
 LA6C3:  lda     $0105
         and     #$FF
         sta     $0105
@@ -725,15 +725,15 @@ LA6C3:  lda     $0105
         lda     $013C
         beq     LA6EE
         lda     #$00
-        sta     $0116
+        sta     menu_flags
         lda     #$80
-        sta     $0106
+        sta     main_thread_busy
         bne     LA6EE
         lda     #$00
         sta     $0107
         lda     #$80
-        sta     $0116
-        sta     $0106
+        sta     menu_flags
+        sta     main_thread_busy
 LA6EE:  rts
 
 LA6EF:  pha
@@ -741,7 +741,7 @@ LA6EF:  pha
         asl     a
         tay
         lda     LB649,y
-        ldx     $0117
+        ldx     menu_screen
         cpx     #$0A
         bcc     LA702
         sbc     #$06
@@ -774,7 +774,7 @@ LA702:  adc     $010E
         sty     tmp2+1
         rts
 
-LA737:  lda     $0113
+LA737:  lda     menu_item
         jsr     JumpTableBigEndian
 ; 10 big-endian handler addresses, indexed by $0113
 Bank09Table2:
@@ -835,7 +835,7 @@ LA7B6:  rts
         .byte   $78,$AC,$DC,$D9,$DA,$DB,$D9,$DA
         .byte   $DB,$D9,$DA,$DB,$D8,$D8
 LA7CD:  ldy     #$00
-        lda     $0113
+        lda     menu_item
         asl     a
         tay
         ldx     $010D
@@ -870,7 +870,7 @@ LA7F4:  txa
 LA80D:  lda     (tmp0),y
         and     #$0F
 LA811:  sta     tmp6
-        ldx     $0113
+        ldx     menu_item
         cpx     #$03
         bne     LA82B
         lsr     a
@@ -927,7 +927,7 @@ LA888:  tay
         rts
 
 LA894:  ldy     #$00
-        lda     $0113
+        lda     menu_item
         asl     a
         tay
         ldx     $010D
@@ -1076,7 +1076,7 @@ LA9AD:  jsr     LAA49
         jsr     LA9D9
         ldx     #$D0
         lda     tmp0
-        ldy     $0113
+        ldy     menu_item
         beq     LA9C5
         ldx     #$50
         clc
@@ -1154,7 +1154,7 @@ LAA49:  sta     tmp0+1
         asl     a
         asl     a
         adc     $012A
-        ldy     $0113
+        ldy     menu_item
         beq     LAA5A
         adc     #$10
 LAA5A:  tay
@@ -1248,7 +1248,7 @@ LAAE1:  pla
 LAB00:  tay
         jmp     LAA99
 
-LAB04:  lda     $0113
+LAB04:  lda     menu_item
         bne     LAB53
         ldx     $012E
         beq     LAB53
@@ -1335,7 +1335,7 @@ LABB8:  ldx     tmp2
         inc     bankswitch_lock
         rts
 
-LABC3:  lda     $0116
+LABC3:  lda     menu_flags
         beq     LABC9
         rts
 
@@ -1352,7 +1352,7 @@ LABCF:  jsr     WaitForNmi
         tax
         lda     #$01
         sta     sfx_request
-        ldy     $0113
+        ldy     menu_item
         lda     LB6A9,y
         tay
         lda     $012E,y
@@ -1360,83 +1360,83 @@ LABCF:  jsr     WaitForNmi
         adc     LAC79,x
         and     #$03
         sta     $012E,y
-LABF6:  farcall $962F, $F7, $F9
-        farcall $834E, $F6, $F9
+LABF6:  farcall SetOptionCursor, $F7, $F9
+        farcall DrawMenuCursor, $F6, $F9
         jsr     HideUnusedSprites
         jmp     LABCF
 
-LAC0A:  ldy     $0113
+LAC0A:  ldy     menu_item
         lda     LB6A9,y
         tay
         lda     $013A
         sta     $012E,y
         jsr     LAC56
         ldy     $0114
-        lda     $0113
+        lda     menu_item
         sta     $0114
-        sty     $0113
-        farcall $8183, $F6, $F9
-        farcall $806B, $F6, $F9
-        farcall $8251, $F6, $F9
+        sty     menu_item
+        farcall HighlightMenuItem, $F6, $F9
+        farcall LoadMenuBgPalette, $F6, $F9
+        farcall QueueMapTitle, $F6, $F9
         rts
 
-LAC3C:  ldy     $0113
+LAC3C:  ldy     menu_item
         beq     LAC51
         lda     LB6A9,y
         tay
         lda     $012E,y
         and     #$01
         clc
-        adc     $0113
-        sta     $0113
+        adc     menu_item
+        sta     menu_item
 LAC51:  lda     #$80
-        sta     $0116
+        sta     menu_flags
 LAC56:  lda     #$20
         sta     sfx_request
-        farcall $94AC, $FC, $F9
-        lda     $0113
+        farcall CloseWindow, $FC, $F9
+        lda     menu_item
         and     #$FE
         tay
         lda     LB69F,y
-        sta     $BA
+        sta     cursor_x
         lda     LB6A0,y
-        sta     $BB
+        sta     cursor_y
         lda     #$00
-        sta     $0102
+        sta     menu_request
         jmp     WaitForNmi
 
 LAC79:  .byte   $00,$01,$FF,$00,$02,$00,$00,$00
         .byte   $FE
 LAC82:  lda     #$40
         sta     sfx_request
-        sta     $0102
+        sta     menu_request
         lda     #$10
         sta     oam_used
         jsr     HideUnusedSprites
-        farcall $806B, $F6, $F9
-        lda     $0113
+        farcall LoadMenuBgPalette, $F6, $F9
+        lda     menu_item
         pha
         lda     #$0D
-        sta     $0113
-        farcall $8251, $F6, $F9
+        sta     menu_item
+        farcall QueueMapTitle, $F6, $F9
         pla
-        sta     $0113
-        ldy     $0113
+        sta     menu_item
+        ldy     menu_item
         lda     LB6A9,y
         tay
         lda     $012E,y
         sta     $013A
         lda     #$00
-        sta     $89
-        ldy     $0113
+        sta     window_slot
+        ldy     menu_item
         lda     LB695,y
-        sta     $8A
+        sta     window_type
         ldx     LB696,y
         lda     LB6B2,x
-        sta     $93
+        sta     window_x
         lda     LB6B3,x
-        sta     $95
-        farcall $943F, $FC, $F9
+        sta     window_y
+        farcall OpenWindow, $FC, $F9
         rts
 
 LACD9:  lda     $0107
@@ -1453,7 +1453,7 @@ LACE9:  ldx     ppu_queue_write
         pha
         tay
         lda     LB649,y
-        ldy     $0117
+        ldy     menu_screen
         cpy     #$0A
         bcc     LACFD
         sbc     #$06
@@ -1495,13 +1495,13 @@ LAD3A:  sta     ram_queue,x
         dey
         bne     LAD3A
         stx     ram_queue_write
-        lda     $0117
+        lda     menu_screen
         cmp     #$0D
         bcc     LAD58
         lda     $010D
         cmp     #$08
         bcc     LAD58
-        farcall $966E, $F7, $F9
+        farcall DrawFixedSprites, $F7, $F9
 LAD58:  jsr     WaitForNmi
         inc     $010D
         lda     $010D
@@ -1558,7 +1558,7 @@ LADB2:  lda     population
 
 LADC9:  ldx     #$10
         stx     oam_used
-        farcall $94CD, $F7, $F9
+        farcall DrawCornerSprites, $F7, $F9
         rts
 
 LADD5:  ldx     #$2F
@@ -1569,8 +1569,8 @@ LADD7:  lda     #$00
         rts
 
 LADE0:  lda     #$28
-        sta     $0116
-        sta     $0106
+        sta     menu_flags
+        sta     main_thread_busy
         lda     pad1_pressed
         and     #$0F
         beq     LADF4
@@ -1585,7 +1585,7 @@ LADF4:  lda     pad1_held
         dec     $46
         bne     LAE05
 LAE02:  jsr     LAE0D
-LAE05:  farcall $94E6, $F7, $F9
+LAE05:  farcall DrawMarkerSprites, $F7, $F9
         rts
 
 LAE0D:  ldx     #$01
@@ -1612,7 +1612,7 @@ LAE28:  lda     $0138,x
         sta     $0138,x
 LAE36:  rts
 
-LAE37:  ldy     $05B4
+LAE37:  ldy     name_strings
         dey
         beq     LAE85
         sty     tmp0
@@ -1628,7 +1628,7 @@ LAE37:  ldy     $05B4
         lda     tmp0
         sta     ppu_queue,x
         inx
-LAE57:  lda     $05B4,y
+LAE57:  lda     name_strings,y
         sta     ppu_queue,x
         inx
         iny
@@ -1665,21 +1665,21 @@ LAEA4:  .byte   $84,$86,$85,$80,$0E,$01,$00,$80
 WithRamBank0:
         lda     #$00
         sta     MMC5_PRG_RAM_BANK
-        inc     $0117
-        farcall $8215, $F6, $F9
-        farcall $8E15, $F7, $F9
+        inc     menu_screen
+        farcall ClearGraphSeries, $F6, $F9
+        farcall GraphScreenInit, $F7, $F9
         lda     #$04
         sta     MMC5_PRG_RAM_BANK
         rts
 
 LAED2:  lda     #$00
         sta     MMC5_PRG_RAM_BANK
-        farcall $8E1B, $F7, $F9
+        farcall GraphScreenStep, $F7, $F9
         lda     #$04
         sta     MMC5_PRG_RAM_BANK
         rts
 
-LAEE4:  lda     $0117
+LAEE4:  lda     menu_screen
         cmp     #$04
         beq     LAEEC
         rts
@@ -1688,17 +1688,17 @@ LAEEC:  lda     #$02
         sta     MMC5_EXRAM_MODE
         lda     #$80
         sta     $0639
-        sta     $0106
+        sta     main_thread_busy
         lda     #$AC
-        sta     $BA
+        sta     cursor_x
         lda     #$34
-        sta     $BB
+        sta     cursor_y
         lda     #$00
-        sta     $0584
+        sta     budget_cursor
         sta     pad1_pressed
         sta     $011A
         lda     #$A0
-        sta     $0116
+        sta     menu_flags
         lda     $063A
         sta     tmp0
         lda     $063B
@@ -1745,7 +1745,7 @@ LAEEC:  lda     #$02
         jsr     LBA0F
         lda     #$05
         jsr     LB8F4
-        bit     $062F
+        bit     loan_flags
         bpl     LAFD0
         lda     #$C3
         sta     tmp0
@@ -1758,7 +1758,7 @@ LAEEC:  lda     #$02
         lda     #$FF
         jsr     LA366
         jsr     LB040
-        bit     $062F
+        bit     loan_flags
         bvc     LAFBB
         lda     #$01
         sta     tmp0
@@ -1798,28 +1798,28 @@ LAFD5:  lda     $063A,y
         jsr     LB39D
         jsr     LB3EB
 LAFF8:  ldy     #$00
-        sty     $0584
+        sty     budget_cursor
 LAFFD:  jsr     LB2F4
-        ldy     $0584
+        ldy     budget_cursor
         iny
         iny
-        sty     $0584
+        sty     budget_cursor
         cpy     #$0A
         bcc     LAFFD
         jsr     LB040
         lda     #$01
         sta     MMC5_EXRAM_MODE
-        farcall $96C1, $F7, $F9
-        inc     $0117
+        farcall DrawYear, $F7, $F9
+        inc     menu_screen
         lda     #$00
-        sta     $0596
-        sta     $0597
-        sta     $0584
-        farcall $9366, $F7, $F9
-        farcall $939B, $F7, $F9
+        sta     budget_idle
+        sta     budget_idle+1
+        sta     budget_cursor
+        farcall SetBudgetCursor, $F7, $F9
+        farcall DrawIdleTimerSprites, $F7, $F9
         rts
 
-LB038:  farcall $91E0, $F7, $F9
+LB038:  farcall BudgetScreenStep, $F7, $F9
         rts
 
 LB040:  jsr     FlushPpuQueue
@@ -1832,23 +1832,23 @@ LB043:  jsr     FlushRamQueue
         bne     LB043
         rts
 
-LB053:  lda     $0117
+LB053:  lda     menu_screen
         cmp     #$06
         beq     LB05B
         rts
 
 LB05B:  lda     #$02
         sta     MMC5_EXRAM_MODE
-        farcall $96C1, $F7, $F9
+        farcall DrawYear, $F7, $F9
         lda     #$00
         sta     $013D
         lda     #$80
-        sta     $0116
-        inc     $0117
+        sta     menu_flags
+        inc     menu_screen
         ldx     city_class
         lda     #$04
         jsr     LB855
-        ldx     $05FE
+        ldx     difficulty
         lda     #$05
         jsr     LB855
 LB084:  lda     #$00
@@ -1923,20 +1923,20 @@ LB10D:  jsr     LB040
 LB116:  bit     pad1_pressed
         bvc     LB11F
         lda     #$40
-        sta     $0116
+        sta     menu_flags
 LB11F:  rts
 
-LB120:  lda     $0113
+LB120:  lda     menu_item
         pha
         lda     #$0B
-        sta     $0113
+        sta     menu_item
         jsr     LB440
         pla
-        sta     $0113
-        inc     $0106
+        sta     menu_item
+        inc     main_thread_busy
         lda     #$00
         sta     $011C
-        inc     $0117
+        inc     menu_screen
         rts
 
 LB13C:  lda     $011C
@@ -1952,9 +1952,9 @@ LB13C:  lda     $011C
 LB153:  bit     pad1_pressed
         bvc     LB161
         lda     #$40
-        sta     $0116
+        sta     menu_flags
         lda     #$00
-        sta     $0106
+        sta     main_thread_busy
 LB161:  rts
 
 LB162:  cmp     #$0E
@@ -2006,9 +2006,9 @@ LB1B9:  jsr     LBA0F
         lda     LB539,x
         jmp     LB8F4
 
-LB1C5:  lda     $0686
+LB1C5:  lda     coal_plant_count
         clc
-        adc     $0687
+        adc     nuclear_plant_count
         sta     tmp0
         lda     #$00
         adc     #$00
@@ -2098,7 +2098,7 @@ LB26D:  .byte   $06,$7B,$06,$79,$06,$90,$06,$92
         .byte   $06,$85,$06,$84,$06,$83,$06,$89
         .byte   $06,$88,$06,$8A,$06,$8A,$06,$8A
         .byte   $06,$8C,$06,$8E,$06
-LB292:  farcall $956F, $F7, $F9
+LB292:  farcall DrawValueList, $F7, $F9
         rts
 
 LB29A:  ldx     $0120
@@ -2116,49 +2116,49 @@ LB29A:  ldx     $0120
 LB2B5:  bit     pad1_pressed
         bvc     LB2BE
         lda     #$40
-        sta     $0116
+        sta     menu_flags
 LB2BE:  rts
 
-LB2BF:  lda     $0117
+LB2BF:  lda     menu_screen
         cmp     #$0C
         bne     LB2D0
-        farcall $89FB, $F7, $F9
-        inc     $0117
+        farcall LoanScreenInit, $F7, $F9
+        inc     menu_screen
 LB2D0:  rts
 
-LB2D1:  farcall $8A1A, $F7, $F9
+LB2D1:  farcall LoanScreenStep, $F7, $F9
         rts
 
-LB2D9:  farcall $80F6, $F6, $F9
+LB2D9:  farcall AdjustBudgetValue, $F6, $F9
         jsr     LB39D
         jsr     LB330
         bcs     LB2F4
-        lda     $0584
+        lda     budget_cursor
         jsr     LB340
         jsr     LB39D
         jsr     LB4AE
 LB2F4:  jsr     LB9FF
-        ldy     $0584
+        ldy     budget_cursor
         lda     LB76C,y
         jsr     LB8F4
-        lda     $0584
+        lda     budget_cursor
         and     #$FE
         beq     LB328
         jsr     LB4AE
         lda     #$00
         sta     tmp0+1
-        lda     $0584
+        lda     budget_cursor
         lsr     a
         tay
         dey
         lda     $0591,y
         sta     tmp0
         jsr     LBA0F
-        ldy     $0584
+        ldy     budget_cursor
         lda     LB778,y
         jsr     LB8F4
         jsr     LB404
-LB328:  farcall $92A3, $F7, $F9
+LB328:  farcall StoreBudgetValues, $F7, $F9
         rts
 
 LB330:  ldy     #$00
@@ -2184,38 +2184,38 @@ LB348:  lda     $0647,y
         bne     LB348
         pla
         tay
-LB357:  lda     $0585,y
+LB357:  lda     budget_values,y
         sec
         sbc     tmp0
-        lda     $0586,y
+        lda     budget_values+1,y
         sbc     tmp0+1
         lda     #$00
         sbc     tmp2
         bcs     LB38B
         lda     tmp0
         sec
-        sbc     $0585,y
+        sbc     budget_values,y
         sta     tmp0
         lda     tmp0+1
-        sbc     $0586,y
+        sbc     budget_values+1,y
         sta     tmp0+1
         lda     tmp2
         sbc     #$00
         sta     tmp2
         lda     #$00
-        sta     $0585,y
-        sta     $0586,y
+        sta     budget_values,y
+        sta     budget_values+1,y
         dey
         dey
         bne     LB357
 LB389:  beq     LB389
-LB38B:  lda     $0585,y
+LB38B:  lda     budget_values,y
         sec
         sbc     tmp0
-        sta     $0585,y
-        lda     $0586,y
+        sta     budget_values,y
+        lda     budget_values+1,y
         sbc     tmp0+1
-        sta     $0586,y
+        sta     budget_values+1,y
         rts
 
 LB39D:  lda     #$00
@@ -2223,11 +2223,11 @@ LB39D:  lda     #$00
         sta     tmp0+1
         sta     tmp2
         ldy     #$02
-LB3A7:  lda     $0585,y
+LB3A7:  lda     budget_values,y
         clc
         adc     tmp0
         sta     tmp0
-        lda     $0586,y
+        lda     budget_values+1,y
         adc     tmp0+1
         sta     tmp0+1
         lda     #$00
@@ -2243,7 +2243,7 @@ LB3C4:  lda     tmp0,y
         sta     $064A,y
         dey
         bpl     LB3C4
-        bit     $062F
+        bit     loan_flags
         bvc     LB3E7
         ldx     #$03
         ldy     #$00
@@ -2258,12 +2258,12 @@ LB3E7:  rts
 
 LB3E8:  .byte   $F4,$01,$00
 LB3EB:  lda     #$02
-        sta     $0584
+        sta     budget_cursor
 LB3F0:  jsr     LB4AE
         jsr     WaitForNmi
-        inc     $0584
-        inc     $0584
-        lda     $0584
+        inc     budget_cursor
+        inc     budget_cursor
+        lda     budget_cursor
         cmp     #$0A
         bcc     LB3F0
         rts
@@ -2297,13 +2297,13 @@ LB433:  lda     ram_queue_write
         bne     LB430
         rts
 
-LB440:  lda     $0113
+LB440:  lda     menu_item
         ora     #$80
         sta     $0105
         jmp     WaitForNmi
 
 LB44B:  lda     #$02
-        sta     $0584
+        sta     budget_cursor
 LB450:  and     #$FE
         tay
         lda     LBEE9,y
@@ -2317,7 +2317,7 @@ LB450:  and     #$FE
         lda     (tmp0),y
         sta     tmp0+1
         stx     tmp0
-        lda     $0584
+        lda     budget_cursor
         lsr     a
         tay
         dey
@@ -2335,28 +2335,28 @@ LB478:  lda     tmp0,y
         lda     #$64
         sta     tmp0
         jsr     LBAF6
-        lda     $0584
+        lda     budget_cursor
         and     #$FE
         tay
         txa
-        sta     $0585,y
+        sta     budget_values,y
         lda     tmp6
-        sta     $0586,y
+        sta     budget_values+1,y
         jsr     WaitForNmi
-        inc     $0584
-        inc     $0584
-        lda     $0584
+        inc     budget_cursor
+        inc     budget_cursor
+        lda     budget_cursor
         cmp     #$0A
         bcc     LB450
         rts
 
-LB4AE:  lda     $0584
+LB4AE:  lda     budget_cursor
         and     #$FE
         tay
         pha
-        lda     $0585,y
+        lda     budget_values,y
         sta     tmp0
-        lda     $0586,y
+        lda     budget_values+1,y
         sta     tmp0+1
         ldx     #$64
         jsr     LBA7E
@@ -2386,7 +2386,7 @@ LB4EF:  stx     tmp0
         lda     #$00
         sta     tmp2
         jsr     LBAF6
-LB4F8:  lda     $0584
+LB4F8:  lda     budget_cursor
         lsr     a
         tay
         dey
@@ -2756,12 +2756,12 @@ LB9F9:  iny
         dey
 LB9FE:  rts
 
-LB9FF:  lda     $0584
+LB9FF:  lda     budget_cursor
         and     #$FE
         tay
-        lda     $0585,y
+        lda     budget_values,y
         sta     tmp0
-        lda     $0586,y
+        lda     budget_values+1,y
         sta     tmp0+1
 LBA0F:  ldy     #$00
         sty     tmp2

@@ -4,56 +4,66 @@
 .include "hardware.inc"
 .include "ram.inc"
 .include "macros.inc"
-.export MainModeStep, ModeHandlers, FinishModeStep, JumpTableInline
-.export UnusedWindowPosition, MapBank02, RestoreBankA000, DrawDemandMeter
-.export UnusedClear53, QueuesBusy, UnusedSecRts
-
-; Addresses in other banks
-LA0AE = $A0AE
-LA11A = $A11A
-LA124 = $A124
-LA2BD = $A2BD
-LA3FB = $A3FB
-LA452 = $A452
-LA475 = $A475
-LA498 = $A498
-LA4FD = $A4FD
-LA50A = $A50A
-LA551 = $A551
-LA55A = $A55A
-LA8BC = $A8BC
-LA9CF = $A9CF
-LA9D5 = $A9D5
-LABF7 = $ABF7
-LAFCF = $AFCF
-LB04E = $B04E
-LB33C = $B33C
-LB341 = $B341
-LB358 = $B358
-LBEA6 = $BEA6
-LBED0 = $BED0
-LBF0E = $BF0E
-LBF1F = $BF1F
-LBF90 = $BF90
+.export MainModeStep, MainModeLoop, ModeHandlers, FinishModeStep
+.export JumpTableInline, ModeDrawTopPanel, ModeScrollMap, ModeEnterScroll
+.export ModeSelectIcon, IsToolDisabled, ToolDisableByte, ToolDisableMask
+.export ModeUseTool, UseToolRefused, UseToolZero, RememberCursorTile
+.export ModeRedrawMapRect, ModeRecolorToolbar, ModeSimHandshake
+.export ModeTool0BWindow, ModeMenuWindow, ModeShowBanner, RunBannerScreen
+.export ModeDemandMeter, ModeDrawDate, ModeAnimateView, ModeDrawFunds
+.export ModeBank09Screen, ModeDrawPopulation, ModeTool0CWindow
+.export ModeDrawBottomText, ModeIdle, ChooseMode, StoreMode, DrawLeftPanel
+.export QueueLeftPanel, HideLeftPanel, QueueHideLeftPanel, DrawTopPanel
+.export HideTopPanel, QueueMapOverTopPanel, QueueMapRowOverTopPanel
+.export TopPanelAddress, QueueTopPanelTiles, QueueTopPanelExram
+.export LeftPanelAddress, QueueLeftPanelTiles, QueueLeftPanelExram
+.export QueueMapOverLeftPanel, QueueMapColumnOverLeftPanel, DrawToolLabel
+.export Tool0DLabels, ToolLabelAddress, QueueToolLabelTiles
+.export QueueToolLabelExram, ChooseTool0CVariant, OpenTool0CWindow
+.export ChooseTool0BVariant, OpenTool0BWindow, UnusedWindowPosition
+.export RunMenuWindow, SetMenuCursorBounds, MoveMenuCursor
+.export DragWindowOutline, StartWindowDrag, WindowCornerTiles, DropWindow
+.export PickMenuItem, CityClassSongs, MenuToggleBits, MenuItemCounts
+.export MenuItemBoxesLo, MenuItemBoxesHi, DrawMenuMarks, SpeedMarkX
+.export SpeedMarkY, Menu1MarkX, Menu1MarkY, Menu2MarkX, Menu2MarkY
+.export OpenWindow, OpenWindowStep, CloseWindow, CloseWindowStep, MapBank02
+.export RestoreBankA000, LoadWindowShape, CopyWindowLine, WindowRowAddress
+.export WindowRowAddressFixed, WindowColumnAddress, WindowColumnAddressFixed
+.export RequestWindowSave, QueueWindowRowTiles, QueueWindowColumnTiles
+.export QueueWindowRowExram, QueueWindowColumnExram, QueueSavedRowTiles
+.export QueueSavedColumnTiles, QueueSavedRowExram, QueueSavedColumnExram
+.export DrawDemandMeter, BuildDemandColumn1, BuildDemandColumn2
+.export BuildDemandColumn3, DemandMeterAddress, QueueDemandMeter
+.export RecolorToolbar, NextToolStateBits, RecolorToolIconNormal
+.export RecolorToolIconAlt, RecolorToolIconDisabled, ToolIconExramAddress
+.export TimesFourToY, QueueToolIconExram, QueueTwoIconBytes
+.export QueueOneIconByte, RedrawMapRectRow, UnusedClear53, QueuesBusy
+.export ClipMapRect, UnusedSecRts, MapRectRowAddress, QueueMapRowHeaders
+.export QueueCellGfx, NextMapRectCell, GetCellGfx, LookupPartAnchorTile
+.export PartAnchorOffsets, LookupTileGfx, NextMapRectRow, FinishMapRect
+.export AutoCenterOnEvent, CenterViewOnEvent, InitMapScreen
+.export LoadMonthPalette, MonthPalettes
 
 ; Labels other banks may use (they are auto-imported there).
 
 .segment "BANK0C"
 
 MainModeStep:
-        jsr     L9F7C
-L8003:  lda     $0583
+        jsr     InitMapScreen
+; Loop top of MainModeStep (FinishModeStep jumps back here): while $0583 is 2, waits for NMI, picks a mode with ChooseMode and runs its handler; returns when $0583 changes
+MainModeLoop:
+        lda     $0583
         cmp     #$02
         beq     L800B
         rts
 
 L800B:  jsr     WaitForNmi
-        jsr     L8606
-        lda     $013E
+        jsr     ChooseMode
+        lda     movers_active
         and     #$01
         beq     L801B
-        jsr     LBF90
-L801B:  lda     $38
+        jsr     CallB906Every256Frames
+L801B:  lda     main_mode
         jsr     JumpTableInline
 ; 24 handler addresses, used by JumpTableInline; some are in bank $0D
 ModeHandlers:
@@ -65,10 +75,10 @@ ModeHandlers:
         .byte   $2B,$A0,$58,$A0,$EF,$85,$03,$86
 ; Mode handlers end by jumping here
 FinishModeStep:
-        jsr     LA2BD
+        jsr     MoveCursorWithPad
         jsr     HideUnusedSprites
-        jsr     L9F2A
-        farcall $80C1, $F7, $F3
+        jsr     AutoCenterOnEvent
+        farcall UpdateToolStates, $F7, $F3
         lda     ppu_queue_read
         sec
         sbc     ppu_queue_write
@@ -77,29 +87,29 @@ FinishModeStep:
         sec
         sbc     ram_queue_write
         sta     tmp0+1
-        lda     $3C
+        lda     panels_shown
         eor     #$03
         ora     tmp0
         ora     tmp0+1
-        ora     $39
-        ora     $3A
+        ora     top_panel_request
+        ora     left_panel_request
         ora     $3B
-        ora     $AC
-        ora     $D6
-        ora     $0501
-        ora     $0513
-        ora     $0540
-        ora     $0541
+        ora     toolbar_recolor
+        ora     tool_label_request
+        ora     demand_meter_request
+        ora     date_redraw
+        ora     population_redraw
+        ora     bottom_text_redraw
         ora     $0532
-        ora     $36
-        ora     $0539
+        ora     funds_redraw
+        ora     ticker_active
         sta     $37
         ora     $5C
         ora     sim_handshake
-        ora     $0102
+        ora     menu_request
         ora     $0639
-        sta     $0106
-        jmp     L8003
+        sta     main_thread_busy
+        jmp     MainModeLoop
 
 ; A = index; jumps through the table of words after the JSR (never returns)
 JumpTableInline:
@@ -122,51 +132,55 @@ JumpTableInline:
         sta     tmp0
         jmp     (tmp0)
 
-L80C5:  jsr     L8761
+; Mode $00: DrawTopPanel, then sets $3C bit 0 and asks for the funds, date, population and $0541 readouts ($36, $0513, $0540, $0541 = $FF)
+ModeDrawTopPanel:
+        jsr     DrawTopPanel
         bcs     L80DD
-        lda     $3C
+        lda     panels_shown
         ora     #$01
-        sta     $3C
+        sta     panels_shown
         lda     #$FF
-        sta     $0513
-        sta     $36
-        sta     $0540
-        sta     $0541
+        sta     date_redraw
+        sta     funds_redraw
+        sta     population_redraw
+        sta     bottom_text_redraw
 L80DD:  jmp     FinishModeStep
 
-L80E0:  lda     $3C
+; Mode $02: hides the top and left panels first, then scrolls the map one half-tile step per frame in the d-pad direction while B is held; clears $40 when B is released on a whole tile
+ModeScrollMap:
+        lda     panels_shown
         and     #$03
         beq     L8105
         lsr     a
         bcc     L80F7
-        jsr     L8775
+        jsr     HideTopPanel
         bcs     L8102
-        lda     $3C
+        lda     panels_shown
         and     #$FE
-        sta     $3C
+        sta     panels_shown
         jmp     FinishModeStep
 
-L80F7:  jsr     L8750
+L80F7:  jsr     HideLeftPanel
         bcs     L8102
-        lda     $3C
+        lda     panels_shown
         and     #$FD
-        sta     $3C
+        sta     panels_shown
 L8102:  jmp     FinishModeStep
 
 L8105:  lda     #$36
         sta     MMC5_CHR_BANK2
-        jsr     LBEA6
-        jsr     LBED0
-        lda     $3D
-        ora     $3E
+        jsr     DrawViewMarkerSprites
+        jsr     DrawEdgeMarkerSprites
+        lda     scroll_x
+        ora     scroll_y
         and     #$01
         bne     L8128
         lda     pad1_held
         and     #$40
         bne     L8171
         lda     #$00
-        sta     $40
-        jsr     LBF0E
+        sta     display_mode
+        jsr     ResetState0539
         jmp     FinishModeStep
 
 L8128:  lda     $70
@@ -174,17 +188,17 @@ L8128:  lda     $70
         beq     L814A
         lsr     a
         bcc     L813F
-        inc     $3D
-        lda     $3D
+        inc     scroll_x
+        lda     scroll_x
         cmp     #$40
         bcc     L816A
         lda     #$00
-        sta     $3D
+        sta     scroll_x
         beq     L816A
-L813F:  dec     $3D
+L813F:  dec     scroll_x
         bpl     L816A
         lda     #$3F
-        sta     $3D
+        sta     scroll_x
         jmp     L816A
 
 L814A:  lda     $70
@@ -192,17 +206,17 @@ L814A:  lda     $70
         beq     L816A
         and     #$04
         beq     L8162
-        inc     $3E
-        lda     $3E
+        inc     scroll_y
+        lda     scroll_y
         cmp     #$3C
         bcc     L816A
         lda     #$00
-        sta     $3E
+        sta     scroll_y
         beq     L816A
-L8162:  dec     $3E
+L8162:  dec     scroll_y
         bpl     L816A
         lda     #$3B
-        sta     $3E
+        sta     scroll_y
 L816A:  lda     #$00
         sta     $70
         jmp     FinishModeStep
@@ -221,52 +235,52 @@ L817F:  lda     pad1_held
         beq     L81EA
         lsr     a
         bcs     L81C0
-        lda     $51
+        lda     view_x
         beq     L81BD
-        lda     $B9
+        lda     cursor_on_map
         beq     L81A4
-        lda     $BC
+        lda     cursor_tile_x
         clc
-        adc     $C0
+        adc     tool_size
         cmp     #$19
         bcs     L81A4
-        lda     $BA
+        lda     cursor_x
         clc
         adc     #$08
-        sta     $BA
+        sta     cursor_x
 L81A4:  lda     #$FF
         sta     $71
         lda     #$F8
         sta     $72
         lda     #$1F
         sta     $73
-        jsr     LA124
-        dec     $51
-        dec     $3D
+        jsr     QueueMapStripe
+        dec     view_x
+        dec     scroll_x
         bpl     L81BD
         lda     #$3F
-        sta     $3D
+        sta     scroll_x
 L81BD:  jmp     FinishModeStep
 
-L81C0:  lda     $51
+L81C0:  lda     view_x
         cmp     #$35
         bcs     L81E7
-        lda     $B9
+        lda     cursor_on_map
         beq     L81D4
-        lda     $BA
+        lda     cursor_x
         cmp     #$40
         bcc     L81D4
         sbc     #$08
-        sta     $BA
+        sta     cursor_x
 L81D4:  lda     #$FF
         sta     $71
         lda     #$19
         sta     $72
         lda     #$00
         sta     $73
-        jsr     LA124
-        inc     $51
-        inc     $3D
+        jsr     QueueMapStripe
+        inc     view_x
+        inc     scroll_x
 L81E7:  jmp     FinishModeStep
 
 L81EA:  lda     pad1_held
@@ -276,87 +290,91 @@ L81EA:  lda     pad1_held
         lsr     a
         lsr     a
         bcs     L8229
-        lda     $52
+        lda     view_y
         beq     L8226
-        lda     $B9
+        lda     cursor_on_map
         beq     L820D
-        lda     $BD
+        lda     cursor_tile_y
         clc
-        adc     $C0
+        adc     tool_size
         cmp     #$15
         bcs     L820D
-        lda     $BB
+        lda     cursor_y
         clc
         adc     #$08
-        sta     $BB
+        sta     cursor_y
 L820D:  lda     #$00
         sta     $71
         lda     #$F8
         sta     $72
         lda     #$16
         sta     $73
-        jsr     LA124
-        dec     $52
-        dec     $3E
+        jsr     QueueMapStripe
+        dec     view_y
+        dec     scroll_y
         bpl     L8226
         lda     #$3B
-        sta     $3E
+        sta     scroll_y
 L8226:  jmp     FinishModeStep
 
-L8229:  lda     $52
+L8229:  lda     view_y
         cmp     #$37
         bcs     L8250
-        lda     $B9
+        lda     cursor_on_map
         beq     L823D
-        lda     $BB
+        lda     cursor_y
         cmp     #$40
         bcc     L823D
         sbc     #$08
-        sta     $BB
+        sta     cursor_y
 L823D:  lda     #$00
         sta     $71
         lda     #$15
         sta     $72
         lda     #$15
         sta     $73
-        jsr     LA124
-        inc     $52
-        inc     $3E
+        jsr     QueueMapStripe
+        inc     view_y
+        inc     scroll_y
 L8250:  jmp     FinishModeStep
 
 L8253:  jmp     FinishModeStep
 
-L8256:  lda     #$01
-        sta     $40
+; Mode $03 (B held): sets $40 = 1, which makes ChooseMode pick mode $02
+ModeEnterScroll:
+        lda     #$01
+        sta     display_mode
         jmp     FinishModeStep
 
-L825D:  lda     $BB
+; Mode $07 (A pressed on a panel icon): in the top panel sets $0102 to open menu $88; on the left panel selects tool $B8 (or reopens the variant window of tools $0B-$0D), error sound if IsToolDisabled
+ModeSelectIcon:
+        lda     cursor_y
         cmp     #$38
         bcs     L826D
         lda     pad1_pressed
         and     #$80
-        sta     $0102
+        sta     menu_request
         jmp     FinishModeStep
 
-L826D:  lda     $B8
+L826D:  lda     tool_under_cursor
         pha
-        jsr     L82F1
+        jsr     IsToolDisabled
         pla
         bcs     L82BA
-        cmp     $B7
+        cmp     tool
         beq     L82C0
         sta     $B1
-        sta     $B7
+        sta     tool
         tax
         jsr     PlaySfx2_20
-        lda     $BA
+        lda     cursor_x
         sta     $0548
-        lda     $BB
+        lda     cursor_y
         sta     $0549
-        lda     $A351,x
-        sta     $C0
+        lda     ToolSizes,x
+        sta     tool_size
         lda     #$FF
-        sta     $D6
+        sta     tool_label_request
         cpx     #$0B
         bne     L829F
         sta     $053E
@@ -379,30 +397,32 @@ L82BD:  jmp     FinishModeStep
 L82C0:  cmp     #$0B
         bne     L82CE
         lda     #$FF
-        sta     $D6
+        sta     tool_label_request
         sta     $053E
         jmp     FinishModeStep
 
 L82CE:  cmp     #$0C
         bne     L82DC
         lda     #$FF
-        sta     $D6
+        sta     tool_label_request
         sta     $053F
         jmp     FinishModeStep
 
 L82DC:  cmp     #$0D
         bne     L82BA
         lda     #$FF
-        sta     $D6
+        sta     tool_label_request
         sta     $0526
         farcall DrawPresentIcons, $FC, $F2
         jmp     FinishModeStep
 
-L82F1:  asl     a
+; A = tool 0-13. Carry set if the high bit of that tool's 2-bit state in $AD-$B0 is set (the tool can't be picked)
+IsToolDisabled:
+        asl     a
         tax
-        ldy     L8302,x
-        lda     L8303,x
-        and     $AD,y
+        ldy     ToolDisableByte,x
+        lda     ToolDisableMask,x
+        and     tool_states,y
         beq     L8300
         sec
         rts
@@ -410,18 +430,24 @@ L82F1:  asl     a
 L8300:  clc
         rts
 
-L8302:  .byte   $03
-L8303:  .byte   $08,$03,$02,$02,$80,$02,$20,$02
+; First byte of a 14-pair table read as ToolDisableByte,x / ToolDisableMask,x (x = tool*2): offset 0-3 into $AD-$B0
+ToolDisableByte:
+        .byte   $03
+; Second byte of each pair in the ToolDisableByte table: bit mask of the tool's disable bit
+ToolDisableMask:
+        .byte   $08,$03,$02,$02,$80,$02,$20,$02
         .byte   $08,$02,$02,$01,$80,$01,$20,$01
         .byte   $08,$01,$02,$00,$80,$00,$20,$00
         .byte   $08,$00,$02
-L831E:  lda     $5C
+; Mode $08 (A held with the cursor on the map): applies the selected tool $B7 at the cursor through bank $0D/$07 routines, plays a sound and asks for a funds redraw ($36)
+ModeUseTool:
+        lda     $5C
         beq     L8325
         jmp     FinishModeStep
 
-L8325:  lda     $B7
+L8325:  lda     tool
         bne     L832C
-        jmp     L83F8
+        jmp     UseToolZero
 
 L832C:  cmp     #$04
         beq     L8375
@@ -429,93 +455,97 @@ L832C:  cmp     #$04
         lda     pad1_held
         cmp     pad1_previous
         bne     L8346
-        lda     $BC
+        lda     cursor_tile_x
         cmp     $050D
         bne     L8346
-        lda     $BD
+        lda     cursor_tile_y
         cmp     $050E
         beq     L836F
-L8346:  jsr     LA498
-        jsr     LA4FD
-        farcall $8183, $F7, $FD
+L8346:  jsr     GetToolCost
+        jsr     GetCursorTile
+        farcall ChooseLineTile, $F7, $FD
         bcc     L8358
-        jmp     L83EF
+        jmp     UseToolRefused
 
-L8358:  jsr     LA50A
-        jsr     LA55A
-        jsr     LA9D5
+L8358:  jsr     PlaceToolTiles
+        jsr     ReconnectAroundTool
+        jsr     QueueRedrawAroundTool
         lda     #$FF
-        sta     $36
-        lda     $BC
+        sta     funds_redraw
+        lda     cursor_tile_x
         sta     $050D
-        lda     $BD
+        lda     cursor_tile_y
         jsr     PlaySfx04
-L836F:  jsr     L8428
+L836F:  jsr     RememberCursorTile
         jmp     FinishModeStep
 
 L8375:  lda     pad1_held
         cmp     pad1_previous
         bne     L8389
-        lda     $BC
+        lda     cursor_tile_x
         cmp     $050D
         bne     L8389
-        lda     $BD
+        lda     cursor_tile_y
         cmp     $050E
         beq     L836F
-L8389:  jsr     LA498
-        jsr     LA4FD
-        farcall $83A7, $F7, $FD
-        bcs     L83EF
-        jsr     LA50A
-        jsr     LA55A
-        jsr     LA9D5
+L8389:  jsr     GetToolCost
+        jsr     GetCursorTile
+        farcall CheckBuildSite, $F7, $FD
+        bcs     UseToolRefused
+        jsr     PlaceToolTiles
+        jsr     ReconnectAroundTool
+        jsr     QueueRedrawAroundTool
         lda     #$FF
-        sta     $36
+        sta     funds_redraw
         jsr     PlaySfx04
-        jsr     L8428
+        jsr     RememberCursorTile
         jmp     FinishModeStep
 
 L83AE:  lda     pad1_pressed
         bpl     L83F5
-        lda     $B7
+        lda     tool
         cmp     #$0D
         bne     L83BE
-        lda     $AD
+        lda     tool_states
         and     #$02
-        bne     L83EF
-L83BE:  jsr     LA498
-        jsr     LA4FD
-        farcall $83A7, $F7, $FD
-        bcs     L83EF
-        jsr     LA50A
-        jsr     LA55A
-        jsr     LA9D5
+        bne     UseToolRefused
+L83BE:  jsr     GetToolCost
+        jsr     GetCursorTile
+        farcall CheckBuildSite, $F7, $FD
+        bcs     UseToolRefused
+        jsr     PlaceToolTiles
+        jsr     ReconnectAroundTool
+        jsr     QueueRedrawAroundTool
         lda     #$FF
-        sta     $36
+        sta     funds_redraw
         jsr     PlaySfx08
-        jsr     LA452
-        jsr     LA475
-        lda     $B7
+        jsr     SetPresentYearIfType0F
+        jsr     RemovePlacedPresent
+        lda     tool
         cmp     #$0D
         bne     L83F5
         lda     #$FF
-        sta     $D6
+        sta     tool_label_request
         bne     L83F5
-L83EF:  jsr     L8428
+; Shared tail of ModeUseTool: RememberCursorTile, error sound (PlaySfx02), FinishModeStep
+UseToolRefused:
+        jsr     RememberCursorTile
         jsr     PlaySfx02
 L83F5:  jmp     FinishModeStep
 
-L83F8:  jsr     LA498
-        jsr     LA8BC
+; ModeUseTool path for tool 0 (uses bank $0D's $A8BC/$A551 and $CC instead of the placement checks)
+UseToolZero:
+        jsr     GetToolCost
+        jsr     BulldozeAtCursor
         bcs     L841E
-        jsr     LA551
-        jsr     LA9CF
+        jsr     ReconnectAroundStructure
+        jsr     QueueRedrawAroundStructure
         lda     #$FF
-        sta     $36
-        ldx     $CC
+        sta     funds_redraw
+        ldx     structure_size
         dex
         beq     L8418
-        inc     $06A0
+        inc     tile_anim_pending
         jsr     PlaySfx2_04
         jmp     FinishModeStep
 
@@ -527,420 +557,472 @@ L841E:  lda     $CD
         jsr     PlaySfx02
 L8425:  jmp     FinishModeStep
 
-L8428:  lda     $BC
+; Copies $BC/$BD to $050D/$050E, so holding A doesn't reapply a tool on the same spot. ($BC/$BD = the cursor's tile in the view)
+RememberCursorTile:
+        lda     cursor_tile_x
         sta     $050D
-        lda     $BD
+        lda     cursor_tile_y
         sta     $050E
         rts
 
-L8433:  jsr     L9CD4
+; Mode $04: RedrawMapRectRow
+ModeRedrawMapRect:
+        jsr     RedrawMapRectRow
         jmp     FinishModeStep
 
-L8439:  jsr     L9B20
+; Mode $05: RecolorToolbar
+ModeRecolorToolbar:
+        jsr     RecolorToolbar
         jmp     FinishModeStep
 
-L843F:  jsr     QueuesBusy
+; Mode $06 (sim_handshake set): asks for a redraw of the whole map view and all readouts, reloads the month palette and clears sim_handshake
+ModeSimHandshake:
+        jsr     QueuesBusy
         bcs     L8472
-        lda     $51
-        sta     $54
+        lda     view_x
+        sta     redraw_rect+1
         clc
         adc     #$18
-        sta     $55
-        lda     $52
-        sta     $56
+        sta     redraw_rect+2
+        lda     view_y
+        sta     redraw_rect+3
         clc
         adc     #$14
-        sta     $57
+        sta     redraw_rect+4
         lda     #$FF
-        sta     $53
+        sta     redraw_rect
         lda     #$00
         sta     sim_handshake
         lda     #$FF
-        sta     $0501
-        sta     $0513
-        sta     $0540
-        sta     $0541
-        sta     $36
-        jsr     L9FD0
+        sta     demand_meter_request
+        sta     date_redraw
+        sta     population_redraw
+        sta     bottom_text_redraw
+        sta     funds_redraw
+        jsr     LoadMonthPalette
 L8472:  jmp     FinishModeStep
 
-L8475:  jsr     QueuesBusy
+; Mode $0A ($053E set): ChooseTool0BVariant, then clears $053E
+ModeTool0BWindow:
+        jsr     QueuesBusy
         bcs     L8482
-        jsr     L8DC9
+        jsr     ChooseTool0BVariant
         lda     #$00
         sta     $053E
 L8482:  jmp     FinishModeStep
 
-L8485:  jsr     HideAllSprites
+; Mode $0B ($0102 set): runs top-panel menu $88. 5 = banner screen, 6 = CenterViewOnEvent, else opens window $88 at its saved place and runs it; a pick in window 3 runs bank $09 screen $0117
+ModeMenuWindow:
+        jsr     HideAllSprites
         lda     #$00
-        sta     $89
-        lda     $88
-        sta     $8A
+        sta     window_slot
+        lda     menu_number
+        sta     window_type
         cmp     #$05
-        beq     L850C
+        beq     RunBannerScreen
         cmp     #$06
         bne     L84A3
-        jsr     L9F32
+        jsr     CenterViewOnEvent
         lda     #$00
-        sta     $0102
+        sta     menu_request
         jmp     FinishModeStep
 
 L84A3:  asl     a
         tax
-        lda     $0744,x
-        sta     $93
+        lda     window_positions,x
+        sta     window_x
         inx
-        lda     $0744,x
-        sta     $95
-        jsr     LB341
-        jsr     L943F
-        jsr     L8FDB
+        lda     window_positions,x
+        sta     window_y
+        jsr     SetMenuIconExram83
+        jsr     OpenWindow
+        jsr     RunMenuWindow
         bcs     L84C9
-        jsr     L94AC
-        jsr     LB358
+        jsr     CloseWindow
+        jsr     SetMenuIconExram82
         lda     #$00
-        sta     $0102
+        sta     menu_request
         jmp     FinishModeStep
 
-L84C9:  ldx     $8A
+L84C9:  ldx     window_type
         cpx     #$03
         beq     L84DA
         lda     #$00
-        sta     $0102
+        sta     menu_request
         jsr     SetDefaultChrBanks
         jmp     FinishModeStep
 
-L84DA:  sta     $0117
+L84DA:  sta     menu_screen
         lda     #$02
-        sta     $40
+        sta     display_mode
         jsr     FadeOut
         farcall $A000, $00, $F9
         lda     #$00
-        sta     $0102
+        sta     menu_request
         jsr     SetDefaultChrBanks
-        jsr     LBF1F
-        jsr     LBF0E
+        jsr     RebuildScreen
+        jsr     ResetState0539
         lda     #$00
-        sta     $40
-        sta     $050B
-        jsr     L9FD0
+        sta     display_mode
+        sta     sprite_palette
+        jsr     LoadMonthPalette
         jsr     FadeIn
         jmp     FinishModeStep
 
-L8509:  inc     $0102
-L850C:  jsr     LA0AE
+; Mode $13 ($0515 set): increments $0102 and falls into RunBannerScreen
+ModeShowBanner:
+        inc     menu_request
+; Blanks a row, far-calls ShowBannerScreen (bank $03 with bank $04), restores the screen, clears $0102 and $0515
+RunBannerScreen:
+        jsr     QueueTileRowDF
         jsr     WaitForNmi
         lda     #$05
-        sta     $88
-        jsr     LB341
+        sta     menu_number
+        jsr     SetMenuIconExram83
         farcall ShowBannerScreen, $F4, $F3
-        jsr     LB358
-        jsr     LBF0E
-        lda     $0537
+        jsr     SetMenuIconExram82
+        jsr     ResetState0539
+        lda     banner_pad_combo
         cmp     #$03
         bne     L8530
-        sta     $0539
+        sta     ticker_active
 L8530:  lda     #$00
-        sta     $0102
-        sta     $0515
+        sta     menu_request
+        sta     banner_request
         jmp     FinishModeStep
 
-L853B:  jsr     QueuesBusy
+; Mode $0C ($0501 set): DrawDemandMeter, then clears $0501
+ModeDemandMeter:
+        jsr     QueuesBusy
         bcs     L8548
         jsr     DrawDemandMeter
         lda     #$00
-        sta     $0501
+        sta     demand_meter_request
 L8548:  jmp     FinishModeStep
 
-L854B:  jsr     QueuesBusy
+; Mode $0D ($0513 set): far-calls bank $03 $ADBE (builds digits from sim_year), then clears $0513
+ModeDrawDate:
+        jsr     QueuesBusy
         bcs     L855C
-        farcall $ADBE, $F7, $F3
+        farcall DrawDate, $F7, $F3
         lda     #$00
-        sta     $0513
+        sta     date_redraw
 L855C:  jmp     FinishModeStep
 
-L855F:  jsr     QueuesBusy
+; Mode $0E ($0532 set): increments $0535 and asks for a redraw of the whole map view. Tentative: $0535 is an animation frame used by the tile lookups in bank $0D
+ModeAnimateView:
+        jsr     QueuesBusy
         bcs     L8582
-        inc     $0535
-        lda     $51
-        sta     $54
+        inc     anim_frame
+        lda     view_x
+        sta     redraw_rect+1
         clc
         adc     #$18
-        sta     $55
-        lda     $52
-        sta     $56
+        sta     redraw_rect+2
+        lda     view_y
+        sta     redraw_rect+3
         clc
         adc     #$14
-        sta     $57
+        sta     redraw_rect+4
         lda     #$FF
-        sta     $53
+        sta     redraw_rect
         lda     #$00
         sta     $0532
 L8582:  jmp     FinishModeStep
 
-L8585:  jsr     QueuesBusy
+; Mode $0F ($36 set): far-calls bank $03 $A000 (builds digits from funds), then clears $36
+ModeDrawFunds:
+        jsr     QueuesBusy
         bcs     L8595
-        farcall $A000, $FC, $F3
+        farcall DrawFunds, $FC, $F3
         lda     #$00
-        sta     $36
+        sta     funds_redraw
 L8595:  jmp     FinishModeStep
 
-L8598:  jsr     QueuesBusy
+; Mode $10 ($0639 set): fades out, runs bank $09 at $A000 with $0117 = 2, then rebuilds the city screen and fades in; clears $0639 and $B9
+ModeBank09Screen:
+        jsr     QueuesBusy
         bcs     L85C8
         lda     #$02
-        sta     $0117
-        sta     $40
+        sta     menu_screen
+        sta     display_mode
         jsr     FadeOut
         farcall $A000, $00, $F9
-        jsr     LBF1F
+        jsr     RebuildScreen
         lda     #$00
-        sta     $40
-        sta     $050B
-        jsr     L9FD0
+        sta     display_mode
+        sta     sprite_palette
+        jsr     LoadMonthPalette
         jsr     FadeIn
-        jsr     LBF0E
+        jsr     ResetState0539
         lda     #$00
         sta     $0639
-        sta     $B9
+        sta     cursor_on_map
 L85C8:  jmp     FinishModeStep
 
-L85CB:  jsr     QueuesBusy
+; Mode $11 ($0540 set): far-calls bank $03 $BA63 (builds digits from population), then clears $0540
+ModeDrawPopulation:
+        jsr     QueuesBusy
         bcs     L85DC
-        farcall $BA63, $F7, $F3
+        farcall DrawPopulation, $F7, $F3
         lda     #$00
-        sta     $0540
+        sta     population_redraw
 L85DC:  jmp     FinishModeStep
 
-L85DF:  jsr     QueuesBusy
+; Mode $12 ($053F set): ChooseTool0CVariant, then clears $053F
+ModeTool0CWindow:
+        jsr     QueuesBusy
         bcs     L85EC
-        jsr     L8D52
+        jsr     ChooseTool0CVariant
         lda     #$00
         sta     $053F
 L85EC:  jmp     FinishModeStep
 
-L85EF:  jsr     QueuesBusy
+; Mode $16 ($0541 set): far-calls Bank07Start, which queues the $05B4-byte text at $05B5 on a row near the bottom; then clears $0541
+ModeDrawBottomText:
+        jsr     QueuesBusy
         bcs     L8600
         farcall Bank07Start, $F7, $F3
         lda     #$00
-        sta     $0541
+        sta     bottom_text_redraw
 L8600:  jmp     FinishModeStep
 
-L8603:  jmp     FinishModeStep
+; Mode $17: nothing to do this frame
+ModeIdle:
+        jmp     FinishModeStep
 
-L8606:  lda     $0639
+; Picks this frame's mode from the request flags and buttons, in a fixed priority order, and stores it in $38
+ChooseMode:
+        lda     $0639
         beq     L8610
         lda     #$10
-        jmp     L871C
+        jmp     StoreMode
 
-L8610:  lda     $40
+L8610:  lda     display_mode
         cmp     #$01
         bne     L861B
         lda     #$02
-        jmp     L871C
+        jmp     StoreMode
 
-L861B:  lda     $0102
+L861B:  lda     menu_request
         beq     L8625
         lda     #$0B
-        jmp     L871C
+        jmp     StoreMode
 
 L8625:  lda     $5C
         beq     L862E
         lda     #$04
-        jmp     L871C
+        jmp     StoreMode
 
-L862E:  lda     $39
+L862E:  lda     top_panel_request
         beq     L8637
         lda     #$00
-        jmp     L871C
+        jmp     StoreMode
 
-L8637:  lda     $3A
+L8637:  lda     left_panel_request
         beq     L8640
         lda     #$01
-        jmp     L871C
+        jmp     StoreMode
 
-L8640:  lda     $3C
+L8640:  lda     panels_shown
         and     #$03
         cmp     #$03
         beq     L865D
         lsr     a
         bcs     L8654
         lda     #$FF
-        sta     $39
+        sta     top_panel_request
         lda     #$00
-        jmp     L871C
+        jmp     StoreMode
 
 L8654:  lda     #$FF
-        sta     $3A
+        sta     left_panel_request
         lda     #$01
-        jmp     L871C
+        jmp     StoreMode
 
-L865D:  lda     $AC
+L865D:  lda     toolbar_recolor
         beq     L8666
         lda     #$05
-        jmp     L871C
+        jmp     StoreMode
 
 L8666:  lda     $053E
         beq     L8670
         lda     #$0A
-        jmp     L871C
+        jmp     StoreMode
 
 L8670:  lda     $053F
         beq     L867A
         lda     #$12
-        jmp     L871C
+        jmp     StoreMode
 
 L867A:  lda     $0526
         beq     L8684
         lda     #$14
-        jmp     L871C
+        jmp     StoreMode
 
-L8684:  lda     $0515
+L8684:  lda     banner_request
         beq     L868E
         lda     #$13
-        jmp     L871C
+        jmp     StoreMode
 
 L868E:  lda     pad1_pressed
         and     #$30
         beq     L8699
         lda     #$15
-        jmp     L871C
+        jmp     StoreMode
 
-L8699:  lda     $0541
+L8699:  lda     bottom_text_redraw
         beq     L86A3
         lda     #$16
-        jmp     L871C
+        jmp     StoreMode
 
-L86A3:  lda     $36
+L86A3:  lda     funds_redraw
         beq     L86AC
         lda     #$0F
-        jmp     L871C
+        jmp     StoreMode
 
-L86AC:  lda     $0513
+L86AC:  lda     date_redraw
         beq     L86B6
         lda     #$0D
-        jmp     L871C
+        jmp     StoreMode
 
-L86B6:  lda     $0540
+L86B6:  lda     population_redraw
         beq     L86C0
         lda     #$11
-        jmp     L871C
+        jmp     StoreMode
 
-L86C0:  lda     $D6
+L86C0:  lda     tool_label_request
         beq     L86C9
         lda     #$09
-        jmp     L871C
+        jmp     StoreMode
 
 L86C9:  lda     pad1_held
         and     #$40
         beq     L86D4
         lda     #$03
-        jmp     L871C
+        jmp     StoreMode
 
 L86D4:  lda     pad1_pressed
         and     #$80
         beq     L86E4
-        jsr     LA3FB
+        jsr     FindMenuItemAtCursor
         bcs     L86E4
         lda     #$07
-        jmp     L871C
+        jmp     StoreMode
 
 L86E4:  lda     pad1_repeat
         and     #$80
         beq     L86F3
-        lda     $B9
+        lda     cursor_on_map
         beq     L86F3
         lda     #$08
-        jmp     L871C
+        jmp     StoreMode
 
-L86F3:  lda     $53
+L86F3:  lda     redraw_rect
         beq     L86FC
         lda     #$04
-        jmp     L871C
+        jmp     StoreMode
 
-L86FC:  lda     $0501
+L86FC:  lda     demand_meter_request
         beq     L8706
         lda     #$0C
-        jmp     L871C
+        jmp     StoreMode
 
 L8706:  lda     sim_handshake
         beq     L8710
         lda     #$06
-        jmp     L871C
+        jmp     StoreMode
 
 L8710:  lda     $0532
         beq     L871A
         lda     #$0E
-        jmp     L871C
+        jmp     StoreMode
 
 L871A:  lda     #$17
-L871C:  sta     $38
+; Shared tail of ChooseMode: sta $38 / rts
+StoreMode:
+        sta     main_mode
         rts
 
-L871F:  jsr     QueuesBusy
+; If the queues are free: queues the 7x21-tile left panel (QueueLeftPanel), clears $3A, asks for a full map redraw ($53) and a toolbar recolor ($AC). Carry set if it had to wait
+DrawLeftPanel:
+        jsr     QueuesBusy
         bcs     L8745
-        jsr     L8746
+        jsr     QueueLeftPanel
         lda     #$00
-        sta     $3A
-        lda     $51
-        sta     $54
+        sta     left_panel_request
+        lda     view_x
+        sta     redraw_rect+1
         clc
         adc     #$18
-        sta     $55
-        lda     $52
-        sta     $56
+        sta     redraw_rect+2
+        lda     view_y
+        sta     redraw_rect+3
         clc
         adc     #$14
-        sta     $57
+        sta     redraw_rect+4
         lda     #$FF
-        sta     $53
-        jsr     LB33C
+        sta     redraw_rect
+        jsr     SetFlagAC
         clc
 L8745:  rts
 
-L8746:  jsr     L89B0
-        jsr     L8A19
-        jsr     L8A93
+; LeftPanelAddress, then queues the panel's tiles and ExRAM bytes
+QueueLeftPanel:
+        jsr     LeftPanelAddress
+        jsr     QueueLeftPanelTiles
+        jsr     QueueLeftPanelExram
         rts
 
-L8750:  jsr     QueuesBusy
+; If the queues are free, draws map tiles over the left panel (QueueHideLeftPanel). Carry set if it had to wait
+HideLeftPanel:
+        jsr     QueuesBusy
         bcs     L8759
-        jsr     L875A
+        jsr     QueueHideLeftPanel
         clc
 L8759:  rts
 
-L875A:  jsr     L89B0
-        jsr     L8B10
+; LeftPanelAddress, then QueueMapOverLeftPanel
+QueueHideLeftPanel:
+        jsr     LeftPanelAddress
+        jsr     QueueMapOverLeftPanel
         rts
 
-L8761:  jsr     QueuesBusy
+; If the queues are free: queues the 32x7-tile top panel from bank $0D templates and clears $39. Carry set if it had to wait
+DrawTopPanel:
+        jsr     QueuesBusy
         bcs     L8774
-        jsr     L8858
-        jsr     L88BD
-        jsr     L8935
+        jsr     TopPanelAddress
+        jsr     QueueTopPanelTiles
+        jsr     QueueTopPanelExram
         lda     #$00
-        sta     $39
+        sta     top_panel_request
         clc
 L8774:  rts
 
-L8775:  jsr     QueuesBusy
+; If the queues are free, draws the map rows above the view over the top panel
+HideTopPanel:
+        jsr     QueuesBusy
         bcs     L8780
-        jsr     L8858
-        jsr     L8781
+        jsr     TopPanelAddress
+        jsr     QueueMapOverTopPanel
 L8780:  rts
 
-L8781:  lda     ppu_queue_write
+; Queues 7 rows of map tiles (from map row $52-7, column $51-7) over the top panel, wrapping at the nametable bottom
+QueueMapOverTopPanel:
+        lda     ppu_queue_write
         sta     $0544
         lda     ram_queue_write
         sta     $0545
-        lda     $51
+        lda     view_x
         sec
         sbc     #$07
         sta     $0542
-        lda     $52
+        lda     view_y
         sec
         sbc     #$07
         sta     $0543
-L879B:  jsr     L87D3
+L879B:  jsr     QueueMapRowOverTopPanel
         inc     $0543
         lda     $7A
         clc
@@ -968,7 +1050,9 @@ L87C8:  lda     $0544
         stx     ram_queue_write
         rts
 
-L87D3:  ldx     $0544
+; Queues one 32-tile row of map graphics (tiles and ExRAM) at $7A/$7B, wrapping at the nametable's right edge
+QueueMapRowOverTopPanel:
+        ldx     $0544
         lda     $7A
         and     #$E0
         sta     ppu_queue,x
@@ -998,39 +1082,41 @@ L87D3:  ldx     $0544
         lda     $0542
         clc
         adc     $7E
-        sta     $5A
+        sta     tile_x
         lda     $0543
-        sta     $5B
+        sta     tile_y
         lda     #$20
         sec
         sbc     $7E
         sta     $0547
         sec
-L8823:  jsr     L9E6E
+L8823:  jsr     GetCellGfx
         ldx     $0544
-        lda     $6C
+        lda     tile_chr
         sta     ppu_queue,x
         inx
         stx     $0544
         ldx     $0545
-        lda     $6D
+        lda     tile_exram
         sta     ram_queue,x
         inx
         stx     $0545
         dec     $0546
         beq     L8857
-        inc     $5A
+        inc     tile_x
         dec     $0547
         bne     L8823
         lda     #$20
         sta     $0547
         lda     $0542
-        sta     $5A
+        sta     tile_x
         sec
         bcs     L8823
 L8857:  rts
 
-L8858:  lda     $3E
+; Nametable address of the top panel ($7A/$7B, 7 rows above the scroll row) and its split at the bottom/right edges ($7C/$7D rows, $7E columns)
+TopPanelAddress:
+        lda     scroll_y
         lsr     a
         sec
         sbc     #$07
@@ -1043,7 +1129,7 @@ L8862:  pha
         lda     MMC5_MUL_A
         ldx     MMC5_MUL_B
         sta     tmp0
-        lda     $3D
+        lda     scroll_x
         lsr     a
         clc
         adc     tmp0
@@ -1084,7 +1170,9 @@ L88AB:  lda     $7A
 L88BA:  sta     $7E
         rts
 
-L88BD:  lda     #$D6
+; Queues the top panel's 7 rows of tiles from bank $0D's $B4D6 template
+QueueTopPanelTiles:
+        lda     #$D6
         sta     tmp0
         lda     #$B4
         sta     tmp0+1
@@ -1147,7 +1235,9 @@ L8920:  lda     tmp4+1
 L8932:  stx     ppu_queue_write
         rts
 
-L8935:  lda     #$B7
+; Queues the top panel's ExRAM bytes from bank $0D's $B5B7 template
+QueueTopPanelExram:
+        lda     #$B7
         sta     tmp0
         lda     #$B5
         sta     tmp0+1
@@ -1212,7 +1302,9 @@ L899B:  lda     tmp4+1
 L89AD:  stx     ram_queue_write
         rts
 
-L89B0:  lda     $3E
+; Nametable address of the left panel ($7A/$7B, at the scroll position) and its splits ($7C/$7D rows of 21, $7E/$7F columns of 7)
+LeftPanelAddress:
+        lda     scroll_y
         lsr     a
         ldx     #$20
         stx     MMC5_MUL_B
@@ -1220,7 +1312,7 @@ L89B0:  lda     $3E
         lda     MMC5_MUL_A
         ldx     MMC5_MUL_B
         sta     tmp0
-        lda     $3D
+        lda     scroll_x
         lsr     a
         clc
         adc     tmp0
@@ -1237,7 +1329,7 @@ L89B0:  lda     $3E
         sta     $7A
         lda     #$20
         sta     $7B
-L89E2:  lda     $3E
+L89E2:  lda     scroll_y
         lsr     a
         cmp     #$0A
         bcc     L89F5
@@ -1268,7 +1360,9 @@ L8A10:  lda     #$07
         sta     $7F
         rts
 
-L8A19:  ldy     #$00
+; Queues the left panel's tiles column by column from bank $0D's $B75E template (7 x 21)
+QueueLeftPanelTiles:
+        ldy     #$00
         ldx     ppu_queue_read
         lda     $7A
         sta     tmp0
@@ -1331,7 +1425,9 @@ L8A75:  inc     tmp0
 L8A90:  stx     ppu_queue_write
         rts
 
-L8A93:  ldy     #$00
+; Queues the left panel's ExRAM bytes column by column from bank $0D's $B7F1 template
+QueueLeftPanelExram:
+        ldy     #$00
         ldx     ram_queue_read
         lda     $7A
         sta     tmp0
@@ -1396,28 +1492,30 @@ L8AF2:  inc     tmp0
 L8B0D:  stx     ram_queue_write
         rts
 
-L8B10:  lda     ppu_queue_write
+; Queues the 7 map columns left of the view ($51-7 to $51-1) over the left panel
+QueueMapOverLeftPanel:
+        lda     ppu_queue_write
         sta     $80
         lda     ram_queue_write
         sta     $81
-        lda     $51
-        sta     $55
+        lda     view_x
+        sta     redraw_rect+2
         sec
         sbc     #$07
-        sta     $54
-        lda     $52
-        sta     $56
+        sta     redraw_rect+1
+        lda     view_y
+        sta     redraw_rect+3
         clc
         adc     #$15
-        sta     $57
-L8B2A:  lda     $54
-        cmp     $55
+        sta     redraw_rect+4
+L8B2A:  lda     redraw_rect+1
+        cmp     redraw_rect+2
         beq     L8B56
-        sta     $5A
-        lda     $56
-        sta     $5B
-        jsr     L8B5F
-        inc     $54
+        sta     tile_x
+        lda     redraw_rect+3
+        sta     tile_y
+        jsr     QueueMapColumnOverLeftPanel
+        inc     redraw_rect+1
         dec     $7E
         beq     L8B43
         inc     $7A
@@ -1438,7 +1536,9 @@ L8B56:  lda     $80
         stx     ram_queue_write
         rts
 
-L8B5F:  ldx     $80
+; Queues one column of map graphics (tiles and ExRAM) at $7A/$7B, written downwards, wrapping at the nametable bottom
+QueueMapColumnOverLeftPanel:
+        ldx     $80
         lda     $7A
         sta     ppu_queue,x
         inx
@@ -1468,18 +1568,18 @@ L8B5F:  ldx     $80
         lda     $7D
         sta     $83
 L8B98:  sec
-        jsr     L9E6E
+        jsr     GetCellGfx
         ldx     $80
-        lda     $6C
+        lda     tile_chr
         sta     ppu_queue,x
         inx
         stx     $80
         ldx     $81
-        lda     $6D
+        lda     tile_exram
         sta     ram_queue,x
         inx
         stx     $81
-        inc     $5B
+        inc     tile_y
         clc
         dec     $82
         bne     L8B98
@@ -1518,7 +1618,9 @@ L8B98:  sec
 
 L8BF8:  rts
 
-L8BF9:  lda     bank_A000
+; Maps bank $02 and queues the 12-tile label for the selected tool $B7 (variant from $C8/$C9, or slot $0527 for tool $0D) on the last row of the top panel. Tentative: the tool's name
+DrawToolLabel:
+        lda     bank_A000
         pha
         lda     #$F2
         sta     bank_A000
@@ -1527,37 +1629,37 @@ L8BF9:  lda     bank_A000
         sta     tmp0
         lda     ram_queue_write
         sta     tmp0+1
-        jsr     L8C6F
-        lda     $B7
+        jsr     ToolLabelAddress
+        lda     tool
         cmp     #$0B
         bne     L8C1D
-        ldx     $C8
+        ldx     tool0B_variant
         beq     L8C3A
         clc
         adc     #$03
         bcc     L8C3A
 L8C1D:  cmp     #$0C
         bne     L8C28
-        ldx     $C9
+        ldx     tool0C_variant
         beq     L8C3A
         clc
         adc     #$03
 L8C28:  cmp     #$0D
         bne     L8C3A
-        ldx     $0527
-        ldy     $0616,x
+        ldx     chosen_slot
+        ldy     building_slots,x
         dey
         bpl     L8C37
         ldy     #$0F
-L8C37:  lda     L8C5F,y
+L8C37:  lda     Tool0DLabels,y
 L8C3A:  ldx     #$0C
         stx     MMC5_MUL_B
         sta     MMC5_MUL_A
         lda     MMC5_MUL_A
         ldx     MMC5_MUL_B
         sta     $D7
-        jsr     L8CB8
-        jsr     L8D06
+        jsr     QueueToolLabelTiles
+        jsr     QueueToolLabelExram
         lda     tmp0
         sta     ppu_queue_write
         lda     tmp0+1
@@ -1567,9 +1669,13 @@ L8C3A:  ldx     #$0C
         sta     MMC5_PRG_BANK_A000
         rts
 
-L8C5F:  .byte   $0D,$0D,$0D,$0D,$0D,$0D,$0D,$0D
+; Label number for tool $0D, indexed by the slot value $0616,x minus 1 (0 uses the last entry)
+Tool0DLabels:
+        .byte   $0D,$0D,$0D,$0D,$0D,$0D,$0D,$0D
         .byte   $0D,$0D,$0D,$0D,$0D,$0D,$0D,$10
-L8C6F:  lda     $3E
+; Nametable address of the tool label ($7A/$7B) and its split at the right edge ($7E/$7F)
+ToolLabelAddress:
+        lda     scroll_y
         lsr     a
         sec
         sbc     #$01
@@ -1585,7 +1691,7 @@ L8C79:  ldx     #$20
         clc
         adc     #$20
         sta     $7B
-        lda     $3D
+        lda     scroll_x
         lsr     a
         clc
         adc     #$12
@@ -1612,7 +1718,9 @@ L8CAF:  lda     #$0C
         sta     $7F
         rts
 
-L8CB8:  ldx     tmp0
+; Queues 12 label tiles from bank $02's $A6CF + $D7
+QueueToolLabelTiles:
+        ldx     tmp0
         lda     $7E
         sta     tmp2
         lda     $7F
@@ -1653,7 +1761,9 @@ L8CD6:  lda     $A6CF,y
 L8D03:  stx     tmp0
         rts
 
-L8D06:  ldx     tmp0+1
+; Queues 12 label ExRAM bytes from bank $02's $A79B + $D7
+QueueToolLabelExram:
+        ldx     tmp0+1
         lda     $7A
         sta     ram_queue,x
         inx
@@ -1694,14 +1804,16 @@ L8D1F:  lda     $A79B,y
 L8D4F:  stx     tmp0+1
         rts
 
-L8D52:  jsr     HideAllSprites
-        jsr     L8DB6
+; Opens window $0A; Left/Right/Up/Down flips $C9 between 0 and 1 (tool size $C0 becomes 3 or 4) and redraws the label; A or B closes it
+ChooseTool0CVariant:
+        jsr     HideAllSprites
+        jsr     OpenTool0CWindow
         lda     #$FF
         sta     $37
-        jsr     L8BF9
+        jsr     DrawToolLabel
 L8D5F:  jsr     WaitForNmi
         jsr     HideAllSprites
-        lda     $C9
+        lda     tool0C_variant
         asl     a
         asl     a
         asl     a
@@ -1711,11 +1823,11 @@ L8D5F:  jsr     WaitForNmi
         clc
         adc     tmp0
         adc     #$3B
-        sta     $4B
+        sta     sprite_x
         lda     #$C2
-        sta     $4C
+        sta     sprite_y
         lda     #$00
-        sta     $4A
+        sta     sprite_id
         jsr     DrawMetaspriteFlip
         lda     pad1_pressed
         and     #$0F
@@ -1725,43 +1837,47 @@ L8D5F:  jsr     WaitForNmi
         beq     L8D5F
         bne     L8DAF
 L8D8E:  jsr     PlaySfx2_40
-        lda     $C9
+        lda     tool0C_variant
         beq     L8DA3
         lda     #$03
-        sta     $C0
+        sta     tool_size
         lda     #$00
-        sta     $C9
-        jsr     L8BF9
+        sta     tool0C_variant
+        jsr     DrawToolLabel
         jmp     L8D5F
 
 L8DA3:  lda     #$04
-        sta     $C0
-        inc     $C9
-        jsr     L8BF9
+        sta     tool_size
+        inc     tool0C_variant
+        jsr     DrawToolLabel
         jmp     L8D5F
 
 L8DAF:  jsr     HideAllSprites
-        jsr     L94AC
+        jsr     CloseWindow
         rts
 
-L8DB6:  lda     #$00
-        sta     $89
+; Opens window type $0A at tile (4,16) in slot 0
+OpenTool0CWindow:
+        lda     #$00
+        sta     window_slot
         lda     #$0A
-        sta     $8A
+        sta     window_type
         lda     #$04
-        sta     $93
+        sta     window_x
         lda     #$10
-        sta     $95
-        jmp     L943F
+        sta     window_y
+        jmp     OpenWindow
 
-L8DC9:  jsr     HideAllSprites
-        jsr     L8E25
+; Opens window 6; the d-pad flips $C8 between 0 and 1 and redraws the label; A or B closes it
+ChooseTool0BVariant:
+        jsr     HideAllSprites
+        jsr     OpenTool0BWindow
         lda     #$FF
         sta     $37
-        jsr     L8BF9
+        jsr     DrawToolLabel
 L8DD6:  jsr     WaitForNmi
         jsr     HideAllSprites
-        lda     $C8
+        lda     tool0B_variant
         asl     a
         asl     a
         asl     a
@@ -1771,11 +1887,11 @@ L8DD6:  jsr     WaitForNmi
         clc
         adc     tmp0
         adc     #$4B
-        sta     $4B
+        sta     sprite_x
         lda     #$B2
-        sta     $4C
+        sta     sprite_y
         lda     #$00
-        sta     $4A
+        sta     sprite_id
         jsr     DrawMetaspriteFlip
         lda     pad1_pressed
         and     #$0F
@@ -1785,33 +1901,35 @@ L8DD6:  jsr     WaitForNmi
         beq     L8DD6
         bne     L8E1E
 L8E05:  jsr     PlaySfx2_40
-        lda     $C8
+        lda     tool0B_variant
         beq     L8E16
         lda     #$00
-        sta     $C8
-        jsr     L8BF9
+        sta     tool0B_variant
+        jsr     DrawToolLabel
         jmp     L8DD6
 
-L8E16:  inc     $C8
-        jsr     L8BF9
+L8E16:  inc     tool0B_variant
+        jsr     DrawToolLabel
         jmp     L8DD6
 
 L8E1E:  jsr     HideAllSprites
-        jsr     L94AC
+        jsr     CloseWindow
         rts
 
-L8E25:  lda     #$00
-        sta     $89
+; Opens window type 6 at tile (6,14) in slot 0
+OpenTool0BWindow:
+        lda     #$00
+        sta     window_slot
         lda     #$06
-        sta     $8A
-        sta     $93
+        sta     window_type
+        sta     window_x
         lda     #$0E
-        sta     $95
-        jmp     L943F
+        sta     window_y
+        jmp     OpenWindow
 
 ; Nothing refers to it. Works out a nametable address from the scroll position for a 10-tile-wide window
 UnusedWindowPosition:
-        lda     $3E
+        lda     scroll_y
         lsr     a
         sta     tmp0
         clc
@@ -1829,7 +1947,7 @@ L8E44:  ldx     #$20
         clc
         adc     #$20
         sta     $7B
-        lda     $3D
+        lda     scroll_x
         lsr     a
         sta     tmp0+1
         clc
@@ -1914,57 +2032,59 @@ L8EA0:  lda     #$04
         .byte   $7D,$7E,$79,$7C,$7F,$7B,$80,$77
         .byte   $73,$75,$75,$75,$75,$75,$75,$75
         .byte   $75,$78
-L8FDB:  lda     #$36
+; Moves a hand cursor in the open menu window until A picks an item that closes it (carry set, A = item) or B cancels (carry clear). A on the window's top-left corner drags the window
+RunMenuWindow:
+        lda     #$36
         sta     MMC5_CHR_BANK3
-        jsr     L9088
-        lda     $88
+        jsr     SetMenuCursorBounds
+        lda     menu_number
         cmp     #$03
         bne     L8FF3
         lda     $A3
-        sta     $A1
+        sta     menu_cursor_x
         lda     $A4
-        sta     $A2
+        sta     menu_cursor_y
         bne     L8FFB
 L8FF3:  lda     $A5
-        sta     $A1
+        sta     menu_cursor_x
         lda     $A6
-        sta     $A2
+        sta     menu_cursor_y
 L8FFB:  jsr     WaitForNmi
-        jsr     L90AF
-        lda     $88
+        jsr     MoveMenuCursor
+        lda     menu_number
         cmp     #$03
         bne     L900F
-        lda     $A1
+        lda     menu_cursor_x
         sta     $A3
-        lda     $A2
+        lda     menu_cursor_y
         sta     $A4
 L900F:  lda     pad1_held
         and     #$80
         bne     L9018
-        jsr     L924A
+        jsr     DropWindow
 L9018:  lda     pad1_held
         beq     L907F
         lda     pad1_pressed
         beq     L9064
         and     #$80
         beq     L904E
-        lda     $A2
+        lda     menu_cursor_y
         lsr     a
         lsr     a
         lsr     a
-        cmp     $95
+        cmp     window_y
         beq     L9073
-        jsr     L9291
+        jsr     PickMenuItem
         bcc     L907F
         pha
-        lda     $88
+        lda     menu_number
         cmp     #$04
         beq     L904A
         jsr     HideAllSprites
         jsr     WaitForNmi
         jsr     SetDefaultChrBanks
         lda     #$00
-        sta     $0514
+        sta     menu_cursor_blink
         pla
         sec
         rts
@@ -1979,41 +2099,43 @@ L9054:  jsr     HideAllSprites
         jsr     WaitForNmi
         jsr     SetDefaultChrBanks
         lda     #$00
-        sta     $0514
+        sta     menu_cursor_blink
         clc
         rts
 
 L9064:  lda     pad1_held
         and     #$80
         beq     L907F
-        lda     $A2
+        lda     menu_cursor_y
         lsr     a
         lsr     a
         lsr     a
-        cmp     $95
+        cmp     window_y
         bne     L907F
-L9073:  lda     $A1
+L9073:  lda     menu_cursor_x
         lsr     a
         lsr     a
         lsr     a
-        cmp     $93
+        cmp     window_x
         bne     L907F
-        jsr     L9241
-L907F:  jsr     L938F
+        jsr     StartWindowDrag
+L907F:  jsr     DrawMenuMarks
         jsr     HideUnusedSprites
         jmp     L8FFB
 
-L9088:  lda     $93
+; Cursor limits in pixels from the window's position and size: $A5/$A6 minimum, $A7/$A8 maximum
+SetMenuCursorBounds:
+        lda     window_x
         asl     a
         asl     a
         asl     a
         sta     $A5
-        lda     $95
+        lda     window_y
         asl     a
         asl     a
         asl     a
         sta     $A6
-        lda     $8F
+        lda     window_width
         asl     a
         asl     a
         asl     a
@@ -2022,7 +2144,7 @@ L9088:  lda     $93
         bcc     L90A2
         lda     #$FF
 L90A2:  sta     $A7
-        lda     $91
+        lda     window_height
         asl     a
         asl     a
         asl     a
@@ -2031,16 +2153,18 @@ L90A2:  sta     $A7
         sta     $A8
         rts
 
-L90AF:  lda     $A9
+; Moves the menu cursor $A1/$A2 two pixels per frame with the d-pad, inside the window; blinks it via $0514. While dragging, DragWindowOutline instead
+MoveMenuCursor:
+        lda     window_dragging
         beq     L90B6
-        jmp     L9143
+        jmp     DragWindowOutline
 
 L90B6:  lda     pad1_held
         and     #$0F
         lsr     a
         bcc     L90D1
         pha
-        lda     $A1
+        lda     menu_cursor_x
         clc
         adc     #$02
         bcs     L90C9
@@ -2049,24 +2173,24 @@ L90B6:  lda     pad1_held
 L90C9:  lda     $A7
         sec
         sbc     #$01
-L90CE:  sta     $A1
+L90CE:  sta     menu_cursor_x
         pla
 L90D1:  lsr     a
         bcc     L90E5
         pha
-        lda     $A1
+        lda     menu_cursor_x
         sec
         sbc     #$02
         bcc     L90E0
         cmp     $A5
         bcs     L90E2
 L90E0:  lda     $A5
-L90E2:  sta     $A1
+L90E2:  sta     menu_cursor_x
         pla
 L90E5:  lsr     a
         bcc     L90FC
         pha
-        lda     $A2
+        lda     menu_cursor_y
         clc
         adc     #$02
         bcs     L90F4
@@ -2075,45 +2199,47 @@ L90E5:  lsr     a
 L90F4:  lda     $A8
         sec
         sbc     #$01
-L90F9:  sta     $A2
+L90F9:  sta     menu_cursor_y
         pla
 L90FC:  lsr     a
         bcc     L910E
-        lda     $A2
+        lda     menu_cursor_y
         sec
         sbc     #$02
         bcc     L910A
         cmp     $A6
         bcs     L910C
 L910A:  lda     $A6
-L910C:  sta     $A2
+L910C:  sta     menu_cursor_y
 L910E:  lda     pad1_held
         beq     L9117
         lda     #$FF
-        sta     $0514
-L9117:  lda     $0514
+        sta     menu_cursor_blink
+L9117:  lda     menu_cursor_blink
         bmi     L9122
         and     #$0F
         cmp     #$0A
         bcs     L9133
 L9122:  lda     #$00
-        sta     $4A
-        sta     $49
-        lda     $A1
-        sta     $4B
-        lda     $A2
-        sta     $4C
+        sta     sprite_id
+        sta     sprite_attr
+        lda     menu_cursor_x
+        sta     sprite_x
+        lda     menu_cursor_y
+        sta     sprite_y
         jsr     DrawMetaspriteFlip
-L9133:  ldx     $0514
+L9133:  ldx     menu_cursor_blink
         bmi     L9142
         inx
         cpx     #$20
         bcc     L913F
         ldx     #$00
-L913F:  stx     $0514
+L913F:  stx     menu_cursor_blink
 L9142:  rts
 
-L9143:  lda     $8F
+; Moves $A1/$A2 with the d-pad (kept on screen) and draws the window's four corner sprites there
+DragWindowOutline:
+        lda     window_width
         asl     a
         asl     a
         asl     a
@@ -2121,7 +2247,7 @@ L9143:  lda     $8F
         clc
         adc     #$01
         sta     tmp0
-        lda     $91
+        lda     window_height
         asl     a
         asl     a
         asl     a
@@ -2134,91 +2260,91 @@ L9143:  lda     $8F
         lsr     a
         bcc     L9173
         pha
-        lda     $A1
+        lda     menu_cursor_x
         clc
         adc     #$02
         bcs     L916E
         cmp     tmp0
         bcc     L9170
 L916E:  lda     tmp0
-L9170:  sta     $A1
+L9170:  sta     menu_cursor_x
         pla
 L9173:  lsr     a
         bcc     L9183
         pha
-        lda     $A1
+        lda     menu_cursor_x
         sec
         sbc     #$02
         bcs     L9180
         lda     #$00
-L9180:  sta     $A1
+L9180:  sta     menu_cursor_x
         pla
 L9183:  lsr     a
         bcc     L9197
         pha
-        lda     $A2
+        lda     menu_cursor_y
         clc
         adc     #$02
         bcs     L9192
         cmp     tmp0+1
         bcc     L9194
 L9192:  lda     tmp0+1
-L9194:  sta     $A2
+L9194:  sta     menu_cursor_y
         pla
 L9197:  lsr     a
         bcc     L91A7
-        lda     $A2
+        lda     menu_cursor_y
         sec
         sbc     #$02
         cmp     #$28
         bcs     L91A5
         lda     #$28
-L91A5:  sta     $A2
+L91A5:  sta     menu_cursor_y
 L91A7:  lda     #$00
-        sta     $4A
-        sta     $49
-        lda     $A1
-        sta     $4B
-        lda     $A2
-        sta     $4C
+        sta     sprite_id
+        sta     sprite_attr
+        lda     menu_cursor_x
+        sta     sprite_x
+        lda     menu_cursor_y
+        sta     sprite_y
         jsr     DrawMetaspriteFlip
-        lda     $8F
+        lda     window_width
         sec
         sbc     #$01
         asl     a
         asl     a
         asl     a
         clc
-        adc     $A1
+        adc     menu_cursor_x
         sta     tmp0
-        lda     $91
+        lda     window_height
         sec
         sbc     #$01
         asl     a
         asl     a
         asl     a
         clc
-        adc     $A2
+        adc     menu_cursor_y
         sta     tmp0+1
         ldx     oam_used
         ldy     #$00
-        lda     $A2
+        lda     menu_cursor_y
         sta     oam_buffer,x
         inx
-        lda     L9246,y
+        lda     WindowCornerTiles,y
         iny
         sta     oam_buffer,x
         inx
         lda     #$00
         sta     oam_buffer,x
         inx
-        lda     $A1
+        lda     menu_cursor_x
         sta     oam_buffer,x
         inx
-        lda     $A2
+        lda     menu_cursor_y
         sta     oam_buffer,x
         inx
-        lda     L9246,y
+        lda     WindowCornerTiles,y
         iny
         sta     oam_buffer,x
         inx
@@ -2231,20 +2357,20 @@ L91A7:  lda     #$00
         lda     tmp0+1
         sta     oam_buffer,x
         inx
-        lda     L9246,y
+        lda     WindowCornerTiles,y
         iny
         sta     oam_buffer,x
         inx
         lda     #$00
         sta     oam_buffer,x
         inx
-        lda     $A1
+        lda     menu_cursor_x
         sta     oam_buffer,x
         inx
         lda     tmp0+1
         sta     oam_buffer,x
         inx
-        lda     L9246,y
+        lda     WindowCornerTiles,y
         iny
         sta     oam_buffer,x
         inx
@@ -2257,70 +2383,78 @@ L91A7:  lda     #$00
         stx     oam_used
         rts
 
-L9241:  lda     #$FF
-        sta     $A9
+; $A9 = $FF
+StartWindowDrag:
+        lda     #$FF
+        sta     window_dragging
         rts
 
-L9246:  .byte   $E0,$E1,$E2,$E3
-L924A:  lda     $A9
+; Sprite tiles for the four corners of a dragged window
+WindowCornerTiles:
+        .byte   $E0,$E1,$E2,$E3
+; When a drag ends: if the place changed, closes the window, stores its new tile position in $0744 and reopens it there; clears $A9
+DropWindow:
+        lda     window_dragging
         bne     L924F
         rts
 
 L924F:  jsr     HideAllSprites
-        lda     $A1
+        lda     menu_cursor_x
         and     #$F8
         cmp     $A5
         bne     L9262
-        lda     $A2
+        lda     menu_cursor_y
         and     #$F8
         cmp     $A6
         beq     L928C
-L9262:  jsr     L94AC
-        lda     $8A
+L9262:  jsr     CloseWindow
+        lda     window_type
         asl     a
         tax
-        lda     $A1
+        lda     menu_cursor_x
         and     #$F8
-        sta     $A1
+        sta     menu_cursor_x
         lsr     a
         lsr     a
         lsr     a
-        sta     $0744,x
-        sta     $93
+        sta     window_positions,x
+        sta     window_x
         inx
-        lda     $A2
+        lda     menu_cursor_y
         and     #$F8
-        sta     $A2
+        sta     menu_cursor_y
         lsr     a
         lsr     a
         lsr     a
-        sta     $0744,x
-        sta     $95
-        jsr     L943F
-        jsr     L9088
+        sta     window_positions,x
+        sta     window_y
+        jsr     OpenWindow
+        jsr     SetMenuCursorBounds
 L928C:  lda     #$00
-        sta     $A9
+        sta     window_dragging
         rts
 
-L9291:  lda     $A1
+; Hit-tests the cursor against the window's 3x3-tile item boxes. Window 0 sets game_speed, 1 toggles a $060A bit, 2 toggles a $33 bit, 4 far-calls bank $03 $AF52; others return carry set with A = item
+PickMenuItem:
+        lda     menu_cursor_x
         lsr     a
         lsr     a
         lsr     a
         sec
-        sbc     $93
+        sbc     window_x
         sta     tmp0
-        lda     $A2
+        lda     menu_cursor_y
         lsr     a
         lsr     a
         lsr     a
         sec
-        sbc     $95
+        sbc     window_y
         sta     tmp0+1
-        ldy     $8A
-        ldx     L934B,y
-        lda     L9351,y
+        ldy     window_type
+        ldx     MenuItemCounts,y
+        lda     MenuItemBoxesLo,y
         sta     tmp2
-        lda     L9357,y
+        lda     MenuItemBoxesHi,y
         sta     tmp2+1
         ldy     #$00
         sty     tmp4+1
@@ -2343,7 +2477,7 @@ L92B8:  lda     (tmp2),y
         bcc     L92F5
         cmp     tmp4
         bcs     L92F5
-        ldx     $8A
+        ldx     window_type
         cpx     #$04
         beq     L9331
         pha
@@ -2373,15 +2507,15 @@ L92FD:  lda     tmp4+1
         rts
 
 L9304:  ldx     tmp4+1
-        lda     $060A
-        eor     L9345,x
-        sta     $060A
+        lda     option_flags
+        eor     MenuToggleBits,x
+        sta     option_flags
         and     #$08
         bne     L9317
         lda     #$80
         bne     L931D
 L9317:  ldy     city_class
-        lda     L933F,y
+        lda     CityClassSongs,y
 L931D:  cmp     $07F6
         beq     L9324
         sta     music_request
@@ -2389,40 +2523,52 @@ L9324:  clc
         rts
 
 L9326:  ldx     tmp4+1
-        lda     $33
-        eor     L9345,x
-        sta     $33
+        lda     disaster_request
+        eor     MenuToggleBits,x
+        sta     disaster_request
         clc
         rts
 
 L9331:  ldx     tmp4+1
-        farcall $AF52, $F7, $F3
+        farcall RunSaveMenuChoice, $F7, $F3
         lda     #$00
-        sta     $89
+        sta     window_slot
         rts
 
-L933F:  .byte   $08,$20,$41,$42,$44,$48
-L9345:  .byte   $01,$02,$04,$08,$10,$20
-L934B:  .byte   $04,$04,$06,$06,$04,$01
-L9351:  .byte   $5D,$65,$6D,$79,$85,$8D
-L9357:  .byte   $93,$93,$93,$93,$93,$93,$02,$04
+; music_request value for each city_class, used when the music option is switched back on
+CityClassSongs:
+        .byte   $08,$20,$41,$42,$44,$48
+; Bit masks $01-$20 toggled by the items of menu windows 1 and 2
+MenuToggleBits:
+        .byte   $01,$02,$04,$08,$10,$20
+; Number of item boxes in menu windows 0-5
+MenuItemCounts:
+        .byte   $04,$04,$06,$06,$04,$01
+; Low bytes of pointers to each menu window's item boxes (x,y pairs at $935D-$938E)
+MenuItemBoxesLo:
+        .byte   $5D,$65,$6D,$79,$85,$8D
+; High bytes of the same pointers; the 50 bytes of item boxes follow
+MenuItemBoxesHi:
+        .byte   $93,$93,$93,$93,$93,$93,$02,$04
         .byte   $08,$04,$02,$09,$08,$09,$02,$04
         .byte   $08,$04,$02,$0A,$08,$0A,$02,$04
         .byte   $06,$04,$0A,$04,$02,$09,$06,$09
         .byte   $0A,$09,$02,$04,$0A,$04,$02,$09
         .byte   $06,$04,$06,$09,$0A,$09,$03,$04
         .byte   $08,$04,$03,$09,$08,$09,$01,$01
-L938F:  lda     $93
+; Draws a mark sprite on each item that is on: menu 0 the current game_speed, menu 1 the set bits 0-3 of $060A, menu 2 the set bits 0-5 of $33
+DrawMenuMarks:
+        lda     window_x
         asl     a
         asl     a
         asl     a
         sta     $AA
-        lda     $95
+        lda     window_y
         asl     a
         asl     a
         asl     a
         sta     $AB
-        ldx     $8A
+        ldx     window_type
         beq     L93A8
         dex
         beq     L93C6
@@ -2431,39 +2577,39 @@ L938F:  lda     $93
         rts
 
 L93A8:  ldx     game_speed
-        lda     L9423,x
+        lda     SpeedMarkX,x
         clc
         adc     $AA
-        sta     $4B
-        lda     L9427,x
+        sta     sprite_x
+        lda     SpeedMarkY,x
         clc
         adc     $AB
-        sta     $4C
+        sta     sprite_y
         lda     #$05
-        sta     $4A
+        sta     sprite_id
         lda     #$00
-        sta     $49
+        sta     sprite_attr
         jmp     DrawMetaspriteFlip
 
-L93C6:  lda     $060A
+L93C6:  lda     option_flags
         ldx     #$00
 L93CB:  lsr     a
         bcc     L93EF
         pha
         txa
         pha
-        lda     L942B,x
+        lda     Menu1MarkX,x
         clc
         adc     $AA
-        sta     $4B
-        lda     L942F,x
+        sta     sprite_x
+        lda     Menu1MarkY,x
         clc
         adc     $AB
-        sta     $4C
+        sta     sprite_y
         lda     #$05
-        sta     $4A
+        sta     sprite_id
         lda     #$00
-        sta     $49
+        sta     sprite_attr
         jsr     DrawMetaspriteFlip
         pla
         tax
@@ -2473,25 +2619,25 @@ L93EF:  inx
         bcc     L93CB
         rts
 
-L93F5:  lda     $33
+L93F5:  lda     disaster_request
         ldx     #$00
 L93F9:  lsr     a
         bcc     L941D
         pha
         txa
         pha
-        lda     L9433,x
+        lda     Menu2MarkX,x
         clc
         adc     $AA
-        sta     $4B
-        lda     L9439,x
+        sta     sprite_x
+        lda     Menu2MarkY,x
         clc
         adc     $AB
-        sta     $4C
+        sta     sprite_y
         lda     #$05
-        sta     $4A
+        sta     sprite_id
         lda     #$00
-        sta     $49
+        sta     sprite_attr
         jsr     DrawMetaspriteFlip
         pla
         tax
@@ -2501,114 +2647,134 @@ L941D:  inx
         bcc     L93F9
         rts
 
-L9423:  .byte   $14,$44,$14,$44
-L9427:  .byte   $18,$18,$40,$40
-L942B:  .byte   $14,$44,$14,$44
-L942F:  .byte   $18,$18,$48,$48
-L9433:  .byte   $14,$34,$54,$14,$34,$54
-L9439:  .byte   $18,$18,$18,$40,$40,$40
-L943F:  lda     #$40
+; Mark X offsets for menu 0, by game_speed
+SpeedMarkX:
+        .byte   $14,$44,$14,$44
+; Mark Y offsets for menu 0
+SpeedMarkY:
+        .byte   $18,$18,$40,$40
+; Mark X offsets for menu 1, by bit of $060A
+Menu1MarkX:
+        .byte   $14,$44,$14,$44
+; Mark Y offsets for menu 1
+Menu1MarkY:
+        .byte   $18,$18,$48,$48
+; Mark X offsets for menu 2, by bit of $33
+Menu2MarkX:
+        .byte   $14,$34,$54,$14,$34,$54
+; Mark Y offsets for menu 2
+Menu2MarkY:
+        .byte   $18,$18,$18,$40,$40,$40
+; Opens window $8A,x at tile ($93,x, $95,x) in slot $89 one line per frame, saving what it covers. Sets sfx_request $40 and maps bank $02 while it runs
+OpenWindow:
+        lda     #$40
         sta     sfx_request
         jsr     MapBank02
-L9446:  jsr     L9454
+L9446:  jsr     OpenWindowStep
         jsr     WaitForNmi
-        lda     $85
+        lda     window_opening
         bne     L9446
         jsr     RestoreBankA000
         rts
 
-L9454:  lda     #$00
-        sta     $87
-        lda     $85
+; Queues the next line of the opening window; clears $85 after the last one
+OpenWindowStep:
+        lda     #$00
+        sta     window_save_request
+        lda     window_opening
         bne     L9464
         lda     #$FF
-        sta     $85
+        sta     window_opening
         lda     #$00
-        sta     $8C
+        sta     window_line
 L9464:  jsr     QueuesBusy
         bcc     L946A
         rts
 
-L946A:  ldx     $89
-        jsr     L952E
+L946A:  ldx     window_slot
+        jsr     LoadWindowShape
         bcs     L94AB
-        lda     $8D,x
+        lda     window_by_columns,x
         bne     L9490
-        lda     $8C
-        cmp     $91,x
+        lda     window_line
+        cmp     window_height,x
         bcc     L9480
         lda     #$00
-        sta     $85
+        sta     window_opening
         rts
 
-L9480:  jsr     L954F
-        jsr     L958F
-        jsr     L96AB
-        jsr     L96B0
-        jsr     L9754
+L9480:  jsr     CopyWindowLine
+        jsr     WindowRowAddress
+        jsr     RequestWindowSave
+        jsr     QueueWindowRowTiles
+        jsr     QueueWindowRowExram
         rts
 
-L9490:  lda     $8C
-        cmp     $8F,x
+L9490:  lda     window_line
+        cmp     window_width,x
         bcc     L949B
         lda     #$00
-        sta     $85
+        sta     window_opening
         rts
 
-L949B:  jsr     L954F
-        jsr     L961A
-        jsr     L96AB
-        jsr     L9701
-        jsr     L97A5
+L949B:  jsr     CopyWindowLine
+        jsr     WindowColumnAddress
+        jsr     RequestWindowSave
+        jsr     QueueWindowColumnTiles
+        jsr     QueueWindowColumnExram
         rts
 
 L94AB:  brk
-L94AC:  lda     #$20
+; Closes the window in slot $89 one line per frame, putting back the saved background. Sets sfx_request $20 and maps bank $02 while it runs
+CloseWindow:
+        lda     #$20
         sta     sfx_request
         jsr     MapBank02
-L94B3:  jsr     L94C1
+L94B3:  jsr     CloseWindowStep
         jsr     WaitForNmi
-        lda     $86
+        lda     window_closing
         bne     L94B3
         jsr     RestoreBankA000
         rts
 
-L94C1:  ldx     $89
+; Queues the next saved line (last line first); clears $86 after the first one
+CloseWindowStep:
+        ldx     window_slot
         lda     #$00
-        sta     $87
-        lda     $86
+        sta     window_save_request
+        lda     window_closing
         bne     L94DC
         lda     #$FF
-        sta     $86
-        lda     $91,x
-        ldy     $8D,x
+        sta     window_closing
+        lda     window_height,x
+        ldy     window_by_columns,x
         beq     L94D7
-        lda     $8F,x
+        lda     window_width,x
 L94D7:  sec
         sbc     #$01
-        sta     $8C
+        sta     window_line
 L94DC:  jsr     QueuesBusy
         bcc     L94E2
         rts
 
-L94E2:  lda     $8D,x
+L94E2:  lda     window_by_columns,x
         bne     L94F8
-        jsr     L958F
-        jsr     L97F8
-        jsr     L98BC
-        dec     $8C
+        jsr     WindowRowAddress
+        jsr     QueueSavedRowTiles
+        jsr     QueueSavedRowExram
+        dec     window_line
         bpl     L94F7
         lda     #$00
-        sta     $86
+        sta     window_closing
 L94F7:  rts
 
-L94F8:  jsr     L961A
-        jsr     L9859
-        jsr     L991D
-        dec     $8C
+L94F8:  jsr     WindowColumnAddress
+        jsr     QueueSavedColumnTiles
+        jsr     QueueSavedColumnExram
+        dec     window_line
         bpl     L9509
         lda     #$00
-        sta     $86
+        sta     window_closing
 L9509:  rts
 
 ; Maps bank $02 at $A000, keeping the old bank in $84
@@ -2616,7 +2782,7 @@ MapBank02:
         lda     #$FF
         sta     bankswitch_lock
         lda     bank_A000
-        sta     $84
+        sta     saved_bank_A000
         lda     #$F2
         sta     bank_A000
         sta     MMC5_PRG_BANK_A000
@@ -2628,32 +2794,36 @@ MapBank02:
 RestoreBankA000:
         lda     #$FF
         sta     bankswitch_lock
-        lda     $84
+        lda     saved_bank_A000
         sta     bank_A000
         sta     MMC5_PRG_BANK_A000
         lda     #$00
         sta     bankswitch_lock
         rts
 
-L952E:  ldy     $8A,x
+; From bank $02 tables by window type: width $8F,x, height $91,x, direction $8D,x and line length $97,x. Carry set if the size is over 16
+LoadWindowShape:
+        ldy     window_type,x
         lda     $A867,y
-        sta     $8F,x
+        sta     window_width,x
         cmp     #$11
         bcs     L954D
         lda     $A87A,y
-        sta     $91,x
+        sta     window_height,x
         cmp     #$11
         bcs     L954D
         lda     $A88D,y
-        sta     $8D,x
-        lda     $A8A0,y
-        sta     $97,x
+        sta     window_by_columns,x
+        lda     PartOriginOffsetWords+4,y
+        sta     window_line_length,x
         rts
 
 L954D:  sec
         rts
 
-L954F:  ldy     $8A,x
+; Copies line $8C of the window's tiles and ExRAM bytes from bank $02 to $0700/$0720
+CopyWindowLine:
+        ldy     window_type,x
         lda     $A8B3,y
         sta     tmp0
         lda     $A8C6,y
@@ -2662,9 +2832,9 @@ L954F:  ldy     $8A,x
         sta     tmp2
         lda     $A8EC,y
         sta     tmp2+1
-        lda     $97,x
+        lda     window_line_length,x
         sta     tmp4
-        ldy     $8C
+        ldy     window_line
         sty     MMC5_MUL_B
         sta     MMC5_MUL_A
         lda     MMC5_MUL_A
@@ -2674,10 +2844,10 @@ L954F:  ldy     $8A,x
         pha
         ldx     #$00
 L957C:  lda     (tmp0),y
-        sta     $0700,x
+        sta     tile_buffer,x
         lda     (tmp2),y
         iny
-        sta     $0720,x
+        sta     row_exram,x
         inx
         dec     tmp4
         bne     L957C
@@ -2685,27 +2855,29 @@ L957C:  lda     (tmp0),y
         tax
         rts
 
-L958F:  lda     $012D
+; Nametable address $99/$9A of window row $8C, relative to the scroll, and its split at the right edge ($9D/$9E)
+WindowRowAddress:
+        lda     $012D
         beq     L9597
-        jmp     L95F0
+        jmp     WindowRowAddressFixed
 
-L9597:  lda     $3D
+L9597:  lda     scroll_x
         lsr     a
         clc
-        adc     $93,x
+        adc     window_x,x
         cmp     #$20
         bcc     L95A3
         sbc     #$20
 L95A3:  sta     tmp0
-        lda     $3E
+        lda     scroll_y
         lsr     a
         sec
         sbc     #$07
         bcs     L95AF
         adc     #$1E
 L95AF:  clc
-        adc     $95,x
-        adc     $8C
+        adc     window_y,x
+        adc     window_line
         cmp     #$1E
         bcc     L95BA
         sbc     #$1E
@@ -2716,33 +2888,35 @@ L95BA:  ldy     #$20
         ldy     MMC5_MUL_B
         clc
         adc     tmp0
-        sta     $99
-        sty     $9A
+        sta     window_line_addr
+        sty     window_line_addr+1
         and     #$1F
         sta     tmp0
-        adc     $97,x
+        adc     window_line_length,x
         cmp     #$20
         bcc     L95E7
         lda     #$20
         sbc     tmp0
         sta     $9D
-        lda     $97,x
+        lda     window_line_length,x
         sec
         sbc     $9D
         sta     $9E
         rts
 
-L95E7:  lda     $97,x
+L95E7:  lda     window_line_length,x
         sta     $9D
         lda     #$00
         sta     $9E
         rts
 
-L95F0:  lda     $93,x
+; Like WindowRowAddress but for the unscrolled nametable at $2400 (used when $012D is set)
+WindowRowAddressFixed:
+        lda     window_x,x
         sta     tmp0
-        lda     $95,x
+        lda     window_y,x
         clc
-        adc     $8C
+        adc     window_line
         ldy     #$20
         sty     MMC5_MUL_B
         sta     MMC5_MUL_A
@@ -2750,41 +2924,43 @@ L95F0:  lda     $93,x
         ldy     MMC5_MUL_B
         clc
         adc     tmp0
-        sta     $99
+        sta     window_line_addr
         tya
         ora     #$04
-        sta     $9A
-        lda     $97,x
+        sta     window_line_addr+1
+        lda     window_line_length,x
         sta     $9D
         lda     #$00
         sta     $9E
         rts
 
-L961A:  lda     $012D
+; Nametable address $99/$9A of window column $8C, relative to the scroll, and its split at the bottom edge ($9D/$9E)
+WindowColumnAddress:
+        lda     $012D
         beq     L9622
-        jmp     L9681
+        jmp     WindowColumnAddressFixed
 
-L9622:  lda     $3D
+L9622:  lda     scroll_x
         lsr     a
         clc
-        adc     $93,x
+        adc     window_x,x
         cmp     #$20
         bcc     L962E
         sbc     #$20
 L962E:  clc
-        adc     $8C
+        adc     window_line
         cmp     #$20
         bcc     L9637
         sbc     #$20
 L9637:  sta     tmp0
-        lda     $3E
+        lda     scroll_y
         lsr     a
         sec
         sbc     #$07
         bcs     L9643
         adc     #$1E
 L9643:  clc
-        adc     $95,x
+        adc     window_y,x
         cmp     #$1E
         bcc     L964C
         sbc     #$1E
@@ -2796,33 +2972,35 @@ L964C:  pha
         ldy     MMC5_MUL_B
         clc
         adc     tmp0
-        sta     $99
-        sty     $9A
+        sta     window_line_addr
+        sty     window_line_addr+1
         pla
         sta     tmp0
         lda     #$1E
         sec
         sbc     tmp0
-        cmp     $97,x
+        cmp     window_line_length,x
         bcs     L9678
         sta     $9D
-        lda     $97,x
+        lda     window_line_length,x
         sec
         sbc     $9D
         sta     $9E
         rts
 
-L9678:  lda     $97,x
+L9678:  lda     window_line_length,x
         sta     $9D
         lda     #$00
         sta     $9E
         rts
 
-L9681:  lda     $93,x
+; Like WindowColumnAddress but for the unscrolled nametable at $2400 (used when $012D is set)
+WindowColumnAddressFixed:
+        lda     window_x,x
         clc
-        adc     $8C
+        adc     window_line
         sta     tmp0
-        lda     $95,x
+        lda     window_y,x
         ldy     #$20
         sty     MMC5_MUL_B
         sta     MMC5_MUL_A
@@ -2830,37 +3008,41 @@ L9681:  lda     $93,x
         ldy     MMC5_MUL_B
         clc
         adc     tmp0
-        sta     $99
+        sta     window_line_addr
         tya
         ora     #$04
-        sta     $9A
-        lda     $97,x
+        sta     window_line_addr+1
+        lda     window_line_length,x
         sta     $9D
         lda     #$00
         sta     $9E
         rts
 
-L96AB:  lda     #$FF
-        sta     $87
+; $87 = $FF: the next NMI and IRQ copy the nametable and ExRAM line about to be covered to work RAM ($7C40.. / $7E20..) and advance $8C
+RequestWindowSave:
+        lda     #$FF
+        sta     window_save_request
         rts
 
-L96B0:  ldy     ppu_queue_write
+; Queues $0700 as a row at $99/$9A
+QueueWindowRowTiles:
+        ldy     ppu_queue_write
         ldx     #$00
         lda     $9D
         sta     tmp0
         lda     $9E
         sta     tmp0+1
-        lda     $99
+        lda     window_line_addr
         sta     ppu_queue,y
         iny
-        lda     $9A
+        lda     window_line_addr+1
         ora     #$20
         sta     ppu_queue,y
         iny
         lda     tmp0
         sta     ppu_queue,y
         iny
-L96D0:  lda     $0700,x
+L96D0:  lda     tile_buffer,x
         inx
         sta     ppu_queue,y
         iny
@@ -2869,11 +3051,11 @@ L96D0:  lda     $0700,x
         lda     tmp0+1
         beq     L96FE
         sta     tmp0
-        lda     $99
+        lda     window_line_addr
         and     #$E0
         sta     ppu_queue,y
         iny
-        lda     $9A
+        lda     window_line_addr+1
         ora     #$20
         sta     ppu_queue,y
         iny
@@ -2886,16 +3068,18 @@ L96D0:  lda     $0700,x
 L96FE:  sty     ppu_queue_write
         rts
 
-L9701:  ldy     ppu_queue_write
+; Queues $0700 as a column at $99/$9A
+QueueWindowColumnTiles:
+        ldy     ppu_queue_write
         ldx     #$00
         lda     $9D
         sta     tmp0
         lda     $9E
         sta     tmp0+1
-        lda     $99
+        lda     window_line_addr
         sta     ppu_queue,y
         iny
-        lda     $9A
+        lda     window_line_addr+1
         ora     #$20
         sta     ppu_queue,y
         iny
@@ -2903,7 +3087,7 @@ L9701:  ldy     ppu_queue_write
         ora     #$80
         sta     ppu_queue,y
         iny
-L9723:  lda     $0700,x
+L9723:  lda     tile_buffer,x
         inx
         sta     ppu_queue,y
         iny
@@ -2912,7 +3096,7 @@ L9723:  lda     $0700,x
         lda     tmp0+1
         beq     L9751
         sta     tmp0
-        lda     $99
+        lda     window_line_addr
         and     #$1F
         sta     ppu_queue,y
         iny
@@ -2929,23 +3113,25 @@ L9723:  lda     $0700,x
 L9751:  sty     ppu_queue_write
         rts
 
-L9754:  ldy     ram_queue_write
+; Queues $0720 as a row of ExRAM bytes at $99/$9A
+QueueWindowRowExram:
+        ldy     ram_queue_write
         ldx     #$00
         lda     $9D
         sta     tmp0
         lda     $9E
         sta     tmp0+1
-        lda     $99
+        lda     window_line_addr
         sta     ram_queue,y
         iny
-        lda     $9A
+        lda     window_line_addr+1
         ora     #$5C
         sta     ram_queue,y
         iny
         lda     tmp0
         sta     ram_queue,y
         iny
-L9774:  lda     $0720,x
+L9774:  lda     row_exram,x
         inx
         sta     ram_queue,y
         iny
@@ -2954,11 +3140,11 @@ L9774:  lda     $0720,x
         lda     tmp0+1
         beq     L97A2
         sta     tmp0
-        lda     $99
+        lda     window_line_addr
         and     #$E0
         sta     ram_queue,y
         iny
-        lda     $9A
+        lda     window_line_addr+1
         ora     #$5C
         sta     ram_queue,y
         iny
@@ -2971,16 +3157,18 @@ L9774:  lda     $0720,x
 L97A2:  sty     ram_queue_write
         rts
 
-L97A5:  ldy     ram_queue_write
+; Queues $0720 as a column of ExRAM bytes at $99/$9A
+QueueWindowColumnExram:
+        ldy     ram_queue_write
         ldx     #$00
         lda     $9D
         sta     tmp0
         lda     $9E
         sta     tmp0+1
-        lda     $99
+        lda     window_line_addr
         sta     ram_queue,y
         iny
-        lda     $9A
+        lda     window_line_addr+1
         ora     #$5C
         sta     ram_queue,y
         iny
@@ -2988,7 +3176,7 @@ L97A5:  ldy     ram_queue_write
         ora     #$80
         sta     ram_queue,y
         iny
-L97C7:  lda     $0720,x
+L97C7:  lda     row_exram,x
         inx
         sta     ram_queue,y
         iny
@@ -2997,7 +3185,7 @@ L97C7:  lda     $0720,x
         lda     tmp0+1
         beq     L97F5
         sta     tmp0
-        lda     $99
+        lda     window_line_addr
         and     #$1F
         sta     ram_queue,y
         iny
@@ -3014,8 +3202,10 @@ L97C7:  lda     $0720,x
 L97F5:  sty     ram_queue_write
         rts
 
-L97F8:  ldx     ppu_queue_write
-        lda     $8C
+; Queues saved line $8C (16 bytes a line, $7C40 or $7D40 by slot) as a row of tiles
+QueueSavedRowTiles:
+        ldx     ppu_queue_write
+        lda     window_line
         asl     a
         asl     a
         asl     a
@@ -3025,22 +3215,22 @@ L97F8:  ldx     ppu_queue_write
         sta     tmp0
         lda     $9E
         sta     tmp0+1
-        lda     $99
+        lda     window_line_addr
         sta     ppu_queue,x
         inx
-        lda     $9A
+        lda     window_line_addr+1
         ora     #$20
         sta     ppu_queue,x
         inx
         lda     tmp0
         sta     ppu_queue,x
         inx
-L981D:  lda     $89
+L981D:  lda     window_slot
         beq     L9827
         lda     $7D40,y
         jmp     L982A
 
-L9827:  lda     $7C40,y
+L9827:  lda     window_save_tiles,y
 L982A:  iny
         sta     ppu_queue,x
         inx
@@ -3051,11 +3241,11 @@ L982A:  iny
         sta     tmp0
         lda     #$00
         sta     tmp0+1
-        lda     $99
+        lda     window_line_addr
         and     #$E0
         sta     ppu_queue,x
         inx
-        lda     $9A
+        lda     window_line_addr+1
         ora     #$20
         sta     ppu_queue,x
         inx
@@ -3067,8 +3257,10 @@ L982A:  iny
 L9856:  stx     ppu_queue_write
         rts
 
-L9859:  ldx     ppu_queue_write
-        lda     $8C
+; Same as QueueSavedRowTiles, written as a column
+QueueSavedColumnTiles:
+        ldx     ppu_queue_write
+        lda     window_line
         asl     a
         asl     a
         asl     a
@@ -3078,10 +3270,10 @@ L9859:  ldx     ppu_queue_write
         sta     tmp0
         lda     $9E
         sta     tmp0+1
-        lda     $99
+        lda     window_line_addr
         sta     ppu_queue,x
         inx
-        lda     $9A
+        lda     window_line_addr+1
         ora     #$20
         sta     ppu_queue,x
         inx
@@ -3089,12 +3281,12 @@ L9859:  ldx     ppu_queue_write
         ora     #$80
         sta     ppu_queue,x
         inx
-L9880:  lda     $89
+L9880:  lda     window_slot
         beq     L988A
         lda     $7D40,y
         jmp     L988D
 
-L988A:  lda     $7C40,y
+L988A:  lda     window_save_tiles,y
 L988D:  iny
         sta     ppu_queue,x
         inx
@@ -3105,7 +3297,7 @@ L988D:  iny
         sta     tmp0
         lda     #$00
         sta     tmp0+1
-        lda     $99
+        lda     window_line_addr
         and     #$1F
         sta     ppu_queue,x
         inx
@@ -3121,8 +3313,10 @@ L988D:  iny
 L98B9:  stx     ppu_queue_write
         rts
 
-L98BC:  ldx     ram_queue_write
-        lda     $8C
+; Queues saved ExRAM line $8C ($7E20 or $7F20 by slot) as a row
+QueueSavedRowExram:
+        ldx     ram_queue_write
+        lda     window_line
         asl     a
         asl     a
         asl     a
@@ -3132,22 +3326,22 @@ L98BC:  ldx     ram_queue_write
         sta     tmp0
         lda     $9E
         sta     tmp0+1
-        lda     $99
+        lda     window_line_addr
         sta     ram_queue,x
         inx
-        lda     $9A
+        lda     window_line_addr+1
         ora     #$5C
         sta     ram_queue,x
         inx
         lda     tmp0
         sta     ram_queue,x
         inx
-L98E1:  lda     $89
+L98E1:  lda     window_slot
         beq     L98EB
         lda     $7F20,y
         jmp     L98EE
 
-L98EB:  lda     $7E20,y
+L98EB:  lda     window_save_exram,y
 L98EE:  iny
         sta     ram_queue,x
         inx
@@ -3158,11 +3352,11 @@ L98EE:  iny
         sta     tmp0
         lda     #$00
         sta     tmp0+1
-        lda     $99
+        lda     window_line_addr
         and     #$E0
         sta     ram_queue,x
         inx
-        lda     $9A
+        lda     window_line_addr+1
         ora     #$5C
         sta     ram_queue,x
         inx
@@ -3174,8 +3368,10 @@ L98EE:  iny
 L991A:  stx     ram_queue_write
         rts
 
-L991D:  ldx     ram_queue_write
-        lda     $8C
+; Same as QueueSavedRowExram, written as a column
+QueueSavedColumnExram:
+        ldx     ram_queue_write
+        lda     window_line
         asl     a
         asl     a
         asl     a
@@ -3185,10 +3381,10 @@ L991D:  ldx     ram_queue_write
         sta     tmp0
         lda     $9E
         sta     tmp0+1
-        lda     $99
+        lda     window_line_addr
         sta     ram_queue,x
         inx
-        lda     $9A
+        lda     window_line_addr+1
         ora     #$5C
         sta     ram_queue,x
         inx
@@ -3196,12 +3392,12 @@ L991D:  ldx     ram_queue_write
         ora     #$80
         sta     ram_queue,x
         inx
-L9944:  lda     $89
+L9944:  lda     window_slot
         beq     L994E
         lda     $7F20,y
         jmp     L9951
 
-L994E:  lda     $7E20,y
+L994E:  lda     window_save_exram,y
 L9951:  iny
         sta     ram_queue,x
         inx
@@ -3212,7 +3408,7 @@ L9951:  iny
         sta     tmp0
         lda     #$00
         sta     tmp0+1
-        lda     $99
+        lda     window_line_addr
         and     #$1F
         sta     ram_queue,x
         inx
@@ -3231,24 +3427,30 @@ L997D:  stx     ram_queue_write
 ; Reads the three scaled demand values at $0502-$0504 (see bank $0A)
 DrawDemandMeter:
         ldx     #$00
-        jsr     L9992
-        jsr     L999D
-        jsr     L99A8
-        jsr     L9A42
-        jsr     L9AB4
+        jsr     BuildDemandColumn1
+        jsr     BuildDemandColumn2
+        jsr     BuildDemandColumn3
+        jsr     DemandMeterAddress
+        jsr     QueueDemandMeter
         rts
 
-L9992:  lda     $0502
+; Puts the 5 tiles for $0502 in $0700,x (label tile $80, tile base $80)
+BuildDemandColumn1:
+        lda     $0502
         ldy     #$80
         sty     tmp0+1
         ldy     #$80
         bne     L99B1
-L999D:  lda     $0503
+; Puts the 5 tiles for $0503 in $0700,x (label tile $81, tile base $80)
+BuildDemandColumn2:
+        lda     $0503
         ldy     #$80
         sty     tmp0+1
         ldy     #$81
         bne     L99B1
-L99A8:  lda     $0504
+; Puts the 5 tiles for $0504 in $0700,x (label tile $82, tile base 0); positive values fill the two tiles above the label, negative the two below
+BuildDemandColumn3:
+        lda     $0504
         ldy     #$00
         sty     tmp0+1
         ldy     #$82
@@ -3264,7 +3466,7 @@ L99BF:  tay
         lda     $B740,y
         clc
         adc     tmp0+1
-        sta     $0700,x
+        sta     tile_buffer,x
         inx
         pla
         cmp     #$09
@@ -3274,21 +3476,21 @@ L99D1:  tay
         lda     $B746,y
         clc
         adc     tmp0+1
-        sta     $0700,x
+        sta     tile_buffer,x
         inx
         lda     tmp0
-        sta     $0700,x
+        sta     tile_buffer,x
         inx
         ldy     #$00
         lda     $B74F,y
         clc
         adc     tmp0+1
-        sta     $0700,x
+        sta     tile_buffer,x
         inx
         lda     $B758,y
         clc
         adc     tmp0+1
-        sta     $0700,x
+        sta     tile_buffer,x
         inx
         rts
 
@@ -3301,15 +3503,15 @@ L99F9:  eor     #$FF
         lda     $B740,y
         clc
         adc     tmp0+1
-        sta     $0700,x
+        sta     tile_buffer,x
         inx
         lda     $B746,y
         clc
         adc     tmp0+1
-        sta     $0700,x
+        sta     tile_buffer,x
         inx
         lda     tmp0
-        sta     $0700,x
+        sta     tile_buffer,x
         inx
         pla
         sec
@@ -3320,7 +3522,7 @@ L9A24:  tay
         lda     $B758,y
         clc
         adc     tmp0+1
-        sta     $0701,x
+        sta     tile_buffer+1,x
         pla
         cmp     #$09
         bcc     L9A35
@@ -3329,12 +3531,14 @@ L9A35:  tay
         lda     $B74F,y
         clc
         adc     tmp0+1
-        sta     $0700,x
+        sta     tile_buffer,x
         inx
         inx
         rts
 
-L9A42:  lda     $3E
+; Nametable address (tmp0) of the 3x5-tile meter in the left panel (15 rows down, 2 columns in) and its splits (tmp2 rows, tmp4 columns)
+DemandMeterAddress:
+        lda     scroll_y
         lsr     a
         clc
         adc     #$0F
@@ -3357,7 +3561,7 @@ L9A64:  lda     #$05
         sta     tmp2
         lda     #$00
         sta     tmp2+1
-L9A6C:  lda     $3D
+L9A6C:  lda     scroll_x
         lsr     a
         clc
         adc     #$02
@@ -3396,7 +3600,9 @@ L9AAC:  sta     tmp0
         sta     tmp0+1
         rts
 
-L9AB4:  ldx     #$00
+; Queues the meter from $0700 as three 5-tile columns
+QueueDemandMeter:
+        ldx     #$00
         ldy     ppu_queue_write
 L9AB8:  lda     tmp2+1
         sta     tmp6+1
@@ -3411,7 +3617,7 @@ L9AB8:  lda     tmp2+1
         ora     #$80
         sta     ppu_queue,y
         iny
-L9AD2:  lda     $0700,x
+L9AD2:  lda     tile_buffer,x
         inx
         sta     ppu_queue,y
         iny
@@ -3453,38 +3659,42 @@ L9B0A:  lda     tmp4+1
 L9B1D:  sty     ppu_queue_write
         rts
 
-L9B20:  lda     $AC
+; While $AC is set and the queues are free: queues the ExRAM bytes of all 14 tool icons by their 2-bit state in $AD-$B0, then clears $AC
+RecolorToolbar:
+        lda     toolbar_recolor
         beq     L9B5D
         jsr     QueuesBusy
         bcs     L9B5D
-        lda     $AD
+        lda     tool_states
         sta     tmp4
-        lda     $AE
+        lda     tool_states+1
         sta     tmp4+1
-        lda     $AF
+        lda     tool_states+2
         sta     tmp6
-        lda     $B0
+        lda     tool_states+3
         sta     tmp6+1
         lda     #$0D
         sta     tmp2+1
-L9B3D:  jsr     L9B5E
+L9B3D:  jsr     NextToolStateBits
         bcc     L9B48
-        jsr     L9B9C
+        jsr     RecolorToolIconDisabled
         jmp     L9B55
 
 L9B48:  and     #$FF
         bpl     L9B52
-        jsr     L9B86
+        jsr     RecolorToolIconAlt
         jmp     L9B55
 
-L9B52:  jsr     L9B70
+L9B52:  jsr     RecolorToolIconNormal
 L9B55:  dec     tmp2+1
         bpl     L9B3D
         lda     #$00
-        sta     $AC
+        sta     toolbar_recolor
 L9B5D:  rts
 
-L9B5E:  lsr     tmp6+1
+; Shifts the next tool's two state bits out of tmp4/tmp6: carry = high bit, A bit 7 = low bit
+NextToolStateBits:
+        lsr     tmp6+1
         ror     tmp6
         ror     tmp4+1
         ror     tmp4
@@ -3495,44 +3705,52 @@ L9B5E:  lsr     tmp6+1
         ror     tmp4
         rts
 
-L9B70:  lda     tmp2+1
-        jsr     L9BB2
+; Tool state 00: ExRAM set at bank $0D $B698
+RecolorToolIconNormal:
         lda     tmp2+1
-        jsr     L9C04
+        jsr     ToolIconExramAddress
+        lda     tmp2+1
+        jsr     TimesFourToY
         lda     #$98
         sta     $B2
         lda     #$B6
         sta     $B3
-        jsr     L9C08
+        jsr     QueueToolIconExram
         rts
 
-L9B86:  lda     tmp2+1
-        jsr     L9BB2
+; Tool state 01: ExRAM set at bank $0D $B6D0
+RecolorToolIconAlt:
         lda     tmp2+1
-        jsr     L9C04
+        jsr     ToolIconExramAddress
+        lda     tmp2+1
+        jsr     TimesFourToY
         lda     #$D0
         sta     $B2
         lda     #$B6
         sta     $B3
-        jsr     L9C08
+        jsr     QueueToolIconExram
         rts
 
-L9B9C:  lda     tmp2+1
-        jsr     L9BB2
+; Tool state 1x (the bit IsToolDisabled tests): ExRAM set at bank $0D $B708
+RecolorToolIconDisabled:
         lda     tmp2+1
-        jsr     L9C04
+        jsr     ToolIconExramAddress
+        lda     tmp2+1
+        jsr     TimesFourToY
         lda     #$08
         sta     $B2
         lda     #$B7
         sta     $B3
-        jsr     L9C08
+        jsr     QueueToolIconExram
         rts
 
-L9BB2:  ldy     #$00
+; ExRAM address $B4/$B5 of tool icon A (2x2 tiles, two icons per row) and edge-wrap flags in $B6
+ToolIconExramAddress:
+        ldy     #$00
         pha
         and     #$FE
         sta     tmp0
-        lda     $3E
+        lda     scroll_y
         lsr     a
         sec
         adc     tmp0
@@ -3551,7 +3769,7 @@ L9BC6:  ldx     #$20
         asl     a
         adc     #$02
         sta     tmp2
-        lda     $3D
+        lda     scroll_x
         lsr     a
         clc
         adc     tmp2
@@ -3575,12 +3793,16 @@ L9BEC:  clc
 L9C01:  sty     $B6
         rts
 
-L9C04:  asl     a
+; Y = A * 4 (offset of a tool's 4 bytes in an ExRAM set)
+TimesFourToY:
+        asl     a
         asl     a
         tay
         rts
 
-L9C08:  ldx     ram_queue_write
+; Queues the four ExRAM bytes ($B2),y at $B4/$B5, handling the right and bottom wrap
+QueueToolIconExram:
+        ldx     ram_queue_write
         lda     $B4
         sta     ram_queue,x
         inx
@@ -3593,7 +3815,7 @@ L9C08:  ldx     ram_queue_write
         lda     #$02
         sta     ram_queue,x
         inx
-        jsr     L9CC5
+        jsr     QueueTwoIconBytes
         lda     $B6
         lsr     a
         bcs     L9C3E
@@ -3618,14 +3840,14 @@ L9C3E:  lda     $B4
 L9C4C:  lda     #$02
         sta     ram_queue,x
         inx
-        jsr     L9CC5
+        jsr     QueueTwoIconBytes
         stx     ram_queue_write
         rts
 
 L9C58:  lda     #$01
         sta     ram_queue,x
         inx
-        jsr     L9CCC
+        jsr     QueueOneIconByte
         lda     $B4
         and     #$E0
         sta     ram_queue,x
@@ -3636,7 +3858,7 @@ L9C58:  lda     #$01
         lda     #$01
         sta     ram_queue,x
         inx
-        jsr     L9CCC
+        jsr     QueueOneIconByte
         lda     $B6
         lsr     a
         bcs     L9C8C
@@ -3662,7 +3884,7 @@ L9C96:  lda     $B4
         lda     #$01
         sta     ram_queue,x
         inx
-        jsr     L9CCC
+        jsr     QueueOneIconByte
         lda     $B4
         and     #$E0
         sta     ram_queue,x
@@ -3673,49 +3895,55 @@ L9C96:  lda     $B4
         lda     #$01
         sta     ram_queue,x
         inx
-        jsr     L9CCC
+        jsr     QueueOneIconByte
         stx     ram_queue_write
         rts
 
-L9CC5:  lda     ($B2),y
+; Copies ($B2),y and the next byte to ram_queue,x
+QueueTwoIconBytes:
+        lda     ($B2),y
         iny
         sta     ram_queue,x
         inx
-L9CCC:  lda     ($B2),y
+; Copies ($B2),y to ram_queue,x
+QueueOneIconByte:
+        lda     ($B2),y
         iny
         sta     ram_queue,x
         inx
         rts
 
-L9CD4:  jsr     QueuesBusy
+; While $53 is set and the queues are free: queues one row of the map rectangle $54-$57 (tiles and ExRAM); after the last row swaps in the waiting rectangle (bank $0D $A11A)
+RedrawMapRectRow:
+        jsr     QueuesBusy
         bcs     L9D0A
-        lda     $53
+        lda     redraw_rect
         beq     L9D0A
-        jsr     L9D20
+        jsr     ClipMapRect
         lda     ppu_queue_write
         sta     $62
         lda     ram_queue_write
         sta     $63
-L9CE8:  jsr     L9D82
-        jsr     L9DE8
+L9CE8:  jsr     MapRectRowAddress
+        jsr     QueueMapRowHeaders
         sec
-L9CEF:  jsr     L9E6E
-        jsr     L9E15
-        jsr     L9E2A
+L9CEF:  jsr     GetCellGfx
+        jsr     QueueCellGfx
+        jsr     NextMapRectCell
         bcc     L9CEF
-        jsr     L9F16
+        jsr     NextMapRectRow
         bcc     L9CE8
-        jsr     L9F22
+        jsr     FinishMapRect
         lda     $62
         sta     ppu_queue_write
         lda     $63
         sta     ram_queue_write
 L9D0A:  rts
 
-; lda
+; lda #0 / sta $53 / rts. Nothing refers to it
 UnusedClear53:
         lda     #$00
-        sta     $53
+        sta     redraw_rect
         rts
 
 ; Carry set if the PPU queue or the RAM queue still holds data
@@ -3732,50 +3960,52 @@ QueuesBusy:
 L9D1E:  sec
         rts
 
-L9D20:  lda     $56
+; Clips $54-$57 to the map view and works out its screen column $58 and row $59; $64 = rows this call (at most 1), $65 = $FF if more remain
+ClipMapRect:
+        lda     redraw_rect+3
         bpl     L9D26
         lda     #$00
-L9D26:  cmp     $52
+L9D26:  cmp     view_y
         bcs     L9D2C
-        lda     $52
-L9D2C:  sta     $56
+        lda     view_y
+L9D2C:  sta     redraw_rect+3
         sec
-        sbc     $52
+        sbc     view_y
         sta     $59
-        lda     $57
+        lda     redraw_rect+4
         sec
-        sbc     $52
+        sbc     view_y
         cmp     #$15
         bcc     L9D43
         lda     #$14
         clc
-        adc     $52
-        sta     $57
-L9D43:  lda     $54
+        adc     view_y
+        sta     redraw_rect+4
+L9D43:  lda     redraw_rect+1
         bpl     L9D49
         lda     #$00
-L9D49:  cmp     $51
+L9D49:  cmp     view_x
         bcs     L9D4F
-        lda     $51
-L9D4F:  sta     $54
+        lda     view_x
+L9D4F:  sta     redraw_rect+1
         sec
-        sbc     $51
+        sbc     view_x
         clc
         adc     #$07
         sta     $58
-        lda     $55
+        lda     redraw_rect+2
         sec
-        sbc     $51
+        sbc     view_x
         cmp     #$19
         bcc     L9D69
         lda     #$18
         clc
-        adc     $51
-        sta     $55
+        adc     view_x
+        sta     redraw_rect+2
 L9D69:  ldx     #$00
-        lda     $57
+        lda     redraw_rect+4
         sec
-        sbc     $56
+        sbc     redraw_rect+3
         adc     #$00
         cmp     #$02
         bcc     L9D7A
@@ -3791,7 +4021,9 @@ UnusedSecRts:
         sec
         rts
 
-L9D82:  lda     $3E
+; Nametable ($66/$67) and ExRAM ($68/$69) address of the rectangle's current row, its split at the right edge ($6A/$6B), and the map cell $5A/$5B
+MapRectRowAddress:
+        lda     scroll_y
         lsr     a
         clc
         adc     $59
@@ -3804,7 +4036,7 @@ L9D8E:  ldx     #$20
         lda     MMC5_MUL_A
         ldx     MMC5_MUL_B
         sta     tmp0
-        lda     $3D
+        lda     scroll_x
         lsr     a
         clc
         adc     $58
@@ -3825,9 +4057,9 @@ L9D8E:  ldx     #$20
         sec
         adc     #$20
         sta     tmp0
-        lda     $55
+        lda     redraw_rect+2
         sec
-        sbc     $54
+        sbc     redraw_rect+1
         clc
         adc     #$01
         cmp     tmp0
@@ -3842,13 +4074,15 @@ L9D8E:  ldx     #$20
 L9DD9:  sta     $6A
         lda     #$00
         sta     $6B
-L9DDF:  lda     $54
-        sta     $5A
-        lda     $56
-        sta     $5B
+L9DDF:  lda     redraw_rect+1
+        sta     tile_x
+        lda     redraw_rect+3
+        sta     tile_y
         rts
 
-L9DE8:  ldx     $62
+; Starts a run in both queues at $66/$67 and $68/$69 with length $6A
+QueueMapRowHeaders:
+        ldx     $62
         lda     $66
         sta     ppu_queue,x
         inx
@@ -3872,19 +4106,23 @@ L9DE8:  ldx     $62
         stx     $63
         rts
 
-L9E15:  ldx     $62
-        lda     $6C
+; Appends $6C to the PPU run and $6D to the RAM run
+QueueCellGfx:
+        ldx     $62
+        lda     tile_chr
         sta     ppu_queue,x
         inx
         stx     $62
         ldx     $63
-        lda     $6D
+        lda     tile_exram
         sta     ram_queue,x
         inx
         stx     $63
         rts
 
-L9E2A:  inc     $5A
+; Steps to the next cell; starts a new run at the left edge when the row wraps. Carry set at the end of the row
+NextMapRectCell:
+        inc     tile_x
         dec     $6A
         bne     L9E6A
         lda     $6B
@@ -3922,73 +4160,81 @@ L9E6A:  clc
 L9E6C:  sec
         rts
 
-L9E6E:  lda     $6F
+; Map cell $5A/$5B -> tile $6C and ExRAM byte $6D. Carry clear continues from the last cell's pointer $6E. Cells off the map give $DF/$01
+GetCellGfx:
+        lda     tile_ptr+1
         beq     L9E7C
         bcs     L9E7C
-        lda     $5A
+        lda     tile_x
         cmp     #$4C
         bcs     L9E86
         bcc     L9EAF
-L9E7C:  lda     $5A
+L9E7C:  lda     tile_x
         cmp     #$4C
         bcs     L9E86
-        ora     $5B
+        ora     tile_y
         bpl     L9E93
 L9E86:  lda     #$00
-        sta     $6F
+        sta     tile_ptr+1
         lda     #$DF
-        sta     $6C
+        sta     tile_chr
         lda     #$01
-        sta     $6D
+        sta     tile_exram
         rts
 
-L9E93:  lda     $5B
+L9E93:  lda     tile_y
         ldx     #$4C
         stx     MMC5_MUL_B
         sta     MMC5_MUL_A
         lda     MMC5_MUL_A
         ldx     MMC5_MUL_B
         clc
-        adc     $5A
-        sta     $6E
+        adc     tile_x
+        sta     tile_ptr
         txa
         adc     #$60
-        sta     $6F
+        sta     tile_ptr+1
         bne     L9EB5
-L9EAF:  inc     $6E
+L9EAF:  inc     tile_ptr
         bne     L9EB5
-        inc     $6F
+        inc     tile_ptr+1
 L9EB5:  ldx     #$00
         ldy     #$00
-        lda     ($6E),y
+        lda     (tile_ptr),y
         bpl     L9EC4
         cmp     #$90
         bcs     L9ED3
-        jsr     L9EDD
+        jsr     LookupPartAnchorTile
 L9EC4:  ldy     #$01
-        sty     $0533
-        stx     $0534
-        jsr     LABF7
+        sty     anim_group
+        stx     anim_index
+        jsr     GetAnimatedBuildingTile
         bcc     L9ED6
         bcs     L9ED9
-L9ED3:  jsr     LAFCF
-L9ED6:  jsr     L9EFB
-L9ED9:  jsr     LB04E
+L9ED3:  jsr     ClassifyAnimatedTile
+L9ED6:  jsr     LookupTileGfx
+L9ED9:  jsr     ApplyTileAnimation
         rts
 
-L9EDD:  and     #$0F
+; For a map tile $80-$8F: reads the tile at the offset PartAnchorOffsets gives (cells above/left), X = part number 1-15
+LookupPartAnchorTile:
+        and     #$0F
         tax
-        lda     L9EEC,x
+        lda     PartAnchorOffsets,x
         tay
-        dec     $6F
-        lda     ($6E),y
-        inc     $6F
+        dec     tile_ptr+1
+        lda     (tile_ptr),y
+        inc     tile_ptr+1
         inx
         rts
 
-L9EEC:  .byte   $B4,$B3,$FF,$68,$67,$66,$B2,$FE
+; Offsets minus 256 from a $80-$8F tile's cell to the cell it belongs to (e.g. $B4 = one row up, $FF = one cell left)
+PartAnchorOffsets:
+        .byte   $B4,$B3,$FF,$68,$67,$66,$B2,$FE
         .byte   $1C,$1B,$1A,$19,$65,$B1,$FD
-L9EFB:  stx     tmp2
+; A = map tile, X = part: reads tile $6C and ExRAM byte $6D from the list bank $0D's pointers $B884/$B983 give for that tile
+LookupTileGfx:
+        stx     tmp2
         tax
         lda     $B884,x
         sta     tmp0
@@ -3998,13 +4244,15 @@ L9EFB:  stx     tmp2
         asl     a
         tay
         lda     (tmp0),y
-        sta     $6D
+        sta     tile_exram
         iny
         lda     (tmp0),y
-        sta     $6C
+        sta     tile_chr
         rts
 
-L9F16:  inc     $56
+; Next row of the rectangle; carry set when this call's rows are done
+NextMapRectRow:
+        inc     redraw_rect+3
         inc     $59
         dec     $64
         beq     L9F20
@@ -4014,21 +4262,27 @@ L9F16:  inc     $56
 L9F20:  sec
         rts
 
-L9F22:  lda     $65
+; If no rows remain ($65 = 0), swaps in the waiting rectangle (bank $0D $A11A)
+FinishMapRect:
+        lda     $65
         bne     L9F29
-        jsr     LA11A
+        jsr     SwapRedrawRectAndClear
 L9F29:  rts
 
-L9F2A:  lda     $060A
+; CenterViewOnEvent, but only when bit 2 of $060A is set
+AutoCenterOnEvent:
+        lda     option_flags
         and     #$04
-        bne     L9F32
+        bne     CenterViewOnEvent
         rts
 
-L9F32:  lda     $0634
+; If $0634 is set and $0635 is 0: moves the map view so $0636/$0637 is near the middle, asks for a full redraw and sets $0635 = 30
+CenterViewOnEvent:
+        lda     event_pending
         beq     L9F7B
         lda     $0635
         bne     L9F7B
-        lda     $0636
+        lda     event_x
         sec
         sbc     #$0C
         bcs     L9F48
@@ -4037,12 +4291,12 @@ L9F32:  lda     $0634
 L9F48:  cmp     #$35
         bcc     L9F4E
         lda     #$35
-L9F4E:  sta     $51
-        sta     $54
+L9F4E:  sta     view_x
+        sta     redraw_rect+1
         clc
         adc     #$18
-        sta     $55
-        lda     $0637
+        sta     redraw_rect+2
+        lda     event_y
         sec
         sbc     #$0A
         bcs     L9F63
@@ -4051,62 +4305,68 @@ L9F4E:  sta     $51
 L9F63:  cmp     #$37
         bcc     L9F69
         lda     #$37
-L9F69:  sta     $52
-        sta     $56
+L9F69:  sta     view_y
+        sta     redraw_rect+3
         clc
         adc     #$14
-        sta     $57
+        sta     redraw_rect+4
         lda     #$1E
         sta     $0635
         lda     #$FF
-        sta     $53
+        sta     redraw_rect
 L9F7B:  rts
 
-L9F7C:  lda     start_type
+; Run once by MainModeStep: sets the view origin ($51/$52; 25,27 for start_type 3), the cursor and tool size, builds the screen (bank $0D $BF1F), loads the month palette and fades in
+InitMapScreen:
+        lda     start_type
         cmp     #$03
         bne     L9F8D
         lda     #$19
-        sta     $51
+        sta     view_x
         lda     #$1B
-        sta     $52
+        sta     view_y
         bne     L9F93
 L9F8D:  lda     #$00
-        sta     $51
-        sta     $52
-L9F93:  jsr     LB33C
+        sta     view_x
+        sta     view_y
+L9F93:  jsr     SetFlagAC
         lda     #$00
         sta     MMC5_NT_MAPPING
         sta     $012D
-        sta     $40
+        sta     display_mode
         sta     banner_number
-        sta     $050B
-        sta     $050C
+        sta     sprite_palette
+        sta     bg_palette
         sta     $054A
         sta     $054B
-        sta     $0102
+        sta     menu_request
         lda     #$18
-        sta     $BA
+        sta     cursor_x
         sta     $0548
         lda     #$48
-        sta     $BB
+        sta     cursor_y
         sta     $0549
         lda     #$01
-        sta     $C0
-        jsr     LBF1F
-        jsr     L9FD0
+        sta     tool_size
+        jsr     RebuildScreen
+        jsr     LoadMonthPalette
         jsr     FadeIn
-        jsr     LBF0E
+        jsr     ResetState0539
         rts
 
-L9FD0:  ldx     sim_month
-        lda     L9FE2,x
-        sta     $050C
+; Loads the background palette for sim_month from MonthPalettes (kept in $050C) and asks the NMI to upload it
+LoadMonthPalette:
+        ldx     sim_month
+        lda     MonthPalettes,x
+        sta     bg_palette
         jsr     LoadPalette
         lda     #$02
-        sta     $050A
+        sta     palette_upload_request
         rts
 
-L9FE2:  .byte   $0E,$0E,$00,$00,$00,$0C,$0C,$0C
+; Background palette number for each month (months 0-1 and 11: $0E, 2-4: $00, 5-7: $0C, 8-10: $0D); 18 bytes of $FF follow to the end of the bank
+MonthPalettes:
+        .byte   $0E,$0E,$00,$00,$00,$0C,$0C,$0C
         .byte   $0D,$0D,$0D,$0E,$FF,$FF,$FF,$FF
         .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
         .byte   $FF,$FF,$FF,$FF,$FF,$FF

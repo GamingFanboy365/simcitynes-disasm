@@ -14,6 +14,7 @@ A32F PushPowerTile ; Adds the cursor position to the list of tiles still to visi
 A36B MarkPowered ; Sets the cursor tile's bit in the power bitmap
 A3B6 BitMaskTable 8
 A3BE InitNewGame ; Sets up a city for the start type in $05A1 (called from bank $0F)
+A494 InitNewGameCommon ; Shared tail of InitNewGame: music by class, tax rate 7, funding levels, centre, then clears work RAM tables
 A505 ClassSoundTable 6 ; Value for $F0 (sound driver), by city class
 A50B StartFundsLo 3 ; New city funds by difficulty: 20000, 10000, 5000
 A50E StartFundsHi 3
@@ -59,6 +60,7 @@ B0F1 MilestonePopLo 10
 B0FB MilestonePopMid 10
 B105 MilestonePopHi 10
 B10F AdvisorRequest ; Drops the caller's return address and asks for message $EA
+B118 QueueAdvisorMessage ; A = advisor message: stores it in $053B, clears $053C, sets $0539 to $FF (no repeat check)
 B125 CheckScenarioEnd ; In the scenario's last year, sets $059E to 1 (won) or 2 (lost)
 B1AA CheckPracticeMessages ; Start type 3: messages in January 1900 and 1901
 B1D9 PracticeGoalCheck ; Unreachable: would judge the practice city in January 1905

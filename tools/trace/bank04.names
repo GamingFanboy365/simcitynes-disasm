@@ -3,4 +3,20 @@
 # All names and comments here are this project's own.
 
 8000 BannerPalette ; Picks a palette for banner_number
+8017 DrawBanner1CExtras ; Called from DrawBannerPage. Only for banner $1C: on page 0 draws strips 0-3, on later pages strips 4-5
+8036 DrawBanner1CStrip0 ; 4-tile strip at row 6, column $11 (from the scroll), tiles 0-3 of Banner1CStripTiles
+8049 DrawBanner1CStrip1 ; 4-tile strip at row 7, column $11, tiles 4-7
+805C DrawBanner1CStrip2 ; 4-tile strip at row 9, column $1A, tiles 8-11
+806F DrawBanner1CStrip3 ; 4-tile strip at row $0A, column $1A, tiles 12-15
+8082 DrawBanner1CStrip4 ; 4-tile strip at row 6, column $16, tiles 16-19
+8095 DrawBanner1CStrip5 ; 4-tile strip at row 7, column $16, tiles 20-23
+80A8 SetStripWidth4 ; tmp2+1 = 4
+80AD StripVramOffset ; Row tmp0+1 and column tmp2 (from the scroll) with width tmp2+1 -> nametable offset in tmp2/tmp2+1; tmp4 = tiles before the row wraps, tmp4+1 = tiles after
+8100 QueueBanner1CStrip ; Y = offset: queues 4 ExRAM bytes from Banner1CStripAttrs and 4 tiles from Banner1CStripTiles at the place StripVramOffset found
+8199 Banner1CStripAttrs 24 ; ExRAM bytes for the six strips (all $8B)
+81B1 Banner1CStripTiles 24 ; Tiles for the six strips, 4 each
+81C9 DrawBannerPicture ; Called from DrawBannerPage. If BannerPictureIndex has a picture for banner_number, queues its 3x3 tiles and ExRAM bytes (data at $82CB and $8352, 9 bytes per picture) row by row
+820D PictureRowOffsets 3 ; Offset of each picture row in its 9 bytes (0, 3, 6)
+8210 BannerPictureIndex 36 ; Per banner_number: picture 0-14, or $80 for none
+8234 QueuePictureRow ; Queues 3 ExRAM bytes from ($C3),Y and 3 tiles from ($C1),Y at the place PictureRowAddress found
 82CB Bank04Data ; Screen and tile data for the banner screens; not decoded yet

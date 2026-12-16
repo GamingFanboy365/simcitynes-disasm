@@ -6,14 +6,15 @@
 .include "macros.inc"
 .export SoundInitEntry, SoundFrame, SoundInit, MusicStop, ApuRestart
 .export UpdateMusic, StartSong, FindSongStart, NextPattern, MusicStep
-.export NoteDecay, GetEnvelope, PitchWobble, PitchSlide, ApplyFade
-.export UnusedSweepWrite, PlayNoteSq1, PlayNote, PlayNoteSq2, PlayNoteTri
-.export PlayRest, UpdateSfx, UnusedSfxJumps, Sfx01Start, Sfx01Step
-.export Sfx02Start, Sfx02Step, Sfx02Pitches, Sfx10Start, Sfx10Step
-.export Sfx04Start, Sfx04Step, Sfx04Notes, SoundFiller1, SongStarts
-.export SongOrder, SoundFiller2, PatternHeaders, PatternData, SoundFiller3
-.export DrawBanner, BannerPosition, QueueBannerRow, BannerColumn
-.export BannerLength, BannerRowLo, BannerRowHi, BannerText, Bank00Filler
+.export MusicStepTri, NoteDecay, GetEnvelope, PitchWobble, PitchSlide
+.export ApplyFade, UnusedSweepWrite, PlayNoteSq1, PlayNote, PlayNoteSq2
+.export PlayNoteTri, PlayRest, UpdateSfx, UnusedSfxJumps, Sfx01Start
+.export Sfx01Step, Sfx02Start, Sfx02Step, Sfx02Pitches, Sfx10Start
+.export Sfx10Step, Sfx04Start, Sfx04Step, Sfx04TriNotes, Sfx04Notes
+.export SoundFiller1, SongStarts, SongOrder, SoundFiller2, PatternHeaders
+.export PatternData, SoundFiller3, DrawBanner, BannerPosition
+.export QueueBannerRow, BannerColumn, BannerLength, BannerRowLo, BannerRowHi
+.export BannerText, Bank00Filler
 
 ; Labels other banks may use (they are auto-imported there).
 
@@ -257,7 +258,7 @@ LA1DF:  dec     $07E4
         bne     LA1F1
         lda     #$50
         sta     SQ2_VOL
-        jmp     LA2B9
+        jmp     MusicStepTri
 
 LA1F1:  inc     $07E7
         lda     (pattern_ptr),y
@@ -303,9 +304,9 @@ LA24C:  inc     $07F3
         beq     LA257
         dec     $07F1
 LA257:  lda     sfx2_timer
-        bne     LA2B9
+        bne     MusicStepTri
         lda     sfx_current
-        bne     LA2B9
+        bne     MusicStepTri
         lda     $07F5
         and     #$07
         tax
@@ -337,7 +338,7 @@ LA293:  sta     SQ2_VOL
         lda     #$7F
         sta     SQ2_SWEEP
         lda     $07F4
-        beq     LA2B9
+        beq     MusicStepTri
         lda     $07F3
         ldx     $07F4
         ldy     $07FA
@@ -348,7 +349,9 @@ LA293:  sta     SQ2_VOL
 LA2B1:  ldy     #$04
         jsr     PitchSlide
 LA2B6:  stx     SQ2_LO
-LA2B9:  lda     $07FB
+; Part of MusicStep after the pulse 2 channel: fade check, then the triangle channel
+MusicStepTri:
+        lda     $07FB
         beq     LA2D0
         and     #$C0
         bne     LA2D0
@@ -546,7 +549,7 @@ LA417:  sta     sound_tmp
         ora     sound_tmp
 LA41E:  rts
 
-; ldy
+; ldy #$7F / sty SQ1_SWEEP; nothing reaches it
 UnusedSweepWrite:
         .byte   $A0,$7F,$8C,$01,$40
 PlayNoteSq1:
@@ -737,17 +740,19 @@ Sfx04Start:
         sta     SQ2_VOL
 Sfx04Step:
         ldy     sfx_timer
-        lda     LA5A2,y
+        lda     Sfx04TriNotes,y
         jsr     PlayNoteTri
         ldy     sfx_timer
         lda     Sfx04Notes,y
         jsr     PlayNoteSq2
         dec     sfx_timer
-        bne     LA5A2
+        bne     Sfx04TriNotes
         lda     #$00
         sta     sfx_current
         jsr     SfxDone
-LA5A2:  rts
+; The RTS before Sfx04Notes; read with Y = 1-3, so the triangle notes are that table one byte earlier
+Sfx04TriNotes:
+        rts
 
 Sfx04Notes:
         .byte   $30,$32,$30,$2E
@@ -1489,7 +1494,7 @@ LBB84:  ldx     banner_number
         rts
 
 BannerPosition:
-        lda     $3E
+        lda     scroll_y
         lsr     a
         clc
         adc     #$01
@@ -1498,7 +1503,7 @@ BannerPosition:
         bcc     LBBBC
         sbc     #$1E
 LBBBC:  sta     tmp4
-        lda     $3D
+        lda     scroll_x
         lsr     a
         clc
         adc     tmp2

@@ -4,7 +4,19 @@
 .include "hardware.inc"
 .include "ram.inc"
 .include "macros.inc"
-.export Unused8097
+.export InitMenuScreen, MenuChrBanks, LoadMenuBgPalette
+.export SetMenuSpritePalette, Unused8097, MenuSpritePalettes
+.export LeaveMenuScreen, AdjustBudgetValue, HighlightMenuItem, HighlightIcon
+.export HighlightGraphButton, UnhighlightIcon, QueueIconAttrs
+.export QueueIconAttrRow, ClearGraphSeries, HighlightGraphRange
+.export QueueAttrTemplate, QueueMapTitle, QueueIndexedString
+.export CopyStringToQueue, LegendIndex, MoveCursorInMenu, DrawMenuCursor
+.export DrawCursorAtOamStart, CursorSteps, CursorMin, CursorMax
+.export BudgetLimitPtrs, BudgetSteps, MenuBgPalettes, MapBgPalettes
+.export MenuItemIcon, IconAttrs, RangeButtonAttrs, RangeButtonTemplates
+.export MapTitleText, MapTitleAttrs, DrawMenuScreen, DrawGraphScreen
+.export DrawBudgetScreen, DrawScreen3, DrawScreen4, DrawScreen5, DrawScreen7
+.export DrawLoanScreen
 
 ; Addresses in other banks
 LB430 = $B430
@@ -13,20 +25,21 @@ LB430 = $B430
 
 .segment "BANK06"
 
-L8000:  lda     ppuctrl_shadow
+InitMenuScreen:
+        lda     ppuctrl_shadow
         ora     #$01
         sta     ppuctrl_shadow
         sta     PPUCTRL
         lda     #$84
         sta     MMC5_NT_MAPPING
         sta     $0100
-        lda     $0117
+        lda     menu_screen
         asl     a
-        sta     $0117
+        sta     menu_screen
         asl     a
         tax
         ldy     #$00
-L801C:  lda     L804B,x
+L801C:  lda     MenuChrBanks,x
         beq     L8024
         sta     MMC5_CHR_BANK0,y
 L8024:  inx
@@ -37,75 +50,85 @@ L8024:  inx
         sta     $010D
         sta     $010E
         sta     $0134
-        sta     $0102
+        sta     menu_request
         lda     #$14
         sta     $0133
         lda     #$80
         sta     $012D
-        sta     $0106
-        sta     $0116
-        jmp     L808B
+        sta     main_thread_busy
+        sta     menu_flags
+        jmp     SetMenuSpritePalette
 
-L804B:  .byte   $34,$00,$36,$00,$34,$00,$39,$00
+; 4 CHR bank numbers per screen ($0117/2); 0 keeps the bank
+MenuChrBanks:
+        .byte   $34,$00,$36,$00,$34,$00,$39,$00
         .byte   $34,$5D,$36,$37,$34,$00,$00,$00
         .byte   $34,$00,$00,$00,$34,$00,$00,$00
         .byte   $34,$00,$00,$37,$34,$00,$1A,$37
-L806B:  lda     #$02
-        sta     $050A
-        lda     $0117
+; Sets $050C from MapBgPalettes (screen 0, by $0113) or MenuBgPalettes and loads it; asks for the background palettes to upload
+LoadMenuBgPalette:
+        lda     #$02
+        sta     palette_upload_request
+        lda     menu_screen
         and     #$FE
         bne     L8080
-        ldy     $0113
-        lda     L8398,y
+        ldy     menu_item
+        lda     MapBgPalettes,y
         jmp     L8085
 
 L8080:  lsr     a
         tay
-        lda     L8390,y
-L8085:  sta     $050C
+        lda     MenuBgPalettes,y
+L8085:  sta     bg_palette
         jmp     LoadPalette
 
-L808B:  lda     $0117
+; Sets $050B from MenuSpritePalettes by $0117/2
+SetMenuSpritePalette:
+        lda     menu_screen
         lsr     a
         tax
-        lda     L80B0,x
-        sta     $050B
+        lda     MenuSpritePalettes,x
+        sta     sprite_palette
         rts
 
 ; 25 bytes of code nothing refers to
 Unused8097:
-        lda     $0117
+        lda     menu_screen
         and     #$FE
         bne     L80A7
-        ldy     $0113
-        lda     L8398,y
+        ldy     menu_item
+        lda     MapBgPalettes,y
         jmp     L80AC
 
 L80A7:  lsr     a
         tay
-        lda     L8390,y
-L80AC:  sta     $050C
+        lda     MenuBgPalettes,y
+L80AC:  sta     bg_palette
         rts
 
-L80B0:  .byte   $03,$08,$02,$02,$03,$03,$06,$04
+; Sprite palette per screen; the 9th byte is not read
+MenuSpritePalettes:
+        .byte   $03,$08,$02,$02,$03,$03,$06,$04
         .byte   $00
-L80B9:  ldx     #$FF
-        stx     $53
+; Resets the view variables, puts the cursor at $44,$30, fades out and maps nametable 0 again
+LeaveMenuScreen:
+        ldx     #$FF
+        stx     redraw_rect
         inx
-        stx     $3C
-        stx     $54
-        stx     $56
-        stx     $0116
+        stx     panels_shown
+        stx     redraw_rect+1
+        stx     redraw_rect+3
+        stx     menu_flags
         stx     $0532
         inx
         lda     #$18
-        sta     $55
+        sta     redraw_rect+2
         lda     #$14
-        sta     $57
+        sta     redraw_rect+4
         lda     #$44
-        sta     $BA
+        sta     cursor_x
         lda     #$30
-        sta     $BB
+        sta     cursor_y
         jsr     LB430
         jsr     FadeOut
         lda     ppuctrl_shadow
@@ -118,12 +141,14 @@ L80B9:  ldx     #$FF
         sta     $0115
         rts
 
-L80F6:  lda     $0584
+; Adds (odd $0584) or subtracts (even) a step of 1/10/100/1000, chosen by $0132, to the 16-bit value at $0585+row, clamped to 0 and to the limit from BudgetLimitPtrs
+AdjustBudgetValue:
+        lda     budget_cursor
         and     #$FE
         tax
-        lda     L837C,x
+        lda     BudgetLimitPtrs,x
         sta     tmp0
-        lda     L837D,x
+        lda     BudgetLimitPtrs+1,x
         sta     tmp0+1
         ldy     #$00
         lda     (tmp0),y
@@ -136,24 +161,24 @@ L80F6:  lda     $0584
         bne     L8118
         rts
 
-L8118:  lda     $0132
+L8118:  lda     hold_count
         lsr     a
         lsr     a
         lsr     a
         lsr     a
         asl     a
         tax
-        lda     $0584
+        lda     budget_cursor
         lsr     a
         bcc     L815E
         asl     a
         tay
-        lda     $0585,y
+        lda     budget_values,y
         clc
-        adc     L8388,x
+        adc     BudgetSteps,x
         sta     tmp0
-        lda     $0586,y
-        adc     L8389,x
+        lda     budget_values+1,y
+        adc     BudgetSteps+1,x
         sta     tmp0+1
         cmp     tmp2+1
         bcc     L8153
@@ -163,73 +188,79 @@ L8118:  lda     $0132
         bcc     L8153
         beq     L8153
 L8148:  lda     tmp2
-        sta     $0585,y
+        sta     budget_values,y
         lda     tmp2+1
-        sta     $0586,y
+        sta     budget_values+1,y
         rts
 
 L8153:  lda     tmp0+1
-        sta     $0586,y
+        sta     budget_values+1,y
         lda     tmp0
-        sta     $0585,y
+        sta     budget_values,y
         rts
 
 L815E:  asl     a
         tay
-        lda     $0585,y
+        lda     budget_values,y
         sec
-        sbc     L8388,x
+        sbc     BudgetSteps,x
         sta     tmp0
-        lda     $0586,y
-        sbc     L8389,x
+        lda     budget_values+1,y
+        sbc     BudgetSteps+1,x
         bcs     L817A
         lda     #$00
-        sta     $0585,y
-        sta     $0586,y
+        sta     budget_values,y
+        sta     budget_values+1,y
         rts
 
-L817A:  sta     $0586,y
+L817A:  sta     budget_values+1,y
         lda     tmp0
-        sta     $0585,y
+        sta     budget_values,y
         rts
 
-L8183:  ldx     ram_queue_write
-        ldy     $0113
-        lda     L8435,y
+; Queues ExRAM attributes: the previous item $0114 back to normal, the current item $0113 highlighted
+HighlightMenuItem:
+        ldx     ram_queue_write
+        ldy     menu_item
+        lda     MenuItemIcon,y
         tay
         cmp     #$08
         beq     L8199
         ldy     $0114
-        lda     L8435,y
-        jsr     L81DB
-L8199:  ldy     $0113
+        lda     MenuItemIcon,y
+        jsr     UnhighlightIcon
+L8199:  ldy     menu_item
         cpy     #$0B
         beq     L81BC
-        lda     L8435,y
-L81A3:  pha
+        lda     MenuItemIcon,y
+; A = icon: queues its attributes with the low bits set to 4
+HighlightIcon:
+        pha
         asl     a
         tay
-        lda     L8441,y
+        lda     IconAttrs,y
         and     #$C0
         ora     #$04
         sta     tmp2
-        lda     L8442,y
+        lda     IconAttrs+1,y
         and     #$C0
         ora     #$04
         sta     tmp2+1
         pla
-        jsr     L81E9
+        jsr     QueueIconAttrs
 L81BC:  stx     ram_queue_write
         rts
 
-L81BF:  ldx     ram_queue_write
+; Y = previous series or $FF: unhighlights icon Y+10 and highlights icon $0598+10
+HighlightGraphButton:
+        ldx     ram_queue_write
         cpy     #$FF
         beq     L81CC
         tya
         clc
         adc     #$0A
-        jsr     L81DB
-L81CC:  ldy     $0598
+        jsr     UnhighlightIcon
+L81CC:  ldy     graph_series
         bpl     L81D4
         stx     ram_queue_write
         rts
@@ -237,17 +268,21 @@ L81CC:  ldy     $0598
 L81D4:  tya
         clc
         adc     #$0A
-        jmp     L81A3
+        jmp     HighlightIcon
 
-L81DB:  pha
+; A = icon: queues its normal attributes from IconAttrs
+UnhighlightIcon:
+        pha
         asl     a
         tay
-        lda     L8441,y
+        lda     IconAttrs,y
         sta     tmp2
-        lda     L8442,y
+        lda     IconAttrs+1,y
         sta     tmp2+1
         pla
-L81E9:  ldy     #$A5
+; A = icon, tmp2/tmp2+1 = attributes: queues the two 2-byte ExRAM writes from the table at $83A5
+QueueIconAttrs:
+        ldy     #$A5
         sty     tmp0
         ldy     #$83
         sty     tmp0+1
@@ -255,8 +290,10 @@ L81E9:  ldy     #$A5
         asl     a
         asl     a
         tay
-        jsr     L81F8
-L81F8:  lda     #$03
+        jsr     QueueIconAttrRow
+; Copies one 3-byte header from ($83A5),y to ram_queue, skips a byte, then adds tmp2 and tmp2+1
+QueueIconAttrRow:
+        lda     #$03
         sta     tmp4+1
 L81FC:  lda     (tmp0),y
         iny
@@ -273,23 +310,29 @@ L81FC:  lda     (tmp0),y
         inx
         rts
 
-L8215:  ldy     #$FF
-        sty     $0598
-        sty     $0599
+; Sets $0598 and $0599 to $FF (no series selected)
+ClearGraphSeries:
+        ldy     #$FF
+        sty     graph_series
+        sty     graph_series+1
         rts
 
-L821E:  ldy     $059A
-        lda     L8465,y
+; Queues the attributes of the two range buttons: RangeButtonAttrs by $059A
+HighlightGraphRange:
+        ldy     graph_range
+        lda     RangeButtonAttrs,y
         ldy     #$00
-        jsr     L8234
-        lda     $059A
+        jsr     QueueAttrTemplate
+        lda     graph_range
         eor     #$01
         tay
-        lda     L8465,y
+        lda     RangeButtonAttrs,y
         ldy     #$04
-L8234:  sta     tmp2
+; A = value, Y = offset into RangeButtonTemplates: copies the header to ram_queue and writes A twice at the 0
+QueueAttrTemplate:
+        sta     tmp2
         ldx     ram_queue_write
-L8238:  lda     L8467,y
+L8238:  lda     RangeButtonTemplates,y
         bne     L8245
         lda     tmp2
         sta     ram_queue,x
@@ -303,8 +346,10 @@ L8245:  sta     ram_queue,x
         stx     ram_queue_write
         rts
 
-L8251:  jsr     LB430
-        lda     $0113
+; Queues the screen title (MapTitleText) and its attributes for menu item $0113, then the two strings picked by LegendIndex
+QueueMapTitle:
+        jsr     LB430
+        lda     menu_item
         beq     L8262
         cmp     #$0D
         beq     L8266
@@ -315,9 +360,9 @@ L8262:  clc
         adc     $012E
 L8266:  asl     a
         tax
-        lda     L868D,x
+        lda     MapTitleText,x
         sta     tmp0
-        lda     L868E,x
+        lda     MapTitleText+1,x
         sta     tmp0+1
         lda     #$00
         sta     tmp2
@@ -327,13 +372,13 @@ L8266:  asl     a
         pha
         lda     ppu_queue_write
         sta     tmp4
-        jsr     L82EB
+        jsr     CopyStringToQueue
         stx     ppu_queue_write
         pla
         tax
-        lda     L86A9,x
+        lda     MapTitleAttrs,x
         sta     tmp0
-        lda     L86AA,x
+        lda     MapTitleAttrs+1,x
         sta     tmp0+1
         lda     #$00
         sta     tmp2
@@ -341,7 +386,7 @@ L8266:  asl     a
         sta     tmp2+1
         lda     ram_queue_write
         sta     tmp4
-        jsr     L82EB
+        jsr     CopyStringToQueue
         stx     ram_queue_write
         jsr     LB430
         lda     #$6F
@@ -353,7 +398,7 @@ L8266:  asl     a
         lda     #$03
         sta     tmp2+1
         lda     ppu_queue_write
-        jsr     L82D7
+        jsr     QueueIndexedString
         stx     ppu_queue_write
         lda     #$79
         sta     tmp0
@@ -364,14 +409,16 @@ L8266:  asl     a
         lda     #$04
         sta     tmp2+1
         lda     ram_queue_write
-        jsr     L82D7
+        jsr     QueueIndexedString
         stx     ram_queue_write
         jsr     LB430
         rts
 
-L82D7:  sta     tmp4
-        ldx     $0113
-        lda     L8308,x
+; A = queue index, tmp0 = table of big-endian pointers, tmp2 = queue: copies the $FF-ended string picked by LegendIndex[$0113]
+QueueIndexedString:
+        sta     tmp4
+        ldx     menu_item
+        lda     LegendIndex,x
         asl     a
         tay
         lda     (tmp0),y
@@ -380,7 +427,9 @@ L82D7:  sta     tmp4
         lda     (tmp0),y
         sta     tmp0
         stx     tmp0+1
-L82EB:  ldy     #$00
+; Copies (tmp0) to (tmp2) from index tmp4 until $FF; returns the new index in X
+CopyStringToQueue:
+        ldy     #$00
         sty     tmp4+1
         beq     L82FD
 L82F1:  ldy     tmp4
@@ -396,9 +445,13 @@ L82FD:  ldy     tmp4+1
         ldx     tmp4
         rts
 
-L8308:  .byte   $00,$01,$02,$03,$02,$02,$02,$02
+; String number for each menu item $0113
+LegendIndex:
+        .byte   $00,$01,$02,$03,$02,$02,$02,$02
         .byte   $02,$02,$02,$02,$02,$04
-L8316:  lda     $0116
+; Moves the cursor ($BA,$BB) 2 pixels with the D-pad within limits, unless $0116 bit 5 is set; clears $B9
+MoveCursorInMenu:
+        lda     menu_flags
         and     #$20
         bne     L8323
         lda     pad1_held
@@ -412,14 +465,14 @@ L8324:  ldx     #$00
 L832A:  lsr     a
         bcc     L8341
         pha
-        lda     $BA,x
+        lda     cursor_x,x
         clc
-        adc     L8374,y
-        cmp     L8378,x
+        adc     CursorSteps,y
+        cmp     CursorMin,x
         bcc     L8340
-        cmp     L837A,x
+        cmp     CursorMax,x
         bcs     L8340
-        sta     $BA,x
+        sta     cursor_x,x
 L8340:  pla
 L8341:  cpy     #$02
         bne     L8346
@@ -427,40 +480,56 @@ L8341:  cpy     #$02
 L8346:  dey
         bpl     L832A
         lda     #$00
-        sta     $B9
+        sta     cursor_on_map
         rts
 
-L834E:  lda     $0116
+; Unless $0116 bit 3 is set, draws the cursor metasprite at ($BA,$BB) in the first sprite slots
+DrawMenuCursor:
+        lda     menu_flags
         and     #$08
         bne     L8360
         lda     oam_used
         beq     L8363
         pha
-        jsr     L8361
+        jsr     DrawCursorAtOamStart
         pla
         sta     oam_used
 L8360:  rts
 
-L8361:  lda     #$00
+; Draws metasprite 0 at ($BA,$BB) from oam_used = 0
+DrawCursorAtOamStart:
+        lda     #$00
 L8363:  sta     oam_used
-        sta     $4A
-        sta     $49
-        lda     $BA
-        sta     $4B
-        lda     $BB
-        sta     $4C
+        sta     sprite_id
+        sta     sprite_attr
+        lda     cursor_x
+        sta     sprite_x
+        lda     cursor_y
+        sta     sprite_y
         jmp     DrawMetaspriteFlip
 
-L8374:  .byte   $FE,$02,$FE,$02
-L8378:  .byte   $08,$18
-L837A:  .byte   $E9,$D9
-L837C:  .byte   $33
-L837D:  .byte   $01,$52,$06,$50,$06,$3D,$06,$54
-        .byte   $06,$00,$00
-L8388:  .byte   $01
-L8389:  .byte   $00,$0A,$00,$64,$00,$E8,$03
-L8390:  .byte   $00,$04,$03,$02,$0B,$12,$06,$0A
-L8398:  .byte   $05,$05,$01,$01,$01,$01,$01,$01
+; Per-direction step: -2, +2 (X), -2, +2 (Y)
+CursorSteps:
+        .byte   $FE,$02,$FE,$02
+; Lowest X, Y
+CursorMin:
+        .byte   $08,$18
+; Highest X, Y
+CursorMax:
+        .byte   $E9,$D9
+; Pointers to the limit of each budget value ($0133, $0652, $0650, $063D, $0654, none)
+BudgetLimitPtrs:
+        .byte   $33,$01,$52,$06,$50,$06,$3D,$06
+        .byte   $54,$06,$00,$00
+; 1, 10, 100, 1000
+BudgetSteps:
+        .byte   $01,$00,$0A,$00,$64,$00,$E8,$03
+; Background palette per screen ($0117/2)
+MenuBgPalettes:
+        .byte   $00,$04,$03,$02,$0B,$12,$06,$0A
+; Background palette per map item $0113; the icon address table at $83A5 follows
+MapBgPalettes:
+        .byte   $05,$05,$01,$01,$01,$01,$01,$01
         .byte   $01,$01,$01,$01,$01,$04,$5D,$02
         .byte   $43,$24,$5D,$02,$43,$44,$5D,$02
         .byte   $43,$64,$5D,$02,$43,$84,$5D,$02
@@ -480,16 +549,23 @@ L8398:  .byte   $05,$05,$01,$01,$01,$01,$01,$01
         .byte   $03,$83,$5E,$02,$03,$A3,$5E,$02
         .byte   $03,$C3,$5E,$02,$03,$E3,$5E,$02
         .byte   $03,$03,$5F,$02,$03
-L8435:  .byte   $00,$01,$02,$02,$03,$04,$05,$06
+; Icon for each menu item $0113 (HighlightMenuItem skips icon 8 for the previous item and item $0B for the current one)
+MenuItemIcon:
+        .byte   $00,$01,$02,$02,$03,$04,$05,$06
         .byte   $07,$07,$08,$09
-L8441:  .byte   $43
-L8442:  .byte   $43,$43,$43,$83,$43,$83,$83,$83
-        .byte   $83,$43,$43,$43,$43,$83,$83,$43
-        .byte   $43,$83,$83,$83,$83,$03,$03,$43
-        .byte   $43,$83,$83,$C3,$C3,$03,$03,$03
-        .byte   $03,$03,$83
-L8465:  .byte   $84,$83
-L8467:  .byte   $C3,$5E,$02,$00,$03,$5F,$02,$00
+; Two ExRAM attribute bytes per icon (18 icons)
+IconAttrs:
+        .byte   $43,$43,$43,$43,$83,$43,$83,$83
+        .byte   $83,$83,$43,$43,$43,$43,$83,$83
+        .byte   $43,$43,$83,$83,$83,$83,$03,$03
+        .byte   $43,$43,$83,$83,$C3,$C3,$03,$03
+        .byte   $03,$03,$03,$83
+; Highlighted, normal
+RangeButtonAttrs:
+        .byte   $84,$83
+; Two ram_queue headers ($5EC3, $5F03, 2 bytes), each ended by 0
+RangeButtonTemplates:
+        .byte   $C3,$5E,$02,$00,$03,$5F,$02,$00
         .byte   $84,$B9,$85,$5B,$85,$C1,$86,$27
         .byte   $84,$83,$85,$25,$85,$8E,$85,$F4
         .byte   $86,$5A,$84,$EF,$82,$25,$8C,$DE
@@ -558,141 +634,145 @@ L8467:  .byte   $C3,$5E,$02,$00,$03,$5F,$02,$00
         .byte   $83,$A2,$5C,$07,$01,$01,$01,$01
         .byte   $01,$01,$01,$C2,$5C,$07,$01,$01
         .byte   $01,$01,$01,$01,$01,$FF
-L868D:  .byte   $C5
-L868E:  .byte   $86,$89,$87,$5C,$87,$B6,$87,$E3
-        .byte   $87,$A5,$89,$3C,$8A,$97,$88,$3D
-        .byte   $88,$1E,$89,$F1,$88,$78,$89,$4B
-        .byte   $89,$D2,$89
-L86A9:  .byte   $F2
-L86AA:  .byte   $86,$F2,$86,$F2,$86,$F2,$86,$10
-        .byte   $88,$0F,$8A,$0F,$8A,$C4,$88,$6A
-        .byte   $88,$10,$88,$10,$88,$F2,$86,$F2
-        .byte   $86,$1F,$87,$A9,$24,$13,$DF,$DF
-        .byte   $DF,$20,$20,$20,$43,$69,$74,$79
-        .byte   $20,$4D,$61,$70,$20,$20,$DF,$DF
-        .byte   $DF,$C9,$24,$13,$DF,$DF,$DF,$43
-        .byte   $6F,$6D,$70,$72,$65,$68,$65,$6E
-        .byte   $73,$69,$76,$65,$DF,$DF,$DF,$FF
-        .byte   $A9,$5C,$13,$01,$01,$01,$8B,$8B
-        .byte   $8B,$8B,$8B,$8B,$8B,$8B,$8B,$8B
-        .byte   $8B,$8B,$8B,$01,$01,$01,$C9,$5C
-        .byte   $13,$01,$01,$01,$0B,$0B,$0B,$0B
-        .byte   $0B,$0B,$0B,$0B,$0B,$0B,$0B,$0B
-        .byte   $0B,$01,$01,$01,$FF,$A2,$5C,$1B
-        .byte   $01,$01,$01,$01,$01,$01,$01,$01
-        .byte   $01,$01,$01,$01,$01,$01,$01,$01
-        .byte   $01,$01,$01,$01,$01,$01,$01,$01
-        .byte   $01,$01,$01,$C2,$5C,$1B,$01,$01
-        .byte   $01,$01,$01,$01,$01,$01,$01,$01
-        .byte   $01,$01,$01,$01,$01,$01,$01,$01
-        .byte   $01,$01,$01,$01,$01,$01,$01,$01
-        .byte   $01,$FF,$A9,$24,$13,$DF,$DF,$DF
-        .byte   $20,$20,$20,$43,$69,$74,$79,$20
-        .byte   $4D,$61,$70,$20,$20,$DF,$DF,$DF
-        .byte   $C9,$24,$13,$DF,$DF,$DF,$20,$20
-        .byte   $43,$6F,$6D,$6D,$65,$72,$63,$69
-        .byte   $61,$6C,$20,$DF,$DF,$DF,$FF,$A9
-        .byte   $24,$13,$DF,$DF,$DF,$20,$20,$20
-        .byte   $43,$69,$74,$79,$20,$4D,$61,$70
-        .byte   $20,$20,$DF,$DF,$DF,$C9,$24,$13
-        .byte   $DF,$DF,$DF,$20,$52,$65,$73,$69
-        .byte   $64,$65,$6E,$74,$69,$61,$6C,$20
-        .byte   $DF,$DF,$DF,$FF,$A9,$24,$13,$DF
+; 14 pointers to $FF-ended ppu_queue strings ('City Map', 'Comprehensive' ...)
+MapTitleText:
+        .byte   $C5,$86,$89,$87,$5C,$87,$B6,$87
+        .byte   $E3,$87,$A5,$89,$3C,$8A,$97,$88
+        .byte   $3D,$88,$1E,$89,$F1,$88,$78,$89
+        .byte   $4B,$89,$D2,$89
+; 14 pointers to the matching ram_queue strings
+MapTitleAttrs:
+        .byte   $F2,$86,$F2,$86,$F2,$86,$F2,$86
+        .byte   $10,$88,$0F,$8A,$0F,$8A,$C4,$88
+        .byte   $6A,$88,$10,$88,$10,$88,$F2,$86
+        .byte   $F2,$86,$1F,$87,$A9,$24,$13,$DF
         .byte   $DF,$DF,$20,$20,$20,$43,$69,$74
         .byte   $79,$20,$4D,$61,$70,$20,$20,$DF
         .byte   $DF,$DF,$C9,$24,$13,$DF,$DF,$DF
-        .byte   $20,$20,$49,$6E,$64,$75,$73,$74
-        .byte   $72,$69,$61,$6C,$20,$DF,$DF,$DF
-        .byte   $FF,$A9,$24,$13,$DF,$DF,$DF,$DF
-        .byte   $DF,$DF,$DF,$DF,$DF,$DF,$DF,$DF
-        .byte   $DF,$DF,$DF,$DF,$DF,$DF,$DF,$C9
-        .byte   $24,$13,$DF,$DF,$DF,$20,$50,$6F
-        .byte   $77,$65,$72,$20,$47,$72,$69,$64
-        .byte   $20,$20,$DF,$DF,$DF,$FF,$A9,$5C
-        .byte   $13,$01,$01,$01,$01,$01,$01,$01
+        .byte   $43,$6F,$6D,$70,$72,$65,$68,$65
+        .byte   $6E,$73,$69,$76,$65,$DF,$DF,$DF
+        .byte   $FF,$A9,$5C,$13,$01,$01,$01,$8B
+        .byte   $8B,$8B,$8B,$8B,$8B,$8B,$8B,$8B
+        .byte   $8B,$8B,$8B,$8B,$01,$01,$01,$C9
+        .byte   $5C,$13,$01,$01,$01,$0B,$0B,$0B
+        .byte   $0B,$0B,$0B,$0B,$0B,$0B,$0B,$0B
+        .byte   $0B,$0B,$01,$01,$01,$FF,$A2,$5C
+        .byte   $1B,$01,$01,$01,$01,$01,$01,$01
         .byte   $01,$01,$01,$01,$01,$01,$01,$01
-        .byte   $01,$01,$01,$01,$C9,$5C,$13,$01
-        .byte   $01,$01,$8B,$8B,$8B,$8B,$8B,$8B
-        .byte   $8B,$8B,$8B,$8B,$8B,$8B,$8B,$01
+        .byte   $01,$01,$01,$01,$01,$01,$01,$01
+        .byte   $01,$01,$01,$01,$C2,$5C,$1B,$01
+        .byte   $01,$01,$01,$01,$01,$01,$01,$01
+        .byte   $01,$01,$01,$01,$01,$01,$01,$01
+        .byte   $01,$01,$01,$01,$01,$01,$01,$01
         .byte   $01,$01,$FF,$A9,$24,$13,$DF,$DF
+        .byte   $DF,$20,$20,$20,$43,$69,$74,$79
+        .byte   $20,$4D,$61,$70,$20,$20,$DF,$DF
+        .byte   $DF,$C9,$24,$13,$DF,$DF,$DF,$20
+        .byte   $20,$43,$6F,$6D,$6D,$65,$72,$63
+        .byte   $69,$61,$6C,$20,$DF,$DF,$DF,$FF
+        .byte   $A9,$24,$13,$DF,$DF,$DF,$20,$20
+        .byte   $20,$43,$69,$74,$79,$20,$4D,$61
+        .byte   $70,$20,$20,$DF,$DF,$DF,$C9,$24
+        .byte   $13,$DF,$DF,$DF,$20,$52,$65,$73
+        .byte   $69,$64,$65,$6E,$74,$69,$61,$6C
+        .byte   $20,$DF,$DF,$DF,$FF,$A9,$24,$13
+        .byte   $DF,$DF,$DF,$20,$20,$20,$43,$69
+        .byte   $74,$79,$20,$4D,$61,$70,$20,$20
+        .byte   $DF,$DF,$DF,$C9,$24,$13,$DF,$DF
+        .byte   $DF,$20,$20,$49,$6E,$64,$75,$73
+        .byte   $74,$72,$69,$61,$6C,$20,$DF,$DF
+        .byte   $DF,$FF,$A9,$24,$13,$DF,$DF,$DF
         .byte   $DF,$DF,$DF,$DF,$DF,$DF,$DF,$DF
         .byte   $DF,$DF,$DF,$DF,$DF,$DF,$DF,$DF
-        .byte   $DF,$C9,$24,$13,$20,$50,$6F,$6C
-        .byte   $6C,$75,$74,$69,$6F,$6E,$20,$44
-        .byte   $65,$6E,$73,$69,$74,$79,$20,$FF
-        .byte   $A9,$5C,$13,$01,$01,$01,$01,$01
+        .byte   $C9,$24,$13,$DF,$DF,$DF,$20,$50
+        .byte   $6F,$77,$65,$72,$20,$47,$72,$69
+        .byte   $64,$20,$20,$DF,$DF,$DF,$FF,$A9
+        .byte   $5C,$13,$01,$01,$01,$01,$01,$01
         .byte   $01,$01,$01,$01,$01,$01,$01,$01
-        .byte   $01,$01,$01,$01,$01,$01,$C9,$5C
-        .byte   $13,$8B,$8B,$8B,$8B,$8B,$8B,$8B
+        .byte   $01,$01,$01,$01,$01,$C9,$5C,$13
+        .byte   $01,$01,$01,$8B,$8B,$8B,$8B,$8B
         .byte   $8B,$8B,$8B,$8B,$8B,$8B,$8B,$8B
-        .byte   $8B,$8B,$8B,$8B,$FF,$A9,$24,$13
+        .byte   $01,$01,$01,$FF,$A9,$24,$13,$DF
         .byte   $DF,$DF,$DF,$DF,$DF,$DF,$DF,$DF
         .byte   $DF,$DF,$DF,$DF,$DF,$DF,$DF,$DF
-        .byte   $DF,$DF,$DF,$C9,$24,$13,$DF,$20
-        .byte   $54,$72,$61,$66,$66,$69,$63,$20
+        .byte   $DF,$DF,$C9,$24,$13,$20,$50,$6F
+        .byte   $6C,$6C,$75,$74,$69,$6F,$6E,$20
         .byte   $44,$65,$6E,$73,$69,$74,$79,$20
-        .byte   $DF,$FF,$A9,$5C,$13,$01,$01,$01
+        .byte   $FF,$A9,$5C,$13,$01,$01,$01,$01
         .byte   $01,$01,$01,$01,$01,$01,$01,$01
-        .byte   $01,$01,$01,$01,$01,$01,$01,$01
-        .byte   $C9,$5C,$13,$01,$8B,$8B,$8B,$8B
+        .byte   $01,$01,$01,$01,$01,$01,$01,$C9
+        .byte   $5C,$13,$8B,$8B,$8B,$8B,$8B,$8B
         .byte   $8B,$8B,$8B,$8B,$8B,$8B,$8B,$8B
-        .byte   $8B,$8B,$8B,$8B,$8B,$01,$FF,$A9
-        .byte   $24,$13,$DF,$DF,$DF,$DF,$DF,$DF
+        .byte   $8B,$8B,$8B,$8B,$8B,$FF,$A9,$24
+        .byte   $13,$DF,$DF,$DF,$DF,$DF,$DF,$DF
         .byte   $DF,$DF,$DF,$DF,$DF,$DF,$DF,$DF
-        .byte   $DF,$DF,$DF,$DF,$DF,$C9,$24,$13
-        .byte   $DF,$DF,$DF,$20,$4C,$61,$6E,$64
-        .byte   $20,$56,$61,$6C,$75,$65,$20,$20
+        .byte   $DF,$DF,$DF,$DF,$C9,$24,$13,$DF
+        .byte   $20,$54,$72,$61,$66,$66,$69,$63
+        .byte   $20,$44,$65,$6E,$73,$69,$74,$79
+        .byte   $20,$DF,$FF,$A9,$5C,$13,$01,$01
+        .byte   $01,$01,$01,$01,$01,$01,$01,$01
+        .byte   $01,$01,$01,$01,$01,$01,$01,$01
+        .byte   $01,$C9,$5C,$13,$01,$8B,$8B,$8B
+        .byte   $8B,$8B,$8B,$8B,$8B,$8B,$8B,$8B
+        .byte   $8B,$8B,$8B,$8B,$8B,$8B,$01,$FF
+        .byte   $A9,$24,$13,$DF,$DF,$DF,$DF,$DF
+        .byte   $DF,$DF,$DF,$DF,$DF,$DF,$DF,$DF
+        .byte   $DF,$DF,$DF,$DF,$DF,$DF,$C9,$24
+        .byte   $13,$DF,$DF,$DF,$20,$4C,$61,$6E
+        .byte   $64,$20,$56,$61,$6C,$75,$65,$20
+        .byte   $20,$DF,$DF,$DF,$FF,$A9,$24,$13
+        .byte   $DF,$DF,$DF,$DF,$DF,$DF,$DF,$DF
+        .byte   $DF,$DF,$DF,$DF,$DF,$DF,$DF,$DF
+        .byte   $DF,$DF,$DF,$C9,$24,$13,$DF,$DF
+        .byte   $DF,$20,$43,$72,$69,$6D,$65,$20
+        .byte   $52,$61,$74,$65,$20,$20,$DF,$DF
+        .byte   $DF,$FF,$A9,$24,$13,$DF,$DF,$DF
+        .byte   $20,$43,$69,$74,$79,$20,$53,$65
+        .byte   $72,$76,$69,$63,$65,$DF,$DF,$DF
+        .byte   $C9,$24,$13,$DF,$DF,$DF,$50,$6F
+        .byte   $6C,$69,$63,$65,$20,$52,$61,$64
+        .byte   $69,$75,$73,$DF,$DF,$DF,$FF,$A9
+        .byte   $24,$13,$DF,$DF,$DF,$20,$43,$69
+        .byte   $74,$79,$20,$53,$65,$72,$76,$69
+        .byte   $63,$65,$DF,$DF,$DF,$C9,$24,$13
+        .byte   $DF,$DF,$DF,$20,$46,$69,$72,$65
+        .byte   $20,$52,$61,$64,$69,$75,$73,$20
         .byte   $DF,$DF,$DF,$FF,$A9,$24,$13,$DF
+        .byte   $DF,$20,$20,$50,$6F,$70,$75,$6C
+        .byte   $61,$74,$69,$6F,$6E,$20,$20,$DF
+        .byte   $DF,$DF,$C9,$24,$13,$DF,$DF,$20
+        .byte   $20,$20,$20,$44,$65,$6E,$73,$69
+        .byte   $74,$79,$20,$20,$20,$DF,$DF,$DF
+        .byte   $FF,$A2,$24,$1B,$DF,$DF,$DF,$DF
         .byte   $DF,$DF,$DF,$DF,$DF,$DF,$DF,$DF
         .byte   $DF,$DF,$DF,$DF,$DF,$DF,$DF,$DF
-        .byte   $DF,$DF,$C9,$24,$13,$DF,$DF,$DF
-        .byte   $20,$43,$72,$69,$6D,$65,$20,$52
-        .byte   $61,$74,$65,$20,$20,$DF,$DF,$DF
-        .byte   $FF,$A9,$24,$13,$DF,$DF,$DF,$20
-        .byte   $43,$69,$74,$79,$20,$53,$65,$72
-        .byte   $76,$69,$63,$65,$DF,$DF,$DF,$C9
-        .byte   $24,$13,$DF,$DF,$DF,$50,$6F,$6C
-        .byte   $69,$63,$65,$20,$52,$61,$64,$69
-        .byte   $75,$73,$DF,$DF,$DF,$FF,$A9,$24
-        .byte   $13,$DF,$DF,$DF,$20,$43,$69,$74
-        .byte   $79,$20,$53,$65,$72,$76,$69,$63
-        .byte   $65,$DF,$DF,$DF,$C9,$24,$13,$DF
-        .byte   $DF,$DF,$20,$46,$69,$72,$65,$20
-        .byte   $52,$61,$64,$69,$75,$73,$20,$DF
-        .byte   $DF,$DF,$FF,$A9,$24,$13,$DF,$DF
+        .byte   $DF,$DF,$DF,$DF,$DF,$DF,$DF,$C2
+        .byte   $24,$1B,$DF,$DF,$DF,$DF,$DF,$DF
+        .byte   $DF,$DF,$DF,$DF,$DF,$DF,$DF,$DF
+        .byte   $DF,$DF,$DF,$DF,$DF,$DF,$DF,$DF
+        .byte   $DF,$DF,$DF,$DF,$DF,$FF,$A9,$5C
+        .byte   $13,$01,$01,$8B,$8B,$8B,$8B,$8B
+        .byte   $8B,$8B,$8B,$8B,$8B,$8B,$8B,$8B
+        .byte   $8B,$01,$01,$01,$C9,$5C,$13,$01
+        .byte   $01,$0B,$0B,$0B,$0B,$0B,$0B,$0B
+        .byte   $0B,$0B,$0B,$0B,$0B,$0B,$0B,$01
+        .byte   $01,$01,$FF,$A9,$24,$13,$DF,$DF
         .byte   $20,$20,$50,$6F,$70,$75,$6C,$61
         .byte   $74,$69,$6F,$6E,$20,$20,$DF,$DF
-        .byte   $DF,$C9,$24,$13,$DF,$DF,$20,$20
-        .byte   $20,$20,$44,$65,$6E,$73,$69,$74
-        .byte   $79,$20,$20,$20,$DF,$DF,$DF,$FF
-        .byte   $A2,$24,$1B,$DF,$DF,$DF,$DF,$DF
-        .byte   $DF,$DF,$DF,$DF,$DF,$DF,$DF,$DF
-        .byte   $DF,$DF,$DF,$DF,$DF,$DF,$DF,$DF
-        .byte   $DF,$DF,$DF,$DF,$DF,$DF,$C2,$24
-        .byte   $1B,$DF,$DF,$DF,$DF,$DF,$DF,$DF
-        .byte   $DF,$DF,$DF,$DF,$DF,$DF,$DF,$DF
-        .byte   $DF,$DF,$DF,$DF,$DF,$DF,$DF,$DF
-        .byte   $DF,$DF,$DF,$DF,$FF,$A9,$5C,$13
-        .byte   $01,$01,$8B,$8B,$8B,$8B,$8B,$8B
-        .byte   $8B,$8B,$8B,$8B,$8B,$8B,$8B,$8B
-        .byte   $01,$01,$01,$C9,$5C,$13,$01,$01
-        .byte   $0B,$0B,$0B,$0B,$0B,$0B,$0B,$0B
-        .byte   $0B,$0B,$0B,$0B,$0B,$0B,$01,$01
-        .byte   $01,$FF,$A9,$24,$13,$DF,$DF,$20
-        .byte   $20,$50,$6F,$70,$75,$6C,$61,$74
-        .byte   $69,$6F,$6E,$20,$20,$DF,$DF,$DF
-        .byte   $C9,$24,$13,$DF,$DF,$52,$61,$74
-        .byte   $65,$20,$6F,$66,$20,$47,$72,$6F
-        .byte   $77,$74,$68,$DF,$DF,$DF,$FF
-L8A69:  lda     $0117
+        .byte   $DF,$C9,$24,$13,$DF,$DF,$52,$61
+        .byte   $74,$65,$20,$6F,$66,$20,$47,$72
+        .byte   $6F,$77,$74,$68,$DF,$DF,$DF,$FF
+; Screen 0: fills the nametables and writes its strings; other screens: unpacks their own nametable at $2400
+DrawMenuScreen:
+        lda     menu_screen
         bne     L8A9A
         ldx     #$24
         lda     #$DF
         jsr     FillNametable
         lda     #$10
-        sta     $BA
+        sta     cursor_x
         lda     #$62
-        sta     $BB
+        sta     cursor_y
         lda     #$6A
         sta     tmp0
         lda     #$8B
@@ -709,35 +789,37 @@ L8A69:  lda     $0117
 
 L8A9A:  cmp     #$02
         bne     L8AA1
-        jmp     L8ACC
+        jmp     DrawGraphScreen
 
 L8AA1:  cmp     #$04
         bne     L8AA8
-        jmp     L8AE1
+        jmp     DrawBudgetScreen
 
 L8AA8:  cmp     #$06
         bne     L8AAF
-        jmp     L8AF6
+        jmp     DrawScreen3
 
 L8AAF:  cmp     #$08
         bne     L8AB6
-        jmp     L8B0B
+        jmp     DrawScreen4
 
 L8AB6:  cmp     #$0A
         bne     L8ABD
-        jmp     L8B20
+        jmp     DrawScreen5
 
 L8ABD:  cmp     #$0C
         bne     L8AC4
-        jmp     L8B4A
+        jmp     DrawLoanScreen
 
 L8AC4:  cmp     #$0E
         bne     L8ACB
-        jmp     L8B35
+        jmp     DrawScreen7
 
 L8ACB:  rts
 
-L8ACC:  lda     $0100
+; Unpacks the screen-1 nametable ($96C4) at $2400
+DrawGraphScreen:
+        lda     $0100
         pha
         lda     #$24
         sta     MMC5_NT_MAPPING
@@ -748,7 +830,9 @@ L8ACC:  lda     $0100
         sta     MMC5_NT_MAPPING
         rts
 
-L8AE1:  lda     $0100
+; Unpacks the screen-2 nametable ($8C30) at $2400
+DrawBudgetScreen:
+        lda     $0100
         pha
         lda     #$24
         sta     MMC5_NT_MAPPING
@@ -759,7 +843,9 @@ L8AE1:  lda     $0100
         sta     MMC5_NT_MAPPING
         rts
 
-L8AF6:  lda     $0100
+; Unpacks the screen-3 nametable ($9A15) at $2400
+DrawScreen3:
+        lda     $0100
         pha
         lda     #$24
         sta     MMC5_NT_MAPPING
@@ -770,7 +856,9 @@ L8AF6:  lda     $0100
         sta     MMC5_NT_MAPPING
         rts
 
-L8B0B:  lda     $0100
+; Unpacks the screen-4 nametable ($9826) at $2400
+DrawScreen4:
+        lda     $0100
         pha
         lda     #$24
         sta     MMC5_NT_MAPPING
@@ -781,7 +869,9 @@ L8B0B:  lda     $0100
         sta     MMC5_NT_MAPPING
         rts
 
-L8B20:  lda     $0100
+; Unpacks the screen-5 nametable ($8E19) at $2400
+DrawScreen5:
+        lda     $0100
         pha
         lda     #$24
         sta     MMC5_NT_MAPPING
@@ -792,7 +882,9 @@ L8B20:  lda     $0100
         sta     MMC5_NT_MAPPING
         rts
 
-L8B35:  lda     $0100
+; Unpacks the screen-7 nametable ($8ED8) at $2400
+DrawScreen7:
+        lda     $0100
         pha
         lda     #$24
         sta     MMC5_NT_MAPPING
@@ -803,11 +895,13 @@ L8B35:  lda     $0100
         sta     MMC5_NT_MAPPING
         rts
 
-L8B4A:  lda     $0100
+; Unpacks the screen-6 nametable at $2400: $903E with a loan out ($062F bit 6), else $9349
+DrawLoanScreen:
+        lda     $0100
         pha
         lda     #$24
         sta     MMC5_NT_MAPPING
-        bit     $062F
+        bit     loan_flags
         bvc     L8B5E
         ldx     #$3E
         ldy     #$90

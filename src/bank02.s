@@ -5,10 +5,11 @@
 .include "ram.inc"
 .include "macros.inc"
 .export SetBannerChrBanks, BannerChr0, BannerChr1, BannerChr2, BannerChr3
-.export DrawPresentIcons
-
-; Addresses in other banks
-L8BF9 = $8BF9
+.export DrawPresentIcons, DrawPresentIcon, NextIconRow, IconPanelTiles
+.export IconPanelExram, PresentIconTilesLo, PresentIconTilesHi
+.export PresentIconDestLo, PresentIconDestHi, PresentIconExramLo
+.export PresentIconExramHi, PresentIconExramDestLo, PresentIconExramDestHi
+.export ChoosePresentLoop
 
 ; Labels other banks may use (they are auto-imported there).
 
@@ -54,18 +55,18 @@ BannerChr3:
 DrawPresentIcons:
         jsr     WramWriteEnable
         ldx     #$F0
-LA0B0:  lda     LA142,x
+LA0B0:  lda     IconPanelTiles,x
         sta     $7D2F,x
-        lda     LA223,x
+        lda     IconPanelExram,x
         sta     $7F0F,x
         dex
         bne     LA0B0
         ldx     #$03
-LA0C1:  lda     $0616,x
+LA0C1:  lda     building_slots,x
         beq     LA0CD
         txa
         pha
-        jsr     LA0D4
+        jsr     DrawPresentIcon
         pla
         tax
 LA0CD:  dex
@@ -73,23 +74,25 @@ LA0CD:  dex
         jsr     WramWriteDisable
         rts
 
-LA0D4:  ldy     $0616,x
+; X = slot 0-3: copies the 5x5 icon for type $0616,x (tiles and ExRAM bytes) into the WRAM panel at that slot's place
+DrawPresentIcon:
+        ldy     building_slots,x
         dey
-        lda     LA305,y
+        lda     PresentIconTilesLo,y
         sta     tmp0
-        lda     LA314,y
+        lda     PresentIconTilesHi,y
         sta     tmp0+1
-        lda     LA323,x
+        lda     PresentIconDestLo,x
         sta     tmp2
-        lda     LA327,x
+        lda     PresentIconDestHi,x
         sta     tmp2+1
-        lda     LA32B,y
+        lda     PresentIconExramLo,y
         sta     tmp4
-        lda     LA33A,y
+        lda     PresentIconExramHi,y
         sta     tmp4+1
-        lda     LA349,x
+        lda     PresentIconExramDestLo,x
         sta     tmp6
-        lda     LA34D,x
+        lda     PresentIconExramDestHi,x
         sta     tmp6+1
         ldx     #$05
 LA102:  ldy     #$04
@@ -99,12 +102,14 @@ LA104:  lda     (tmp0),y
         sta     (tmp6),y
         dey
         bpl     LA104
-        jsr     LA116
+        jsr     NextIconRow
         dex
         bne     LA102
         rts
 
-LA116:  lda     tmp0
+; Moves the icon source pointers (tmp0, tmp4) on 5 bytes and the WRAM pointers (tmp2, tmp6) on one 15-byte row
+NextIconRow:
+        lda     tmp0
         clc
         adc     #$05
         sta     tmp0
@@ -126,9 +131,11 @@ LA137:  lda     tmp6
         clc
         adc     #$0F
         sta     tmp6
-        bcc     LA142
+        bcc     IconPanelTiles
         inc     tmp6+1
-LA142:  rts
+; The rts before the table: DrawPresentIcons copies +1..+240 to $7D30; the 15x15 tile grid is $A143-$A223
+IconPanelTiles:
+        rts
 
         .byte   $D0,$D3,$D3,$D3,$D3,$D3,$D3,$D3
         .byte   $D3,$D3,$D3,$D3,$D3,$D3,$D5,$D1
@@ -158,7 +165,9 @@ LA142:  rts
         .byte   $DC,$DC,$DC,$DC,$DC,$DC,$DC,$DC
         .byte   $DC,$D6,$D2,$D4,$D4,$D4,$D4,$D4
         .byte   $D4,$D4,$D4,$D4,$D4,$D4,$D4,$D4
-LA223:  .byte   $D7,$81,$81,$81,$81,$81,$81,$81
+; Last byte of the tile grid; DrawPresentIcons copies +1..+240 to $7F10; the 15x15 ExRAM grid is $A224-$A304
+IconPanelExram:
+        .byte   $D7,$81,$81,$81,$81,$81,$81,$81
         .byte   $81,$81,$81,$81,$81,$81,$81,$81
         .byte   $81,$98,$98,$41,$41,$41,$41,$41
         .byte   $41,$41,$41,$41,$41,$41,$81,$81
@@ -187,18 +196,30 @@ LA223:  .byte   $D7,$81,$81,$81,$81,$81,$81,$81
         .byte   $41,$41,$81,$81,$81,$81,$81,$81
         .byte   $81,$81,$81,$81,$81,$81,$81,$81
         .byte   $81,$81
-LA305:  .byte   $51,$6A,$83,$9C,$B5,$CE,$E7,$00
+; Low bytes of the 25-byte tile image for slot types 1-15
+PresentIconTilesLo:
+        .byte   $51,$6A,$83,$9C,$B5,$CE,$E7,$00
         .byte   $19,$32,$4B,$64,$7D,$96,$AF
-LA314:  .byte   $A3,$A3,$A3,$A3,$A3,$A3,$A3,$A4
+PresentIconTilesHi:
+        .byte   $A3,$A3,$A3,$A3,$A3,$A3,$A3,$A4
         .byte   $A4,$A4,$A4,$A4,$A4,$A4,$A4
-LA323:  .byte   $52,$AC,$57,$B1
-LA327:  .byte   $7D,$7D,$7D,$7D
-LA32B:  .byte   $C8,$E1,$FA,$13,$2C,$45,$5E,$77
+; Low bytes of the WRAM tile address ($7D52...) for slots 0-3
+PresentIconDestLo:
+        .byte   $52,$AC,$57,$B1
+PresentIconDestHi:
+        .byte   $7D,$7D,$7D,$7D
+; Low bytes of the 25-byte ExRAM image for slot types 1-15
+PresentIconExramLo:
+        .byte   $C8,$E1,$FA,$13,$2C,$45,$5E,$77
         .byte   $90,$A9,$C2,$DB,$F4,$0D,$26
-LA33A:  .byte   $A4,$A4,$A4,$A5,$A5,$A5,$A5,$A5
+PresentIconExramHi:
+        .byte   $A4,$A4,$A4,$A5,$A5,$A5,$A5,$A5
         .byte   $A5,$A5,$A5,$A5,$A5,$A6,$A6
-LA349:  .byte   $32,$8C,$37,$91
-LA34D:  .byte   $7F,$7F,$7F,$7F,$DC,$DC,$DC,$DC
+; Low bytes of the WRAM ExRAM address ($7F32...) for slots 0-3
+PresentIconExramDestLo:
+        .byte   $32,$8C,$37,$91
+PresentIconExramDestHi:
+        .byte   $7F,$7F,$7F,$7F,$DC,$DC,$DC,$DC
         .byte   $DC,$03,$13,$23,$66,$DC,$04,$14
         .byte   $24,$67,$DC,$05,$15,$25,$68,$DC
         .byte   $DC,$DC,$DC,$DC,$DC,$DC,$DC,$DC
@@ -293,14 +314,16 @@ LA34D:  .byte   $7F,$7F,$7F,$7F,$DC,$DC,$DC,$DC
         .byte   $D2,$52,$41,$D2,$92,$D2,$52,$41
         .byte   $D2,$D2,$D2,$52,$41,$41,$41,$41
         .byte   $52,$41
-LA63F:  lda     #$FF
+; Moves a cursor (metasprite 0) over the 2x2 slots with the d-pad, skipping empty ones, until A or B; leaves the slot in $0527 and tool_size = 3
+ChoosePresentLoop:
+        lda     #$FF
         sta     $37
         lda     #$00
-        sta     $0527
-        jsr     L8BF9
+        sta     chosen_slot
+        jsr     DrawToolLabel
 LA64B:  jsr     WaitForNmi
         jsr     HideAllSprites
-        lda     $0527
+        lda     chosen_slot
         and     #$01
         asl     a
         asl     a
@@ -311,8 +334,8 @@ LA64B:  jsr     WaitForNmi
         clc
         adc     tmp0
         adc     #$5B
-        sta     $4B
-        lda     $0527
+        sta     sprite_x
+        lda     chosen_slot
         and     #$02
         asl     a
         asl     a
@@ -322,9 +345,9 @@ LA64B:  jsr     WaitForNmi
         clc
         adc     tmp0
         adc     #$A4
-        sta     $4C
+        sta     sprite_y
         lda     #$00
-        sta     $4A
+        sta     sprite_id
         jsr     DrawMetaspriteFlip
         lda     pad1_pressed
         and     #$0F
@@ -336,7 +359,7 @@ LA64B:  jsr     WaitForNmi
 LA68B:  and     #$03
         beq     LA6A3
         lsr     a
-        lda     $0527
+        lda     chosen_slot
         bcs     LA69E
         sec
         sbc     #$01
@@ -346,25 +369,25 @@ LA68B:  and     #$03
 LA69E:  clc
         adc     #$01
         bne     LA6A9
-LA6A3:  lda     $0527
+LA6A3:  lda     chosen_slot
         clc
         adc     #$02
 LA6A9:  cmp     #$04
         bcc     LA6AF
         sbc     #$04
-LA6AF:  sta     $0527
+LA6AF:  sta     chosen_slot
         tax
-        lda     $0616,x
+        lda     building_slots,x
         bne     LA6BD
         lda     #$00
-        sta     $0527
+        sta     chosen_slot
 LA6BD:  lda     #$40
         sta     sfx2_request
-        jsr     L8BF9
+        jsr     DrawToolLabel
         jmp     LA64B
 
 LA6C7:  lda     #$03
-        sta     $C0
+        sta     tool_size
         jsr     HideAllSprites
         rts
 

@@ -3,13 +3,139 @@
 # All names and comments here are this project's own.
 
 8000 MainModeStep ; Far-called by RunModeStep: runs the handler for the current mode ($38)
+8003 MainModeLoop ; Loop top of MainModeStep (FinishModeStep jumps back here): while $0583 is 2, waits for NMI, picks a mode with ChooseMode and runs its handler; returns when $0583 changes
 8020 ModeHandlers 48 ; 24 handler addresses, used by JumpTableInline; some are in bank $0D
 8050 FinishModeStep ; Mode handlers end by jumping here
 80A7 JumpTableInline ; A = index; jumps through the table of words after the JSR (never returns)
+80C5 ModeDrawTopPanel ; Mode $00: DrawTopPanel, then sets $3C bit 0 and asks for the funds, date, population and $0541 readouts ($36, $0513, $0540, $0541 = $FF)
+80E0 ModeScrollMap ; Mode $02: hides the top and left panels first, then scrolls the map one half-tile step per frame in the d-pad direction while B is held; clears $40 when B is released on a whole tile
+8256 ModeEnterScroll ; Mode $03 (B held): sets $40 = 1, which makes ChooseMode pick mode $02
+825D ModeSelectIcon ; Mode $07 (A pressed on a panel icon): in the top panel sets $0102 to open menu $88; on the left panel selects tool $B8 (or reopens the variant window of tools $0B-$0D), error sound if IsToolDisabled
+82F1 IsToolDisabled ; A = tool 0-13. Carry set if the high bit of that tool's 2-bit state in $AD-$B0 is set (the tool can't be picked)
+8302 ToolDisableByte 1 ; First byte of a 14-pair table read as ToolDisableByte,x / ToolDisableMask,x (x = tool*2): offset 0-3 into $AD-$B0
+8303 ToolDisableMask 27 ; Second byte of each pair in the ToolDisableByte table: bit mask of the tool's disable bit
+831E ModeUseTool ; Mode $08 (A held with the cursor on the map): applies the selected tool $B7 at the cursor through bank $0D/$07 routines, plays a sound and asks for a funds redraw ($36)
+83EF UseToolRefused ; Shared tail of ModeUseTool: RememberCursorTile, error sound (PlaySfx02), FinishModeStep
+83F8 UseToolZero ; ModeUseTool path for tool 0 (uses bank $0D's $A8BC/$A551 and $CC instead of the placement checks)
+8428 RememberCursorTile ; Copies $BC/$BD to $050D/$050E, so holding A doesn't reapply a tool on the same spot. ($BC/$BD = the cursor's tile in the view)
+8433 ModeRedrawMapRect ; Mode $04: RedrawMapRectRow
+8439 ModeRecolorToolbar ; Mode $05: RecolorToolbar
+843F ModeSimHandshake ; Mode $06 (sim_handshake set): asks for a redraw of the whole map view and all readouts, reloads the month palette and clears sim_handshake
+8475 ModeTool0BWindow ; Mode $0A ($053E set): ChooseTool0BVariant, then clears $053E
+8485 ModeMenuWindow ; Mode $0B ($0102 set): runs top-panel menu $88. 5 = banner screen, 6 = CenterViewOnEvent, else opens window $88 at its saved place and runs it; a pick in window 3 runs bank $09 screen $0117
+8509 ModeShowBanner ; Mode $13 ($0515 set): increments $0102 and falls into RunBannerScreen
+850C RunBannerScreen ; Blanks a row, far-calls ShowBannerScreen (bank $03 with bank $04), restores the screen, clears $0102 and $0515
+853B ModeDemandMeter ; Mode $0C ($0501 set): DrawDemandMeter, then clears $0501
+854B ModeDrawDate ; Mode $0D ($0513 set): far-calls bank $03 $ADBE (builds digits from sim_year), then clears $0513
+855F ModeAnimateView ; Mode $0E ($0532 set): increments $0535 and asks for a redraw of the whole map view. Tentative: $0535 is an animation frame used by the tile lookups in bank $0D
+8585 ModeDrawFunds ; Mode $0F ($36 set): far-calls bank $03 $A000 (builds digits from funds), then clears $36
+8598 ModeBank09Screen ; Mode $10 ($0639 set): fades out, runs bank $09 at $A000 with $0117 = 2, then rebuilds the city screen and fades in; clears $0639 and $B9
+85CB ModeDrawPopulation ; Mode $11 ($0540 set): far-calls bank $03 $BA63 (builds digits from population), then clears $0540
+85DF ModeTool0CWindow ; Mode $12 ($053F set): ChooseTool0CVariant, then clears $053F
+85EF ModeDrawBottomText ; Mode $16 ($0541 set): far-calls Bank07Start, which queues the $05B4-byte text at $05B5 on a row near the bottom; then clears $0541
+8603 ModeIdle ; Mode $17: nothing to do this frame
+8606 ChooseMode ; Picks this frame's mode from the request flags and buttons, in a fixed priority order, and stores it in $38
+871C StoreMode ; Shared tail of ChooseMode: sta $38 / rts
+871F DrawLeftPanel ; If the queues are free: queues the 7x21-tile left panel (QueueLeftPanel), clears $3A, asks for a full map redraw ($53) and a toolbar recolor ($AC). Carry set if it had to wait
+8746 QueueLeftPanel ; LeftPanelAddress, then queues the panel's tiles and ExRAM bytes
+8750 HideLeftPanel ; If the queues are free, draws map tiles over the left panel (QueueHideLeftPanel). Carry set if it had to wait
+875A QueueHideLeftPanel ; LeftPanelAddress, then QueueMapOverLeftPanel
+8761 DrawTopPanel ; If the queues are free: queues the 32x7-tile top panel from bank $0D templates and clears $39. Carry set if it had to wait
+8775 HideTopPanel ; If the queues are free, draws the map rows above the view over the top panel
+8781 QueueMapOverTopPanel ; Queues 7 rows of map tiles (from map row $52-7, column $51-7) over the top panel, wrapping at the nametable bottom
+87D3 QueueMapRowOverTopPanel ; Queues one 32-tile row of map graphics (tiles and ExRAM) at $7A/$7B, wrapping at the nametable's right edge
+8858 TopPanelAddress ; Nametable address of the top panel ($7A/$7B, 7 rows above the scroll row) and its split at the bottom/right edges ($7C/$7D rows, $7E columns)
+88BD QueueTopPanelTiles ; Queues the top panel's 7 rows of tiles from bank $0D's $B4D6 template
+8935 QueueTopPanelExram ; Queues the top panel's ExRAM bytes from bank $0D's $B5B7 template
+89B0 LeftPanelAddress ; Nametable address of the left panel ($7A/$7B, at the scroll position) and its splits ($7C/$7D rows of 21, $7E/$7F columns of 7)
+8A19 QueueLeftPanelTiles ; Queues the left panel's tiles column by column from bank $0D's $B75E template (7 x 21)
+8A93 QueueLeftPanelExram ; Queues the left panel's ExRAM bytes column by column from bank $0D's $B7F1 template
+8B10 QueueMapOverLeftPanel ; Queues the 7 map columns left of the view ($51-7 to $51-1) over the left panel
+8B5F QueueMapColumnOverLeftPanel ; Queues one column of map graphics (tiles and ExRAM) at $7A/$7B, written downwards, wrapping at the nametable bottom
+8BF9 DrawToolLabel ; Maps bank $02 and queues the 12-tile label for the selected tool $B7 (variant from $C8/$C9, or slot $0527 for tool $0D) on the last row of the top panel. Tentative: the tool's name
+8C5F Tool0DLabels 16 ; Label number for tool $0D, indexed by the slot value $0616,x minus 1 (0 uses the last entry)
+8C6F ToolLabelAddress ; Nametable address of the tool label ($7A/$7B) and its split at the right edge ($7E/$7F)
+8CB8 QueueToolLabelTiles ; Queues 12 label tiles from bank $02's $A6CF + $D7
+8D06 QueueToolLabelExram ; Queues 12 label ExRAM bytes from bank $02's $A79B + $D7
+8D52 ChooseTool0CVariant ; Opens window $0A; Left/Right/Up/Down flips $C9 between 0 and 1 (tool size $C0 becomes 3 or 4) and redraws the label; A or B closes it
+8DB6 OpenTool0CWindow ; Opens window type $0A at tile (4,16) in slot 0
+8DC9 ChooseTool0BVariant ; Opens window 6; the d-pad flips $C8 between 0 and 1 and redraws the label; A or B closes it
+8E25 OpenTool0BWindow ; Opens window type 6 at tile (6,14) in slot 0
 8E36 UnusedWindowPosition ; Nothing refers to it. Works out a nametable address from the scroll position for a 10-tile-wide window
+8FDB RunMenuWindow ; Moves a hand cursor in the open menu window until A picks an item that closes it (carry set, A = item) or B cancels (carry clear). A on the window's top-left corner drags the window
+9088 SetMenuCursorBounds ; Cursor limits in pixels from the window's position and size: $A5/$A6 minimum, $A7/$A8 maximum
+90AF MoveMenuCursor ; Moves the menu cursor $A1/$A2 two pixels per frame with the d-pad, inside the window; blinks it via $0514. While dragging, DragWindowOutline instead
+9143 DragWindowOutline ; Moves $A1/$A2 with the d-pad (kept on screen) and draws the window's four corner sprites there
+9241 StartWindowDrag ; $A9 = $FF
+9246 WindowCornerTiles 4 ; Sprite tiles for the four corners of a dragged window
+924A DropWindow ; When a drag ends: if the place changed, closes the window, stores its new tile position in $0744 and reopens it there; clears $A9
+9291 PickMenuItem ; Hit-tests the cursor against the window's 3x3-tile item boxes. Window 0 sets game_speed, 1 toggles a $060A bit, 2 toggles a $33 bit, 4 far-calls bank $03 $AF52; others return carry set with A = item
+933F CityClassSongs 6 ; music_request value for each city_class, used when the music option is switched back on
+9345 MenuToggleBits 6 ; Bit masks $01-$20 toggled by the items of menu windows 1 and 2
+934B MenuItemCounts 6 ; Number of item boxes in menu windows 0-5
+9351 MenuItemBoxesLo 6 ; Low bytes of pointers to each menu window's item boxes (x,y pairs at $935D-$938E)
+9357 MenuItemBoxesHi 6 ; High bytes of the same pointers; the 50 bytes of item boxes follow
+938F DrawMenuMarks ; Draws a mark sprite on each item that is on: menu 0 the current game_speed, menu 1 the set bits 0-3 of $060A, menu 2 the set bits 0-5 of $33
+9423 SpeedMarkX 4 ; Mark X offsets for menu 0, by game_speed
+9427 SpeedMarkY 4 ; Mark Y offsets for menu 0
+942B Menu1MarkX 4 ; Mark X offsets for menu 1, by bit of $060A
+942F Menu1MarkY 4 ; Mark Y offsets for menu 1
+9433 Menu2MarkX 6 ; Mark X offsets for menu 2, by bit of $33
+9439 Menu2MarkY 6 ; Mark Y offsets for menu 2
+943F OpenWindow ; Opens window $8A,x at tile ($93,x, $95,x) in slot $89 one line per frame, saving what it covers. Sets sfx_request $40 and maps bank $02 while it runs
+9454 OpenWindowStep ; Queues the next line of the opening window; clears $85 after the last one
+94AC CloseWindow ; Closes the window in slot $89 one line per frame, putting back the saved background. Sets sfx_request $20 and maps bank $02 while it runs
+94C1 CloseWindowStep ; Queues the next saved line (last line first); clears $86 after the first one
 950A MapBank02 ; Maps bank $02 at $A000, keeping the old bank in $84
 951E RestoreBankA000 ; Undoes MapBank02
+952E LoadWindowShape ; From bank $02 tables by window type: width $8F,x, height $91,x, direction $8D,x and line length $97,x. Carry set if the size is over 16
+954F CopyWindowLine ; Copies line $8C of the window's tiles and ExRAM bytes from bank $02 to $0700/$0720
+958F WindowRowAddress ; Nametable address $99/$9A of window row $8C, relative to the scroll, and its split at the right edge ($9D/$9E)
+95F0 WindowRowAddressFixed ; Like WindowRowAddress but for the unscrolled nametable at $2400 (used when $012D is set)
+961A WindowColumnAddress ; Nametable address $99/$9A of window column $8C, relative to the scroll, and its split at the bottom edge ($9D/$9E)
+9681 WindowColumnAddressFixed ; Like WindowColumnAddress but for the unscrolled nametable at $2400 (used when $012D is set)
+96AB RequestWindowSave ; $87 = $FF: the next NMI and IRQ copy the nametable and ExRAM line about to be covered to work RAM ($7C40.. / $7E20..) and advance $8C
+96B0 QueueWindowRowTiles ; Queues $0700 as a row at $99/$9A
+9701 QueueWindowColumnTiles ; Queues $0700 as a column at $99/$9A
+9754 QueueWindowRowExram ; Queues $0720 as a row of ExRAM bytes at $99/$9A
+97A5 QueueWindowColumnExram ; Queues $0720 as a column of ExRAM bytes at $99/$9A
+97F8 QueueSavedRowTiles ; Queues saved line $8C (16 bytes a line, $7C40 or $7D40 by slot) as a row of tiles
+9859 QueueSavedColumnTiles ; Same as QueueSavedRowTiles, written as a column
+98BC QueueSavedRowExram ; Queues saved ExRAM line $8C ($7E20 or $7F20 by slot) as a row
+991D QueueSavedColumnExram ; Same as QueueSavedRowExram, written as a column
 9980 DrawDemandMeter ; Reads the three scaled demand values at $0502-$0504 (see bank $0A)
+9992 BuildDemandColumn1 ; Puts the 5 tiles for $0502 in $0700,x (label tile $80, tile base $80)
+999D BuildDemandColumn2 ; Puts the 5 tiles for $0503 in $0700,x (label tile $81, tile base $80)
+99A8 BuildDemandColumn3 ; Puts the 5 tiles for $0504 in $0700,x (label tile $82, tile base 0); positive values fill the two tiles above the label, negative the two below
+9A42 DemandMeterAddress ; Nametable address (tmp0) of the 3x5-tile meter in the left panel (15 rows down, 2 columns in) and its splits (tmp2 rows, tmp4 columns)
+9AB4 QueueDemandMeter ; Queues the meter from $0700 as three 5-tile columns
+9B20 RecolorToolbar ; While $AC is set and the queues are free: queues the ExRAM bytes of all 14 tool icons by their 2-bit state in $AD-$B0, then clears $AC
+9B5E NextToolStateBits ; Shifts the next tool's two state bits out of tmp4/tmp6: carry = high bit, A bit 7 = low bit
+9B70 RecolorToolIconNormal ; Tool state 00: ExRAM set at bank $0D $B698
+9B86 RecolorToolIconAlt ; Tool state 01: ExRAM set at bank $0D $B6D0
+9B9C RecolorToolIconDisabled ; Tool state 1x (the bit IsToolDisabled tests): ExRAM set at bank $0D $B708
+9BB2 ToolIconExramAddress ; ExRAM address $B4/$B5 of tool icon A (2x2 tiles, two icons per row) and edge-wrap flags in $B6
+9C04 TimesFourToY ; Y = A * 4 (offset of a tool's 4 bytes in an ExRAM set)
+9C08 QueueToolIconExram ; Queues the four ExRAM bytes ($B2),y at $B4/$B5, handling the right and bottom wrap
+9CC5 QueueTwoIconBytes ; Copies ($B2),y and the next byte to ram_queue,x
+9CCC QueueOneIconByte ; Copies ($B2),y to ram_queue,x
+9CD4 RedrawMapRectRow ; While $53 is set and the queues are free: queues one row of the map rectangle $54-$57 (tiles and ExRAM); after the last row swaps in the waiting rectangle (bank $0D $A11A)
 9D0B UnusedClear53 ; lda #0 / sta $53 / rts. Nothing refers to it
 9D10 QueuesBusy ; Carry set if the PPU queue or the RAM queue still holds data
+9D20 ClipMapRect ; Clips $54-$57 to the map view and works out its screen column $58 and row $59; $64 = rows this call (at most 1), $65 = $FF if more remain
 9D80 UnusedSecRts ; sec / rts. Nothing refers to it
+9D82 MapRectRowAddress ; Nametable ($66/$67) and ExRAM ($68/$69) address of the rectangle's current row, its split at the right edge ($6A/$6B), and the map cell $5A/$5B
+9DE8 QueueMapRowHeaders ; Starts a run in both queues at $66/$67 and $68/$69 with length $6A
+9E15 QueueCellGfx ; Appends $6C to the PPU run and $6D to the RAM run
+9E2A NextMapRectCell ; Steps to the next cell; starts a new run at the left edge when the row wraps. Carry set at the end of the row
+9E6E GetCellGfx ; Map cell $5A/$5B -> tile $6C and ExRAM byte $6D. Carry clear continues from the last cell's pointer $6E. Cells off the map give $DF/$01
+9EDD LookupPartAnchorTile ; For a map tile $80-$8F: reads the tile at the offset PartAnchorOffsets gives (cells above/left), X = part number 1-15
+9EEC PartAnchorOffsets 15 ; Offsets minus 256 from a $80-$8F tile's cell to the cell it belongs to (e.g. $B4 = one row up, $FF = one cell left)
+9EFB LookupTileGfx ; A = map tile, X = part: reads tile $6C and ExRAM byte $6D from the list bank $0D's pointers $B884/$B983 give for that tile
+9F16 NextMapRectRow ; Next row of the rectangle; carry set when this call's rows are done
+9F22 FinishMapRect ; If no rows remain ($65 = 0), swaps in the waiting rectangle (bank $0D $A11A)
+9F2A AutoCenterOnEvent ; CenterViewOnEvent, but only when bit 2 of $060A is set
+9F32 CenterViewOnEvent ; If $0634 is set and $0635 is 0: moves the map view so $0636/$0637 is near the middle, asks for a full redraw and sets $0635 = 30
+9F7C InitMapScreen ; Run once by MainModeStep: sets the view origin ($51/$52; 25,27 for start_type 3), the cursor and tool size, builds the screen (bank $0D $BF1F), loads the month palette and fades in
+9FD0 LoadMonthPalette ; Loads the background palette for sim_month from MonthPalettes (kept in $050C) and asks the NMI to upload it
+9FE2 MonthPalettes 12 ; Background palette number for each month (months 0-1 and 11: $0E, 2-4: $00, 5-7: $0C, 8-10: $0D); 18 bytes of $FF follow to the end of the bank

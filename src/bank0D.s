@@ -4,82 +4,108 @@
 .include "hardware.inc"
 .include "ram.inc"
 .include "macros.inc"
-.export PlaySfx02, SetSfxRequest, SetMusicRequest, SetSfx2Request
-.export PlaySfx2_08, PlaySfx2_04, PlaySfx01, PlaySfx04, PlaySfx08
-.export PlaySfx2_20, PlaySfx2_40, UnusedB07D, NibbleMasks
-.export UnusedPaletteFragment
-
-; Addresses in other banks
-L871F = $871F
-L8761 = $8761
-L8BF9 = $8BF9
-L943F = $943F
-L94AC = $94AC
-L9B20 = $9B20
-L9CD4 = $9CD4
-L9E6E = $9E6E
+.export Mode01QueueViewRedraw, ModeHandler09, Mode14ChoosePresent
+.export Mode15SwapCursorArea, PlaySfx02, SetSfxRequest, SetMusicRequest
+.export SetSfx2Request, PlaySfx2_08, PlaySfx2_04, PlaySfx01, PlaySfx04
+.export PlaySfx08, PlaySfx2_20, PlaySfx2_40, QueueTileRowDF, SwapRedrawRect
+.export SwapRedrawRectAndClear, QueueMapStripe, QueueMapColumn
+.export FillRowTileBuffer, FillColumnTileBuffer, CalcNametableAddr
+.export MoveCursorWithPad, ToolSizes, UpdateCursorOnMap, ClampCursor
+.export FindMenuItemAtCursor, SetPresentYearIfType0F, RemovePlacedPresent
+.export GetToolCost, ToolCosts, PresentCostIndex, GetCursorTile
+.export PlaceToolTiles, ReconnectAroundStructure, ReconnectAroundTool
+.export ReconnectBorder, BorderListLo, BorderListHi, GetBorderTilePtr
+.export ReconnectLineTile, NeighbourMaskPiece, ClipNeighbourMask
+.export GetRoadNeighbours, GetRailNeighbours, GetWireNeighbours
+.export ReadTileAbove, ReadTileLeft, ReadTileRight, ReadTileBelow
+.export IsRoadTile, IsRailLink, PartOriginOffsetWords, IsWireLink
+.export BulldozeAtCursor, FindStructureAtCursor, PartOriginOffset
+.export PartOffsetX, PartOffsetY, StructureTileCounts, ChooseClearTile
+.export QueueRedrawAroundStructure, QueueRedrawAroundTool, CalcCursorMapPtr
+.export GetToolTileList, MaybeAltParkList, ToolTileListLo, ToolTileListHi
+.export GetStructureFootprint, GetToolFootprint, SetFootprintPtr
+.export FootprintLo, FootprintHi, GetAnimatedBuildingTile, AnimTiles60
+.export AnimTiles61, AnimTiles71, AnimTiles72, AnimTiles63, AnimTileHandlers
+.export ClassifyAnimatedTile, ApplyTileAnimation, UnusedB07D
+.export UnusedB07DTableA, UnusedB07DTableB, UnusedB07DTableC
+.export UnusedB07DTableD, UnusedB07DTableE, UnusedB07DTableF, RoadAnimTiles
+.export AnimTilesBE, AnimTilesB3, IsTileUnpowered, PowerBitMasks
+.export ReadMap7962Level, NibbleMasks, UnusedPaletteFragment, SetFlagAC
+.export SetMenuIconExram83, SetMenuIconExram82, MenuIconColumn
+.export MenuIconWidth, CalcMenuIconExramAddr, QueueMenuIconExram82
+.export QueueMenuIconExram83, MenuIconExram82, MenuIconExram83
+.export DrawViewMarkerSprites, DrawEdgeMarkerSprites, EdgeMarkerX
+.export EdgeMarkerY, EdgeMarkerBlinkBits, ResetState0539, RebuildScreen
+.export FlushQueuesUntilEmpty, CallB906Every256Frames
 
 ; Labels other banks may use (they are auto-imported there).
 
 .segment "BANK0D"
 
-LA000:  jsr     L871F
+Mode01QueueViewRedraw:
+        jsr     DrawLeftPanel
         bcs     LA019
         lda     #$3A
         sta     MMC5_CHR_BANK2
         lda     #$FF
-        sta     $D6
-        lda     $3C
+        sta     tool_label_request
+        lda     panels_shown
         ora     #$02
-        sta     $3C
+        sta     panels_shown
         lda     #$FF
-        sta     $0501
+        sta     demand_meter_request
 LA019:  jmp     FinishModeStep
 
-LA01C:  jsr     QueuesBusy
+; Mode $09 handler: once the PPU/RAM queues are empty calls bank $0C $8BF9 and clears $D6
+ModeHandler09:
+        jsr     QueuesBusy
         bcs     LA028
-        jsr     L8BF9
+        jsr     DrawToolLabel
         lda     #$00
-        sta     $D6
+        sta     tool_label_request
 LA028:  jmp     FinishModeStep
 
-LA02B:  jsr     QueuesBusy
+; Mode $14 handler: hides sprites, sets $89/$8A/$93/$95, then runs ChoosePresentLoop (bank $02) between bank $0C's $943F and $94AC; clears $0526
+Mode14ChoosePresent:
+        jsr     QueuesBusy
         bcs     LA055
         jsr     HideAllSprites
         lda     #$00
-        sta     $89
+        sta     window_slot
         lda     #$0C
-        sta     $8A
+        sta     window_type
         lda     #$07
-        sta     $93
+        sta     window_x
         lda     #$0D
-        sta     $95
-        jsr     L943F
-        farcall $A63F, $FC, $F2
-        jsr     L94AC
+        sta     window_y
+        jsr     OpenWindow
+        farcall ChoosePresentLoop, $FC, $F2
+        jsr     CloseWindow
         lda     #$00
         sta     $0526
 LA055:  jmp     FinishModeStep
 
-LA058:  lda     $B9
+; Mode $15 handler: if the cursor is off the map, moves it to the map position saved at $054A/$054B (if any); else saves it there and moves it to $0548/$0549
+Mode15SwapCursorArea:
+        lda     cursor_on_map
         bne     LA06C
         lda     $054A
         beq     LA084
-        sta     $BA
+        sta     cursor_x
         lda     $054B
-        sta     $BB
-        inc     $B9
+        sta     cursor_y
+        inc     cursor_on_map
         bne     LA084
-LA06C:  lda     $BA
+LA06C:  lda     cursor_x
         sta     $054A
-        lda     $BB
+        lda     cursor_y
         sta     $054B
         lda     $0548
-        sta     $BA
+        sta     cursor_x
         lda     $0549
-        sta     $BB
+        sta     cursor_y
         lda     #$00
-        sta     $B9
+        sta     cursor_on_map
 LA084:  jmp     FinishModeStep
 
 ; Sets sfx_request bit 1
@@ -119,7 +145,9 @@ PlaySfx2_20:
 PlaySfx2_40:
         lda     #$40
         bne     SetSfx2Request
-LA0AE:  lda     $3E
+; Queues 32 tiles of $DF to the nametable row ($3E/2+27) mod 30. Tentative: blanks the row just below the visible screen
+QueueTileRowDF:
+        lda     scroll_y
         lsr     a
         clc
         adc     #$1B
@@ -155,51 +183,57 @@ LA0E7:  sta     ppu_queue,x
         stx     ppu_queue_write
         rts
 
-LA0F1:  lda     $53
-        ldx     $5D
-        sta     $5D
-        stx     $53
-        lda     $54
-        ldx     $5E
-        sta     $5E
-        stx     $54
-        lda     $55
-        ldx     $5F
-        sta     $5F
-        stx     $55
-        lda     $56
-        ldx     $60
-        sta     $60
-        stx     $56
-        lda     $57
-        ldx     $61
-        sta     $61
-        stx     $57
+; Swaps the 5 bytes at $53-$57 (redraw_rect) with $5D-$61 (redraw_rect_next)
+SwapRedrawRect:
+        lda     redraw_rect
+        ldx     redraw_rect_next
+        sta     redraw_rect_next
+        stx     redraw_rect
+        lda     redraw_rect+1
+        ldx     redraw_rect_next+1
+        sta     redraw_rect_next+1
+        stx     redraw_rect+1
+        lda     redraw_rect+2
+        ldx     redraw_rect_next+2
+        sta     redraw_rect_next+2
+        stx     redraw_rect+2
+        lda     redraw_rect+3
+        ldx     redraw_rect_next+3
+        sta     redraw_rect_next+3
+        stx     redraw_rect+3
+        lda     redraw_rect+4
+        ldx     redraw_rect_next+4
+        sta     redraw_rect_next+4
+        stx     redraw_rect+4
         rts
 
-LA11A:  jsr     LA0F1
+; SwapRedrawRect, then clears $5D and $5C
+SwapRedrawRectAndClear:
+        jsr     SwapRedrawRect
         lda     #$00
-        sta     $5D
+        sta     redraw_rect_next
         sta     $5C
         rts
 
-LA124:  lda     $71
+; Queues one row (32 tiles, $71=0) or column (30 tiles) of map tiles to the nametable and the matching ExRAM bytes via ram_queue; $72/$73 give the offset from the view origin
+QueueMapStripe:
+        lda     $71
         beq     LA12B
-        jmp     LA1C5
+        jmp     QueueMapColumn
 
-LA12B:  lda     $51
+LA12B:  lda     view_x
         sec
         sbc     #$07
-        sta     $5A
-        lda     $52
+        sta     tile_x
+        lda     view_y
         clc
         adc     $72
-        sta     $5B
-        jsr     LA262
-        lda     $3D
+        sta     tile_y
+        jsr     FillRowTileBuffer
+        lda     scroll_x
         lsr     a
         sta     $74
-        lda     $3E
+        lda     scroll_y
         lsr     a
         clc
         adc     $73
@@ -207,8 +241,8 @@ LA12B:  lda     $51
         bcc     LA14D
         sbc     #$1E
 LA14D:  sta     $75
-        jsr     LA2A2
-        lda     $3D
+        jsr     CalcNametableAddr
+        lda     scroll_x
         lsr     a
         eor     #$FF
         sec
@@ -228,7 +262,7 @@ LA14D:  sta     $75
         inx
         sta     tmp0
         ldy     $76
-LA178:  lda     $0700,y
+LA178:  lda     tile_buffer,y
         sta     ppu_queue,x
         inx
         iny
@@ -255,7 +289,7 @@ LA18C:  txa
         inx
         sta     tmp0
         ldy     $76
-LA1AB:  lda     $0720,y
+LA1AB:  lda     row_exram,y
         sta     ram_queue,x
         inx
         iny
@@ -270,16 +304,18 @@ LA1BF:  pla
         stx     ram_queue_write
         rts
 
-LA1C5:  lda     $51
+; Column half of QueueMapStripe: 30 tiles down from view x+$72, ExRAM bytes to ram_queue
+QueueMapColumn:
+        lda     view_x
         clc
         adc     $72
-        sta     $5A
-        lda     $52
+        sta     tile_x
+        lda     view_y
         sec
         sbc     #$07
-        sta     $5B
-        jsr     LA282
-        lda     $3D
+        sta     tile_y
+        jsr     FillColumnTileBuffer
+        lda     scroll_x
         lsr     a
         clc
         adc     $73
@@ -289,8 +325,8 @@ LA1C5:  lda     $51
 LA1E2:  sta     $74
         lda     #$00
         sta     $75
-        jsr     LA2A2
-        lda     $3E
+        jsr     CalcNametableAddr
+        lda     scroll_y
         lsr     a
         sta     tmp0
         lda     #$07
@@ -312,7 +348,7 @@ LA1F9:  sta     $76
         sta     ppu_queue,x
         inx
         ldy     $76
-LA215:  lda     $0700,y
+LA215:  lda     tile_buffer,y
         sta     ppu_queue,x
         inx
         iny
@@ -339,7 +375,7 @@ LA229:  txa
         sta     ram_queue,x
         inx
         ldy     $76
-LA248:  lda     $0720,y
+LA248:  lda     row_exram,y
         sta     ram_queue,x
         inx
         iny
@@ -354,45 +390,51 @@ LA25C:  pla
         stx     ram_queue_write
         rts
 
-LA262:  lda     #$20
+; Converts 32 map tiles going right from ($5A,$5B) with bank $0C $9E6E; tiles to $0700, ExRAM bytes to $0720
+FillRowTileBuffer:
+        lda     #$20
         sta     $79
         ldx     #$00
         sec
 LA269:  txa
         pha
-        jsr     L9E6E
+        jsr     GetCellGfx
         pla
         tax
-        inc     $5A
-        lda     $6C
-        sta     $0700,x
-        lda     $6D
-        sta     $0720,x
+        inc     tile_x
+        lda     tile_chr
+        sta     tile_buffer,x
+        lda     tile_exram
+        sta     row_exram,x
         inx
         dec     $79
         bne     LA269
         rts
 
-LA282:  lda     #$1E
+; Same as FillRowTileBuffer but 30 tiles going down
+FillColumnTileBuffer:
+        lda     #$1E
         sta     $79
         ldx     #$00
 LA288:  txa
         pha
         sec
-        jsr     L9E6E
+        jsr     GetCellGfx
         pla
         tax
-        inc     $5B
-        lda     $6C
-        sta     $0700,x
-        lda     $6D
-        sta     $0720,x
+        inc     tile_y
+        lda     tile_chr
+        sta     tile_buffer,x
+        lda     tile_exram
+        sta     row_exram,x
         inx
         dec     $79
         bne     LA288
         rts
 
-LA2A2:  lda     $75
+; $77/$78 = $2000 + row $75 * 32 + column $74
+CalcNametableAddr:
+        lda     $75
         ldx     #$20
         stx     MMC5_MUL_B
         sta     MMC5_MUL_A
@@ -406,7 +448,9 @@ LA2A2:  lda     $75
         sta     $78
         rts
 
-LA2BD:  lda     $40
+; Moves the cursor ($BA,$BB) by the d-pad: 2 px per frame held, or 8 px per auto-repeat step when over the map and $0102 is 0; then UpdateCursorOnMap and ClampCursor
+MoveCursorWithPad:
+        lda     display_mode
         beq     LA2C4
         jmp     LA306
 
@@ -415,42 +459,42 @@ LA2C4:  lda     pad1_held
         bne     LA2CB
         rts
 
-LA2CB:  lda     $0102
+LA2CB:  lda     menu_request
         bne     LA2D4
-        lda     $B9
+        lda     cursor_on_map
         bne     LA30D
 LA2D4:  lda     pad1_held
         and     #$03
         beq     LA2EC
         lsr     a
-        lda     $BA
+        lda     cursor_x
         bcc     LA2E7
         clc
         adc     #$02
-        sta     $BA
+        sta     cursor_x
         jmp     LA2EC
 
 LA2E7:  sec
         sbc     #$02
-        sta     $BA
+        sta     cursor_x
 LA2EC:  lda     pad1_held
         and     #$0C
         beq     LA306
         lsr     a
         lsr     a
         lsr     a
-        lda     $BB
+        lda     cursor_y
         bcc     LA301
         clc
         adc     #$02
-        sta     $BB
+        sta     cursor_y
         jmp     LA306
 
 LA301:  sec
         sbc     #$02
-        sta     $BB
-LA306:  jsr     LA35F
-        jsr     LA383
+        sta     cursor_y
+LA306:  jsr     UpdateCursorOnMap
+        jsr     ClampCursor
         rts
 
 LA30D:  lda     #$00
@@ -460,15 +504,15 @@ LA30D:  lda     #$00
         beq     LA32D
         lsr     a
         bcc     LA324
-        lda     $BA
+        lda     cursor_x
         clc
         adc     #$08
-        sta     $BA
+        sta     cursor_x
         bne     LA32D
-LA324:  lda     $BA
+LA324:  lda     cursor_x
         sec
         sbc     #$08
-        sta     $BA
+        sta     cursor_x
         bne     LA32D
 LA32D:  lda     pad1_repeat
         and     #$0C
@@ -477,56 +521,62 @@ LA32D:  lda     pad1_repeat
         lsr     a
         lsr     a
         bcc     LA341
-        lda     $BB
+        lda     cursor_y
         clc
         adc     #$08
-        sta     $BB
+        sta     cursor_y
         bne     LA34A
-LA341:  lda     $BB
+LA341:  lda     cursor_y
         sec
         sbc     #$08
-        sta     $BB
+        sta     cursor_y
         bne     LA34A
-LA34A:  jsr     LA35F
-        jsr     LA383
+LA34A:  jsr     UpdateCursorOnMap
+        jsr     ClampCursor
         rts
 
-LA351:  .byte   $01,$01,$01,$01,$01,$02,$02,$02
+; Footprint width in tiles for each tool ($B7 0-13); tool $0C is one wider when $C9 is set
+ToolSizes:
+        .byte   $01,$01,$01,$01,$01,$02,$02,$02
         .byte   $02,$02,$03,$03,$03,$03
-LA35F:  lda     $BA
+; Sets cursor_on_map ($B9) if $BA and $BB are both >= $38, and $BC/$BD = $BA/8, $BB/8
+UpdateCursorOnMap:
+        lda     cursor_x
         cmp     #$38
         bcc     LA37E
-        lda     $BB
+        lda     cursor_y
         cmp     #$38
         bcc     LA37E
-        lda     $BA
+        lda     cursor_x
         lsr     a
         lsr     a
         lsr     a
-        sta     $BC
-        lda     $BB
+        sta     cursor_tile_x
+        lda     cursor_y
         lsr     a
         lsr     a
         lsr     a
-        sta     $BD
+        sta     cursor_tile_y
         lda     #$01
-        sta     $B9
+        sta     cursor_on_map
         rts
 
 LA37E:  lda     #$00
-        sta     $B9
+        sta     cursor_on_map
         rts
 
-LA383:  lda     $B9
+; On the map: keeps the tool footprint inside the view, sets tool_size ($C0) and $BC/$BD = pixel/8 - 7; off the map: clamps $BA to $10-$E8 and $BB to $10-$D8
+ClampCursor:
+        lda     cursor_on_map
         beq     LA3D2
-        ldy     $B7
-        ldx     LA351,y
+        ldy     tool
+        ldx     ToolSizes,y
         cpy     #$0C
         bne     LA395
-        ldy     $C9
+        ldy     tool0C_variant
         beq     LA395
         inx
-LA395:  stx     $C0
+LA395:  stx     tool_size
         txa
         asl     a
         asl     a
@@ -535,65 +585,67 @@ LA395:  stx     $C0
         lda     #$F0
         sec
         sbc     tmp0
-        cmp     $BA
+        cmp     cursor_x
         bcs     LA3AD
         lda     #$F0
         sec
         sbc     tmp0
-        sta     $BA
+        sta     cursor_x
 LA3AD:  lda     #$E0
         sec
         sbc     tmp0
-        cmp     $BB
+        cmp     cursor_y
         bcs     LA3BD
         lda     #$E0
         sec
         sbc     tmp0
-        sta     $BB
-LA3BD:  lda     $BA
+        sta     cursor_y
+LA3BD:  lda     cursor_x
         lsr     a
         lsr     a
         lsr     a
         sec
         sbc     #$07
-        sta     $BC
-        lda     $BB
+        sta     cursor_tile_x
+        lda     cursor_y
         lsr     a
         lsr     a
         lsr     a
         sec
         sbc     #$07
-        sta     $BD
+        sta     cursor_tile_y
         rts
 
-LA3D2:  lda     $BA
+LA3D2:  lda     cursor_x
         cmp     #$10
         bcs     LA3DE
         lda     #$10
-        sta     $BA
+        sta     cursor_x
         bne     LA3E6
 LA3DE:  cmp     #$E9
         bcc     LA3E6
         lda     #$E8
-        sta     $BA
-LA3E6:  lda     $BB
+        sta     cursor_x
+LA3E6:  lda     cursor_y
         cmp     #$10
         bcs     LA3F2
         lda     #$10
-        sta     $BB
+        sta     cursor_y
         bne     LA3E6
 LA3F2:  cmp     #$D9
         bcc     LA3FA
         lda     #$D8
-        sta     $BB
+        sta     cursor_y
 LA3FA:  rts
 
-LA3FB:  lda     $BB
+; Carry clear if the cursor is on a menu item: top strip ($BB $28-$37) gives $88 = 0-6; left panel ($BB $40-$AF, $BA $10-$2F) gives $B8 = 2 columns by rows
+FindMenuItemAtCursor:
+        lda     cursor_y
         cmp     #$38
         bcs     LA425
         cmp     #$28
         bcc     LA450
-        lda     $BA
+        lda     cursor_x
         cmp     #$98
         bcs     LA450
         cmp     #$10
@@ -609,16 +661,16 @@ LA3FB:  lda     $BB
 LA41B:  cmp     #$07
         bcc     LA421
         lda     #$06
-LA421:  sta     $88
+LA421:  sta     menu_number
         clc
         rts
 
-LA425:  lda     $BA
+LA425:  lda     cursor_x
         cmp     #$30
         bcs     LA450
         cmp     #$10
         bcc     LA450
-        lda     $BB
+        lda     cursor_y
         cmp     #$B0
         bcs     LA450
         sec
@@ -629,7 +681,7 @@ LA425:  lda     $BA
         lsr     a
         and     #$FE
         sta     tmp0
-        lda     $BA
+        lda     cursor_x
         sec
         sbc     #$10
         lsr     a
@@ -637,116 +689,130 @@ LA425:  lda     $BA
         lsr     a
         lsr     a
         ora     tmp0
-        sta     $B8
+        sta     tool_under_cursor
         clc
         rts
 
 LA450:  sec
         rts
 
-LA452:  lda     $B7
+; If the tool is $0D and slot $0527 holds type $0F, sets $0610/$0611 to sim_year + 5
+SetPresentYearIfType0F:
+        lda     tool
         cmp     #$0D
         bne     LA474
-        ldx     $0527
-        lda     $0616,x
+        ldx     chosen_slot
+        lda     building_slots,x
         cmp     #$0F
         bne     LA474
         lda     sim_year
         clc
         adc     #$05
-        sta     $0610
+        sta     slot_due_year
         ldx     sim_year+1
         bcc     LA471
         inx
-LA471:  stx     $0611
+LA471:  stx     slot_due_year+1
 LA474:  rts
 
-LA475:  lda     $B7
+; If the tool is $0D, removes slot $0527 from the 4-entry list at $0616 by shifting the rest down and clearing $0619
+RemovePlacedPresent:
+        lda     tool
         cmp     #$0D
         beq     LA47C
         rts
 
-LA47C:  ldx     $0527
+LA47C:  ldx     chosen_slot
         lda     #$00
-        sta     $0616,x
+        sta     building_slots,x
 LA484:  inx
         cpx     #$04
         bcs     LA492
-        lda     $0616,x
+        lda     building_slots,x
         sta     $0615,x
         jmp     LA484
 
 LA492:  lda     #$00
-        sta     $0619
+        sta     building_slots+3
         rts
 
-LA498:  lda     $B7
+; Sets $34/$35 to the cost of the current tool from ToolCosts (variants for tools $0B/$0C by $C8/$C9; tool $0D by its slot type)
+GetToolCost:
+        lda     tool
         cmp     #$0B
         bne     LA4A6
-        ldx     $C8
+        ldx     tool0B_variant
         beq     LA4B2
         lda     #$0E
         bne     LA4BF
 LA4A6:  cmp     #$0C
         bne     LA4B2
-        ldx     $C9
+        ldx     tool0C_variant
         beq     LA4B2
         lda     #$0F
         bne     LA4BF
 LA4B2:  cmp     #$0D
         bne     LA4BF
-        ldy     $0527
-        ldx     $0616,y
-        lda     LA4ED,x
+        ldy     chosen_slot
+        ldx     building_slots,y
+        lda     PresentCostIndex,x
 LA4BF:  asl     a
         tax
-        lda     LA4CD,x
-        sta     $34
+        lda     ToolCosts,x
+        sta     tool_cost
         inx
-        lda     LA4CD,x
-        sta     $35
+        lda     ToolCosts,x
+        sta     tool_cost+1
         rts
 
-LA4CD:  .byte   $01,$00,$0A,$00,$05,$00,$14,$00
+; 16 words, the amount bank $07 subtracts from funds: 1,10,5,20,10,100,100,100,500,500,3000,3000,5000,100,5000,10000
+ToolCosts:
+        .byte   $01,$00,$0A,$00,$05,$00,$14,$00
         .byte   $0A,$00,$64,$00,$64,$00,$64,$00
         .byte   $F4,$01,$F4,$01,$B8,$0B,$B8,$0B
         .byte   $88,$13,$64,$00,$88,$13,$10,$27
-LA4ED:  .byte   $0D,$0D,$0D,$0D,$0D,$0D,$0D,$0D
+; ToolCosts index for each slot type used with tool $0D; all $0D (100)
+PresentCostIndex:
         .byte   $0D,$0D,$0D,$0D,$0D,$0D,$0D,$0D
-LA4FD:  jsr     LAA20
-        jsr     LABB3
+        .byte   $0D,$0D,$0D,$0D,$0D,$0D,$0D,$0D
+; Sets cursor_map_ptr ($C1) and footprint_ptr ($C5) for the current tool; $C7 = the map tile under the cursor
+GetCursorTile:
+        jsr     CalcCursorMapPtr
+        jsr     GetToolFootprint
         ldy     #$00
-        lda     ($C1),y
-        sta     $C7
+        lda     (cursor_map_ptr),y
+        sta     cursor_tile
         rts
 
-LA50A:  jsr     WramWriteEnable
-        lda     $CA
+; Writes the current tool's tiles into city_map at the cursor (tile list from GetToolTileList), or the single tile $CA unless $CA is $FF
+PlaceToolTiles:
+        jsr     WramWriteEnable
+        lda     place_tile
         cmp     #$FF
         bne     LA549
-        jsr     LAA4A
+        jsr     GetToolTileList
         ldy     #$00
-LA518:  lda     ($C3),y
+LA518:  lda     (tool_tiles_ptr),y
         bmi     LA531
-        ldx     $B7
+        ldx     tool
         cpx     #$0B
         bne     LA527
         clc
-        adc     $C8
+        adc     tool0B_variant
         bne     LA531
 LA527:  cpx     #$0C
         bne     LA531
-        ldx     $C9
+        ldx     tool0C_variant
         beq     LA531
         lda     #$64
 LA531:  cmp     #$DF
         beq     LA545
         sty     tmp0
         sta     tmp0+1
-        lda     ($C5),y
+        lda     (footprint_ptr),y
         tay
         lda     tmp0+1
-        sta     ($C1),y
+        sta     (cursor_map_ptr),y
         ldy     tmp0
         iny
         bne     LA518
@@ -754,38 +820,48 @@ LA545:  jsr     WramWriteDisable
         rts
 
 LA549:  ldy     #$00
-        sta     ($C1),y
+        sta     (cursor_map_ptr),y
         jsr     WramWriteDisable
         rts
 
-LA551:  jsr     WramWriteEnable
-        ldx     $CC
+; ReconnectBorder for a structure of size $CC (after it is cleared)
+ReconnectAroundStructure:
+        jsr     WramWriteEnable
+        ldx     structure_size
         dex
-        jmp     LA560
+        jmp     ReconnectBorder
 
-LA55A:  jsr     WramWriteEnable
-        ldx     $C0
+; ReconnectBorder for the current tool's footprint size $C0
+ReconnectAroundTool:
+        jsr     WramWriteEnable
+        ldx     tool_size
         dex
-LA560:  lda     LA585,x
+; X = size-1: for every in-map tile around a square of that size at the cursor, re-picks its road/rail/wire piece with ReconnectLineTile
+ReconnectBorder:
+        lda     BorderListLo,x
         sta     $D0
-        lda     LA589,x
+        lda     BorderListHi,x
         sta     $D1
         ldy     #$00
 LA56C:  lda     ($D0),y
         cmp     #$80
         beq     LA581
-        jsr     LA5E3
+        jsr     GetBorderTilePtr
         bcs     LA57E
         sty     $D4
-        jsr     LA636
+        jsr     ReconnectLineTile
         ldy     $D4
 LA57E:  iny
         bne     LA56C
 LA581:  jsr     WramWriteDisable
         rts
 
-LA585:  .byte   $8D,$98,$A9,$C2
-LA589:  .byte   $A5,$A5,$A5,$A5,$00,$FF,$FF,$00
+; Low bytes of the four border offset lists (dx,dy pairs ending in $80) for sizes 1-4
+BorderListLo:
+        .byte   $8D,$98,$A9,$C2
+; High bytes for BorderListLo; the lists follow ($A58D-$A5E2)
+BorderListHi:
+        .byte   $A5,$A5,$A5,$A5,$00,$FF,$FF,$00
         .byte   $00,$00,$01,$00,$00,$01,$80,$00
         .byte   $FF,$01,$FF,$FF,$00,$02,$00,$FF
         .byte   $01,$02,$01,$00,$02,$01,$02,$80
@@ -797,15 +873,17 @@ LA589:  .byte   $A5,$A5,$A5,$A5,$00,$FF,$FF,$00
         .byte   $01,$FF,$02,$04,$02,$FF,$03,$04
         .byte   $03,$00,$04,$01,$04,$02,$04,$03
         .byte   $04,$80
-LA5E3:  iny
+; Y = index into the ($D0) offset list: $0511/$0512 = $050F/$0510 + dx,dy; $D2/$D3 = its city_map address; carry set if off the map
+GetBorderTilePtr:
+        iny
         clc
-        adc     $050F
+        adc     cursor_map_x
         sta     $0511
         cmp     #$4C
         bcs     LA634
         lda     ($D0),y
         clc
-        adc     $0510
+        adc     cursor_map_y
         sta     $0512
         cmp     #$4C
         bcs     LA634
@@ -841,8 +919,10 @@ LA632:  clc
 LA634:  sec
         rts
 
-LA636:  ldy     #$00
-        sty     $D5
+; If the tile at ($D2) is a road ($91-$9B), rail ($9C-$A6) or wire ($A7-$B1) piece, rewrites it with the piece that matches its neighbours
+ReconnectLineTile:
+        ldy     #$00
+        sty     neighbour_mask
         lda     ($D2),y
         cmp     #$91
         bcc     LA644
@@ -852,10 +932,10 @@ LA644:  rts
 
 LA645:  cmp     #$9C
         bcs     LA65C
-        jsr     LA6BC
-        jsr     LA696
-        ldx     $D5
-        lda     LA686,x
+        jsr     GetRoadNeighbours
+        jsr     ClipNeighbourMask
+        ldx     neighbour_mask
+        lda     NeighbourMaskPiece,x
         clc
         adc     #$91
         ldy     #$00
@@ -864,29 +944,33 @@ LA645:  cmp     #$9C
 
 LA65C:  cmp     #$A7
         bcs     LA673
-        jsr     LA725
-        jsr     LA696
-        ldx     $D5
-        lda     LA686,x
+        jsr     GetRailNeighbours
+        jsr     ClipNeighbourMask
+        ldx     neighbour_mask
+        lda     NeighbourMaskPiece,x
         clc
         adc     #$9C
         ldy     #$00
         sta     ($D2),y
         rts
 
-LA673:  jsr     LA7AE
-        jsr     LA696
-        ldx     $D5
-        lda     LA686,x
+LA673:  jsr     GetWireNeighbours
+        jsr     ClipNeighbourMask
+        ldx     neighbour_mask
+        lda     NeighbourMaskPiece,x
         clc
         adc     #$A7
         ldy     #$00
         sta     ($D2),y
         rts
 
-LA686:  .byte   $00,$00,$00,$00,$01,$02,$03,$08
+; Piece number (0-10) for each 4-bit neighbour mask (up, down, left, right)
+NeighbourMaskPiece:
+        .byte   $00,$00,$00,$00,$01,$02,$03,$08
         .byte   $01,$04,$05,$09,$01,$06,$07,$0A
-LA696:  lda     $D5
+; Clears neighbour bits in $D5 that point off the map edge, using $0511/$0512
+ClipNeighbourMask:
+        lda     neighbour_mask
         ldx     $0511
         beq     LA6AA
         cpx     #$4B
@@ -903,11 +987,13 @@ LA6AC:  ldx     $0512
 LA6B3:  cpx     #$4B
         bcc     LA6B9
         and     #$0B
-LA6B9:  sta     $D5
+LA6B9:  sta     neighbour_mask
         rts
 
-LA6BC:  jsr     LA817
-        jsr     LA857
+; $D5 = mask of neighbours of ($D2) that join a road: road tiles, or crossings $B7-$B9/$BA/$E0/$E1 in the right direction
+GetRoadNeighbours:
+        jsr     ReadTileAbove
+        jsr     IsRoadTile
         bcs     LA6D4
         cmp     #$B8
         beq     LA6D3
@@ -918,9 +1004,9 @@ LA6BC:  jsr     LA817
         clc
         bcc     LA6D4
 LA6D3:  sec
-LA6D4:  rol     $D5
-        jsr     LA852
-        jsr     LA857
+LA6D4:  rol     neighbour_mask
+        jsr     ReadTileBelow
+        jsr     IsRoadTile
         bcs     LA6EE
         cmp     #$B8
         beq     LA6ED
@@ -931,9 +1017,9 @@ LA6D4:  rol     $D5
         clc
         bcc     LA6EE
 LA6ED:  sec
-LA6EE:  rol     $D5
-        jsr     LA833
-        jsr     LA857
+LA6EE:  rol     neighbour_mask
+        jsr     ReadTileLeft
+        jsr     IsRoadTile
         bcs     LA708
         cmp     #$B7
         beq     LA707
@@ -944,9 +1030,9 @@ LA6EE:  rol     $D5
         clc
         bcc     LA708
 LA707:  sec
-LA708:  rol     $D5
-        jsr     LA84D
-        jsr     LA857
+LA708:  rol     neighbour_mask
+        jsr     ReadTileRight
+        jsr     IsRoadTile
         bcs     LA722
         cmp     #$B7
         beq     LA721
@@ -957,15 +1043,17 @@ LA708:  rol     $D5
         clc
         bcc     LA722
 LA721:  sec
-LA722:  rol     $D5
+LA722:  rol     neighbour_mask
         rts
 
-LA725:  lda     $D2
+; $D5 = mask of neighbours of ($D2) that join a rail (IsRailLink, or crossings $B7/$B8/$BB/$BC/$E2/$E3 in the right direction)
+GetRailNeighbours:
+        lda     $D2
         sta     tmp6
         lda     $D3
         sta     tmp6+1
-        jsr     LA817
-        jsr     LA863
+        jsr     ReadTileAbove
+        jsr     IsRailLink
         bcs     LA745
         cmp     #$B7
         beq     LA744
@@ -976,13 +1064,13 @@ LA725:  lda     $D2
         clc
         bcc     LA745
 LA744:  sec
-LA745:  rol     $D5
+LA745:  rol     neighbour_mask
         lda     $D2
         sta     tmp6
         lda     $D3
         sta     tmp6+1
-        jsr     LA852
-        jsr     LA863
+        jsr     ReadTileBelow
+        jsr     IsRailLink
         bcs     LA767
         cmp     #$B7
         beq     LA766
@@ -993,13 +1081,13 @@ LA745:  rol     $D5
         clc
         bcc     LA767
 LA766:  sec
-LA767:  rol     $D5
+LA767:  rol     neighbour_mask
         lda     $D2
         sta     tmp6
         lda     $D3
         sta     tmp6+1
-        jsr     LA833
-        jsr     LA863
+        jsr     ReadTileLeft
+        jsr     IsRailLink
         bcs     LA789
         cmp     #$B8
         beq     LA788
@@ -1010,13 +1098,13 @@ LA767:  rol     $D5
         clc
         bcc     LA789
 LA788:  sec
-LA789:  rol     $D5
+LA789:  rol     neighbour_mask
         lda     $D2
         sta     tmp6
         lda     $D3
         sta     tmp6+1
-        jsr     LA84D
-        jsr     LA863
+        jsr     ReadTileRight
+        jsr     IsRailLink
         bcs     LA7AB
         cmp     #$B8
         beq     LA7AA
@@ -1027,11 +1115,13 @@ LA789:  rol     $D5
         clc
         bcc     LA7AB
 LA7AA:  sec
-LA7AB:  rol     $D5
+LA7AB:  rol     neighbour_mask
         rts
 
-LA7AE:  jsr     LA817
-        jsr     LA8AC
+; $D5 = mask of neighbours of ($D2) that join a wire (IsWireLink, or crossings $B9-$BC/$E4/$E5 in the right direction)
+GetWireNeighbours:
+        jsr     ReadTileAbove
+        jsr     IsWireLink
         bcs     LA7C6
         cmp     #$BA
         beq     LA7C5
@@ -1042,9 +1132,9 @@ LA7AE:  jsr     LA817
         clc
         bcc     LA7C6
 LA7C5:  sec
-LA7C6:  rol     $D5
-        jsr     LA852
-        jsr     LA8AC
+LA7C6:  rol     neighbour_mask
+        jsr     ReadTileBelow
+        jsr     IsWireLink
         bcs     LA7E0
         cmp     #$BA
         beq     LA7DF
@@ -1055,9 +1145,9 @@ LA7C6:  rol     $D5
         clc
         bcc     LA7E0
 LA7DF:  sec
-LA7E0:  rol     $D5
-        jsr     LA833
-        jsr     LA8AC
+LA7E0:  rol     neighbour_mask
+        jsr     ReadTileLeft
+        jsr     IsWireLink
         bcs     LA7FA
         cmp     #$B9
         beq     LA7F9
@@ -1068,9 +1158,9 @@ LA7E0:  rol     $D5
         clc
         bcc     LA7FA
 LA7F9:  sec
-LA7FA:  rol     $D5
-        jsr     LA84D
-        jsr     LA8AC
+LA7FA:  rol     neighbour_mask
+        jsr     ReadTileRight
+        jsr     IsWireLink
         bcs     LA814
         cmp     #$B9
         beq     LA813
@@ -1081,10 +1171,12 @@ LA7FA:  rol     $D5
         clc
         bcc     LA814
 LA813:  sec
-LA814:  rol     $D5
+LA814:  rol     neighbour_mask
         rts
 
-LA817:  dec     tmp6+1
+; A = tile one row above ($D2), or $FF above the top row; also moves tmp6 up a page for IsRailLink
+ReadTileAbove:
+        dec     tmp6+1
         dec     $D3
         lda     $D3
         cmp     #$60
@@ -1101,7 +1193,9 @@ LA828:  lda     $D2
         inc     $D3
         rts
 
-LA833:  dec     tmp6+1
+; A = tile left of ($D2), or $FF at the start of the map
+ReadTileLeft:
+        dec     tmp6+1
         dec     $D3
         lda     $D3
         cmp     #$60
@@ -1117,15 +1211,21 @@ LA844:  lda     $D2
         inc     $D3
         rts
 
-LA84D:  ldy     #$01
+; A = tile right of ($D2)
+ReadTileRight:
+        ldy     #$01
         lda     ($D2),y
         rts
 
-LA852:  ldy     #$4C
+; A = tile one row ($4C) below ($D2)
+ReadTileBelow:
+        ldy     #$4C
         lda     ($D2),y
         rts
 
-LA857:  cmp     #$91
+; Carry set if A is $91-$9B
+IsRoadTile:
+        cmp     #$91
         bcc     LA861
         cmp     #$9C
         bcs     LA861
@@ -1135,7 +1235,9 @@ LA857:  cmp     #$91
 LA861:  clc
         rts
 
-LA863:  cmp     #$7D
+; Carry set if A is $9C-$A6, $7D, or a part tile $80-$87 of a structure whose origin is $7D
+IsRailLink:
+        cmp     #$7D
         beq     LA873
         cmp     #$88
         bcc     LA877
@@ -1157,11 +1259,11 @@ LA877:  cmp     #$80
         tax
         lda     tmp6
         sec
-        sbc     LA89C,x
+        sbc     PartOriginOffsetWords,x
         sta     tmp6
         inx
         lda     tmp6+1
-        sbc     LA89C,x
+        sbc     PartOriginOffsetWords,x
         sta     tmp6+1
         lda     (tmp6),y
         cmp     #$7D
@@ -1174,9 +1276,13 @@ LA899:  pla
         clc
         rts
 
-LA89C:  .byte   $4C,$00,$4D,$00,$01,$00,$98,$00
+; 8 words: how far back from part tile $80-$87 its structure's origin tile is
+PartOriginOffsetWords:
+        .byte   $4C,$00,$4D,$00,$01,$00,$98,$00
         .byte   $99,$00,$9A,$00,$4E,$00,$02,$00
-LA8AC:  cmp     #$90
+; Carry set if A is below $90 or $A7-$B1. Tentative: tiles that carry power
+IsWireLink:
+        cmp     #$90
         bcc     LA8B8
         cmp     #$A7
         bcc     LA8BA
@@ -1188,20 +1294,22 @@ LA8B8:  sec
 LA8BA:  clc
         rts
 
-LA8BC:  jsr     LAA20
-        jsr     LA8E6
-        jsr     LA96E
+; Finds the structure under the cursor, checks it with ChooseClearTile, then fills its whole footprint with $CB; carry set if refused
+BulldozeAtCursor:
+        jsr     CalcCursorMapPtr
+        jsr     FindStructureAtCursor
+        jsr     ChooseClearTile
         bcs     LA8E5
-        jsr     LABAD
+        jsr     GetStructureFootprint
         jsr     WramWriteEnable
         ldy     #$00
 LA8CF:  sty     tmp0
-        lda     ($C5),y
+        lda     (footprint_ptr),y
         cmp     #$80
         beq     LA8E1
         tay
         lda     $CB
-        sta     ($C1),y
+        sta     (cursor_map_ptr),y
         ldy     tmp0
         iny
         bne     LA8CF
@@ -1209,31 +1317,33 @@ LA8E1:  jsr     WramWriteDisable
         clc
 LA8E5:  rts
 
-LA8E6:  lda     #$00
+; Follows a part tile ($80-$8E) back to its origin; sets $CB = origin tile, $CC = size 1-4, $CE/$CF = part offset, $34/$35 = size squared
+FindStructureAtCursor:
+        lda     #$00
         sta     $CE
         sta     $CF
         ldy     #$00
-        lda     ($C1),y
+        lda     (cursor_map_ptr),y
         bpl     LA918
         cmp     #$90
         bcs     LA918
         sec
         sbc     #$80
         tax
-        lda     LA94C,x
+        lda     PartOffsetX,x
         sta     $CE
-        lda     LA95B,x
+        lda     PartOffsetY,x
         sta     $CF
-        lda     LA93D,x
+        lda     PartOriginOffset,x
         sta     tmp0
-        lda     $C1
+        lda     cursor_map_ptr
         sec
         sbc     tmp0
-        sta     $C1
-        lda     $C2
+        sta     cursor_map_ptr
+        lda     cursor_map_ptr+1
         sbc     #$00
-        sta     $C2
-        lda     ($C1),y
+        sta     cursor_map_ptr+1
+        lda     (cursor_map_ptr),y
 LA918:  ldx     #$01
         sta     $CB
         and     #$FF
@@ -1248,28 +1358,38 @@ LA918:  ldx     #$01
         cmp     #$70
         bcc     LA930
         dex
-LA930:  stx     $CC
+LA930:  stx     structure_size
         dex
-        lda     LA96A,x
-        sta     $34
+        lda     StructureTileCounts,x
+        sta     tool_cost
         lda     #$00
-        sta     $35
+        sta     tool_cost+1
         rts
 
-LA93D:  .byte   $4C,$4D,$01,$98,$99,$9A,$4E,$02
+; Distance back from part tile $80-$8E to its origin (in map bytes, 76 per row)
+PartOriginOffset:
+        .byte   $4C,$4D,$01,$98,$99,$9A,$4E,$02
         .byte   $E4,$E5,$E6,$E7,$9B,$4F,$03
-LA94C:  .byte   $00,$01,$01,$00,$01,$02,$02,$02
+; Column of part tile $80-$8E within its structure
+PartOffsetX:
+        .byte   $00,$01,$01,$00,$01,$02,$02,$02
         .byte   $00,$01,$02,$03,$03,$03,$03
-LA95B:  .byte   $01,$01,$00,$02,$02,$02,$01,$00
+; Row of part tile $80-$8E within its structure
+PartOffsetY:
+        .byte   $01,$01,$00,$02,$02,$02,$01,$00
         .byte   $03,$03,$03,$03,$02,$01,$00
-LA96A:  .byte   $01,$04,$09,$10
-LA96E:  lda     $060A
+; 1,4,9,16: tiles in a structure of size 1-4, used as the clearing cost
+StructureTileCounts:
+        .byte   $01,$04,$09,$10
+; Picks the tile to clear with ($90, $BD or $E7) into $CB and pays via bank $07 $8461; carry set if it can't, with $CD=$FF when already clear
+ChooseClearTile:
+        lda     option_flags
         and     #$10
         beq     LA979
         ldx     #$90
         bne     LA9B7
 LA979:  ldx     #$E7
-        lda     $CC
+        lda     structure_size
         cmp     #$02
         bcs     LA9B7
         lda     $CB
@@ -1300,7 +1420,7 @@ LA997:  cmp     #$FE
         bcs     LA9C3
 LA9B5:  ldx     #$BD
 LA9B7:  stx     $CB
-        farcall $8461, $F7, $F3
+        farcall SpendFunds, $F7, $F3
         bcs     LA9C3
         rts
 
@@ -1314,98 +1434,108 @@ LA9C9:  lda     #$FF
         sec
         rts
 
-LA9CF:  lda     $CC
+; Sets redraw_rect_next ($5D-$61) to the area around structure size $CC (offset $CE/$CF) plus one tile, then swaps it in
+QueueRedrawAroundStructure:
+        lda     structure_size
         sta     tmp0
         bne     LA9DF
-LA9D5:  lda     #$00
+; Same for the current tool's footprint ($C0)
+QueueRedrawAroundTool:
+        lda     #$00
         sta     $CE
         sta     $CF
-        lda     $C0
+        lda     tool_size
         sta     tmp0
-LA9DF:  lda     $51
+LA9DF:  lda     view_x
         clc
-        adc     $BC
+        adc     cursor_tile_x
         sec
         sbc     $CE
         sbc     #$01
         tax
         bpl     LA9EE
         ldx     #$00
-LA9EE:  stx     $5E
+LA9EE:  stx     redraw_rect_next+1
         sec
         adc     tmp0
         cmp     #$4C
         bcc     LA9F9
         lda     #$4B
-LA9F9:  sta     $5F
-        lda     $52
+LA9F9:  sta     redraw_rect_next+2
+        lda     view_y
         clc
-        adc     $BD
+        adc     cursor_tile_y
         sec
         sbc     #$01
         sbc     $CF
         tax
         bpl     LAA0A
         ldx     #$00
-LAA0A:  stx     $60
+LAA0A:  stx     redraw_rect_next+3
         sec
         adc     tmp0
         cmp     #$4C
         bcc     LAA15
         lda     #$4B
-LAA15:  sta     $61
+LAA15:  sta     redraw_rect_next+4
         lda     #$FF
-        sta     $5D
+        sta     redraw_rect_next
         sta     $5C
-        jmp     LA0F1
+        jmp     SwapRedrawRect
 
-LAA20:  lda     $51
+; $050F/$0510 = map tile under the cursor ($51+$BC, $52+$BD); $C1/$C2 = its city_map address
+CalcCursorMapPtr:
+        lda     view_x
         clc
-        adc     $BC
-        sta     $050F
-        lda     $52
+        adc     cursor_tile_x
+        sta     cursor_map_x
+        lda     view_y
         clc
-        adc     $BD
-        sta     $0510
+        adc     cursor_tile_y
+        sta     cursor_map_y
         ldx     #$4C
         stx     MMC5_MUL_B
         sta     MMC5_MUL_A
         lda     MMC5_MUL_A
         ldx     MMC5_MUL_B
         clc
-        adc     $050F
-        sta     $C1
+        adc     cursor_map_x
+        sta     cursor_map_ptr
         txa
         adc     #$60
-        sta     $C2
+        sta     cursor_map_ptr+1
         rts
 
-LAA4A:  ldx     $B7
+; Sets $C3/$C4 to the tile list for the current tool from ToolTileListLo/Hi
+GetToolTileList:
+        ldx     tool
         cpx     #$0D
         bne     LAA5C
-        ldx     $0527
-        lda     $0616,x
+        ldx     chosen_slot
+        lda     building_slots,x
         clc
-        adc     $B7
+        adc     tool
         tax
         bne     LAA70
 LAA5C:  dex
         cpx     #$0C
         cpx     #$03
         bne     LAA66
-        jsr     LAA7B
+        jsr     MaybeAltParkList
 LAA66:  cpx     #$0B
         bne     LAA70
-        lda     $C9
+        lda     tool0C_variant
         beq     LAA70
         ldx     #$0D
-LAA70:  lda     LAA8B,x
-        sta     $C3
-        lda     LAAA8,x
-        sta     $C4
+LAA70:  lda     ToolTileListLo,x
+        sta     tool_tiles_ptr
+        lda     ToolTileListHi,x
+        sta     tool_tiles_ptr+1
         rts
 
-LAA7B:  txa
+; With chance 32/256 replaces list index X with $0C (tile $B3 instead of $B2 for tool 4)
+MaybeAltParkList:
+        txa
         pha
         jsr     NextRandom
         cmp     #$20
@@ -1418,11 +1548,15 @@ LAA88:  pla
         tax
         rts
 
-LAA8B:  .byte   $C5,$C7,$C9,$CB,$CF,$D4,$D9,$DE
+; Low bytes of the per-tool tile lists (first tile, then part tiles $80+, ending $DF)
+ToolTileListLo:
+        .byte   $C5,$C7,$C9,$CB,$CF,$D4,$D9,$DE
         .byte   $E3,$E8,$F2,$FC,$CD,$06,$17,$21
         .byte   $2B,$35,$3F,$49,$53,$5D,$67,$71
         .byte   $7B,$85,$8F,$99,$A3
-LAAA8:  .byte   $AA,$AA,$AA,$AA,$AA,$AA,$AA,$AA
+; High bytes for ToolTileListLo; the lists follow ($AAC5-$ABAC)
+ToolTileListHi:
+        .byte   $AA,$AA,$AA,$AA,$AA,$AA,$AA,$AA
         .byte   $AA,$AA,$AA,$AA,$AA,$AB,$AB,$AB
         .byte   $AB,$AB,$AB,$AB,$AB,$AB,$AB,$AB
         .byte   $AB,$AB,$AB,$AB,$AB,$91,$DF,$A7
@@ -1455,31 +1589,43 @@ LAAA8:  .byte   $AA,$AA,$AA,$AA,$AA,$AA,$AA,$AA
         .byte   $DF,$7D,$80,$81,$82,$83,$84,$85
         .byte   $86,$87,$DF,$7E,$80,$81,$82,$83
         .byte   $84,$85,$86,$87,$DF
-LABAD:  ldy     $CC
+; Sets footprint_ptr ($C5) for structure size $CC
+GetStructureFootprint:
+        ldy     structure_size
         dey
-        jmp     LABC2
+        jmp     SetFootprintPtr
 
-LABB3:  ldx     $B7
-        ldy     LA351,x
+; Sets footprint_ptr ($C5) for the current tool's size
+GetToolFootprint:
+        ldx     tool
+        ldy     ToolSizes,x
         dey
         cpx     #$0C
-        bne     LABC2
-        lda     $C9
-        beq     LABC2
+        bne     SetFootprintPtr
+        lda     tool0C_variant
+        beq     SetFootprintPtr
         iny
-LABC2:  lda     LABCD,y
-        sta     $C5
-        lda     LABD1,y
-        sta     $C6
+; Y = size-1: $C5/$C6 = FootprintLo/Hi entry
+SetFootprintPtr:
+        lda     FootprintLo,y
+        sta     footprint_ptr
+        lda     FootprintHi,y
+        sta     footprint_ptr+1
         rts
 
-LABCD:  .byte   $D5,$D7,$DC,$E6
-LABD1:  .byte   $AB,$AB,$AB,$AB,$00,$80,$00,$4C
+; Low bytes of the map offset lists for square footprints of size 1-4 (ending $80)
+FootprintLo:
+        .byte   $D5,$D7,$DC,$E6
+; High bytes for FootprintLo; the lists follow ($ABD5-$ABF6)
+FootprintHi:
+        .byte   $AB,$AB,$AB,$AB,$00,$80,$00,$4C
         .byte   $4D,$01,$80,$00,$4C,$4D,$01,$98
         .byte   $99,$9A,$4E,$02,$80,$00,$4C,$4D
         .byte   $01,$98,$99,$9A,$4E,$02,$E4,$E5
         .byte   $E6,$E7,$9B,$4F,$03,$80
-LABF7:  cmp     #$60
+; A = map tile, X = part number: for tiles $41-$48, $60, $61, $63 (when $0538 is set), $71, $72 sets $6D/$6C from a frame table by anim_frame; carry set if handled
+GetAnimatedBuildingTile:
+        cmp     #$60
         beq     LAC2B
         cmp     #$61
         beq     LAC47
@@ -1502,14 +1648,14 @@ LAC18:  sec
         sbc     #$41
         asl     a
         tay
-        lda     LADDF,y
+        lda     AnimTileHandlers,y
         sta     tmp0
         iny
-        lda     LADDF,y
+        lda     AnimTileHandlers,y
         sta     tmp0+1
         jmp     (tmp0)
 
-LAC2B:  lda     $0535
+LAC2B:  lda     anim_frame
         and     #$03
         asl     a
         sta     tmp0
@@ -1519,15 +1665,15 @@ LAC2B:  lda     $0535
         asl     a
         ora     tmp0
         tax
-        lda     LACBF,x
-        sta     $6D
+        lda     AnimTiles60,x
+        sta     tile_exram
         inx
-        lda     LACBF,x
-        sta     $6C
+        lda     AnimTiles60,x
+        sta     tile_chr
         sec
         rts
 
-LAC47:  lda     $0535
+LAC47:  lda     anim_frame
         and     #$03
         asl     a
         sta     tmp0
@@ -1537,15 +1683,15 @@ LAC47:  lda     $0535
         asl     a
         ora     tmp0
         tax
-        lda     LAD07,x
-        sta     $6D
+        lda     AnimTiles61,x
+        sta     tile_exram
         inx
-        lda     LAD07,x
-        sta     $6C
+        lda     AnimTiles61,x
+        sta     tile_chr
         sec
         rts
 
-LAC63:  lda     $0535
+LAC63:  lda     anim_frame
         and     #$01
         asl     a
         sta     tmp0
@@ -1554,15 +1700,15 @@ LAC63:  lda     $0535
         asl     a
         ora     tmp0
         tax
-        lda     LAD4F,x
-        sta     $6D
+        lda     AnimTiles71,x
+        sta     tile_exram
         inx
-        lda     LAD4F,x
-        sta     $6C
+        lda     AnimTiles71,x
+        sta     tile_chr
         sec
         rts
 
-LAC7E:  lda     $0535
+LAC7E:  lda     anim_frame
         and     #$01
         asl     a
         sta     tmp0
@@ -1571,11 +1717,11 @@ LAC7E:  lda     $0535
         asl     a
         ora     tmp0
         tax
-        lda     LAD73,x
-        sta     $6D
+        lda     AnimTiles72,x
+        sta     tile_exram
         inx
-        lda     LAD73,x
-        sta     $6C
+        lda     AnimTiles72,x
+        sta     tile_chr
         sec
         rts
 
@@ -1587,7 +1733,7 @@ LAC99:  pha
         rts
 
 LACA2:  pla
-        lda     $0535
+        lda     anim_frame
         and     #$03
         asl     a
         sta     tmp0
@@ -1597,15 +1743,17 @@ LACA2:  pla
         asl     a
         ora     tmp0
         tax
-        lda     LAD97,x
-        sta     $6D
+        lda     AnimTiles63,x
+        sta     tile_exram
         inx
-        lda     LAD97,x
-        sta     $6C
+        lda     AnimTiles63,x
+        sta     tile_chr
         sec
         rts
 
-LACBF:  .byte   $87,$E0,$87,$E0,$87,$E0,$87,$E0
+; Tile $60: 9 parts x 4 frames, 2 bytes each ($6D, $6C)
+AnimTiles60:
+        .byte   $87,$E0,$87,$E0,$87,$E0,$87,$E0
         .byte   $87,$F0,$87,$F0,$87,$F0,$87,$F0
         .byte   $87,$21,$87,$14,$87,$54,$87,$17
         .byte   $87,$01,$87,$04,$87,$44,$87,$16
@@ -1614,7 +1762,9 @@ LACBF:  .byte   $87,$E0,$87,$E0,$87,$E0,$87,$E0
         .byte   $87,$E5,$87,$E5,$87,$E5,$87,$E5
         .byte   $87,$61,$87,$34,$87,$74,$87,$37
         .byte   $87,$41,$87,$24,$87,$64,$87,$36
-LAD07:  .byte   $87,$F3,$87,$F3,$87,$F3,$87,$F3
+; Tile $61: 9 parts x 4 frames
+AnimTiles61:
+        .byte   $87,$F3,$87,$F3,$87,$F3,$87,$F3
         .byte   $87,$80,$87,$82,$87,$84,$87,$86
         .byte   $87,$81,$87,$83,$87,$85,$87,$87
         .byte   $87,$56,$87,$76,$87,$49,$87,$4B
@@ -1623,17 +1773,23 @@ LAD07:  .byte   $87,$F3,$87,$F3,$87,$F3,$87,$F3
         .byte   $87,$F8,$87,$09,$87,$F8,$87,$09
         .byte   $87,$E8,$87,$E8,$87,$E8,$87,$E8
         .byte   $87,$57,$87,$77,$87,$4A,$87,$4C
-LAD4F:  .byte   $D2,$31,$D2,$D3,$D2,$41,$D2,$E3
+; Tile $71: 9 parts x 2 frames
+AnimTiles71:
+        .byte   $D2,$31,$D2,$D3,$D2,$41,$D2,$E3
         .byte   $D2,$42,$D2,$E4,$D2,$32,$D2,$D4
         .byte   $12,$51,$12,$F3,$12,$52,$12,$F4
         .byte   $12,$53,$12,$F5,$92,$43,$92,$E5
         .byte   $92,$33,$92,$D5
-LAD73:  .byte   $D2,$09,$D2,$D6,$D2,$19,$D2,$E6
+; Tile $72: 9 parts x 2 frames
+AnimTiles72:
+        .byte   $D2,$09,$D2,$D6,$D2,$19,$D2,$E6
         .byte   $D2,$1A,$D2,$E7,$D2,$0A,$D2,$D7
         .byte   $D2,$29,$D2,$F6,$D2,$2A,$D2,$F7
         .byte   $D2,$2B,$D2,$F8,$D2,$1B,$D2,$E8
         .byte   $D2,$0B,$D2,$D8
-LAD97:  .byte   $00,$CE,$00,$CE,$00,$CE,$00,$CE
+; Tile $63: 9 parts x 4 frames
+AnimTiles63:
+        .byte   $00,$CE,$00,$CE,$00,$CE,$00,$CE
         .byte   $00,$DF,$00,$DF,$00,$DF,$00,$DF
         .byte   $C0,$EF,$C0,$F0,$C0,$F1,$C0,$F3
         .byte   $C0,$EE,$C0,$CF,$C0,$CF,$C0,$CF
@@ -1642,9 +1798,11 @@ LAD97:  .byte   $00,$CE,$00,$CE,$00,$CE,$00,$CE
         .byte   $00,$E4,$00,$E4,$00,$E4,$00,$E4
         .byte   $00,$E1,$00,$E1,$00,$E1,$00,$E1
         .byte   $00,$DE,$00,$DE,$00,$DE,$00,$DE
-LADDF:  .byte   $EF,$AD,$2B,$AE,$67,$AE,$A3,$AE
+; 8 code addresses for tiles $41-$48 ($ADEF-$AFB3); the code and tables after it are not traced
+AnimTileHandlers:
+        .byte   $EF,$AD,$2B,$AE,$67,$AE,$A3,$AE
         .byte   $DF,$AE,$1B,$AF,$57,$AF,$93,$AF
-LADEF:  lda     $0535
+LADEF:  lda     anim_frame
         and     #$03
         asl     a
         sta     tmp0
@@ -1655,10 +1813,10 @@ LADEF:  lda     $0535
         ora     tmp0
         tax
         lda     LAE0B,x
-        sta     $6D
+        sta     tile_exram
         inx
         lda     LAE0B,x
-        sta     $6C
+        sta     tile_chr
         sec
         rts
 
@@ -1666,7 +1824,7 @@ LAE0B:  .byte   $87,$00,$87,$20,$87,$40,$87,$60
         .byte   $47,$10,$47,$30,$47,$50,$47,$70
         .byte   $87,$11,$87,$31,$87,$51,$87,$71
         .byte   $47,$A1,$47,$A1,$47,$A1,$47,$A1
-LAE2B:  lda     $0535
+LAE2B:  lda     anim_frame
         and     #$03
         asl     a
         sta     tmp0
@@ -1677,10 +1835,10 @@ LAE2B:  lda     $0535
         ora     tmp0
         tax
         lda     LAE47,x
-        sta     $6D
+        sta     tile_exram
         inx
         lda     LAE47,x
-        sta     $6C
+        sta     tile_chr
         sec
         rts
 
@@ -1688,7 +1846,7 @@ LAE47:  .byte   $47,$02,$47,$22,$47,$42,$47,$62
         .byte   $47,$12,$47,$32,$47,$52,$47,$72
         .byte   $87,$13,$87,$33,$87,$53,$87,$73
         .byte   $47,$03,$47,$23,$47,$43,$47,$63
-LAE67:  lda     $0535
+LAE67:  lda     anim_frame
         and     #$03
         asl     a
         sta     tmp0
@@ -1699,10 +1857,10 @@ LAE67:  lda     $0535
         ora     tmp0
         tax
         lda     LAE83,x
-        sta     $6D
+        sta     tile_exram
         inx
         lda     LAE83,x
-        sta     $6C
+        sta     tile_chr
         sec
         rts
 
@@ -1710,7 +1868,7 @@ LAE83:  .byte   $87,$A4,$87,$A4,$87,$A4,$87,$A4
         .byte   $87,$B4,$87,$B4,$87,$B4,$87,$B4
         .byte   $47,$15,$47,$35,$47,$55,$47,$75
         .byte   $47,$05,$47,$25,$47,$45,$47,$65
-LAEA3:  lda     $0535
+LAEA3:  lda     anim_frame
         and     #$03
         asl     a
         sta     tmp0
@@ -1721,10 +1879,10 @@ LAEA3:  lda     $0535
         ora     tmp0
         tax
         lda     LAEBF,x
-        sta     $6D
+        sta     tile_exram
         inx
         lda     LAEBF,x
-        sta     $6C
+        sta     tile_chr
         sec
         rts
 
@@ -1732,7 +1890,7 @@ LAEBF:  .byte   $47,$06,$47,$26,$47,$46,$47,$66
         .byte   $87,$B6,$87,$B6,$87,$B6,$87,$B6
         .byte   $87,$B7,$87,$B7,$87,$B7,$87,$B7
         .byte   $47,$07,$47,$27,$47,$47,$47,$67
-LAEDF:  lda     $0535
+LAEDF:  lda     anim_frame
         and     #$03
         asl     a
         sta     tmp0
@@ -1743,10 +1901,10 @@ LAEDF:  lda     $0535
         ora     tmp0
         tax
         lda     LAEFB,x
-        sta     $6D
+        sta     tile_exram
         inx
         lda     LAEFB,x
-        sta     $6C
+        sta     tile_chr
         sec
         rts
 
@@ -1754,7 +1912,7 @@ LAEFB:  .byte   $47,$08,$47,$28,$47,$48,$47,$68
         .byte   $47,$18,$47,$38,$47,$58,$47,$78
         .byte   $47,$19,$47,$39,$47,$59,$47,$79
         .byte   $47,$C1,$47,$C1,$47,$C1,$47,$C1
-LAF1B:  lda     $0535
+LAF1B:  lda     anim_frame
         and     #$03
         asl     a
         sta     tmp0
@@ -1765,10 +1923,10 @@ LAF1B:  lda     $0535
         ora     tmp0
         tax
         lda     LAF37,x
-        sta     $6D
+        sta     tile_exram
         inx
         lda     LAF37,x
-        sta     $6C
+        sta     tile_chr
         sec
         rts
 
@@ -1776,7 +1934,7 @@ LAF37:  .byte   $47,$0A,$47,$C2,$47,$C2,$47,$C2
         .byte   $47,$D2,$47,$D2,$47,$5A,$47,$7A
         .byte   $47,$D3,$47,$D3,$47,$5B,$47,$7B
         .byte   $47,$C3,$47,$2B,$47,$C3,$47,$C3
-LAF57:  lda     $0535
+LAF57:  lda     anim_frame
         and     #$03
         asl     a
         sta     tmp0
@@ -1787,10 +1945,10 @@ LAF57:  lda     $0535
         ora     tmp0
         tax
         lda     LAF73,x
-        sta     $6D
+        sta     tile_exram
         inx
         lda     LAF73,x
-        sta     $6C
+        sta     tile_chr
         sec
         rts
 
@@ -1798,7 +1956,7 @@ LAF73:  .byte   $47,$C4,$47,$C4,$47,$C4,$47,$C4
         .byte   $47,$D4,$47,$D4,$47,$D4,$47,$D4
         .byte   $47,$D5,$47,$D5,$47,$D5,$47,$D5
         .byte   $47,$0D,$47,$2D,$47,$4D,$47,$6D
-LAF93:  lda     $0535
+LAF93:  lda     anim_frame
         and     #$03
         asl     a
         sta     tmp0
@@ -1809,10 +1967,10 @@ LAF93:  lda     $0535
         ora     tmp0
         tax
         lda     LAFAF,x
-        sta     $6D
+        sta     tile_exram
         inx
         lda     LAFAF,x
-        sta     $6C
+        sta     tile_chr
         sec
         rts
 
@@ -1820,7 +1978,9 @@ LAFAF:  .byte   $47,$0E,$47,$2E,$47,$C6,$47,$C6
         .byte   $47,$1E,$47,$3E,$47,$D6,$47,$D6
         .byte   $87,$1F,$87,$3F,$87,$5F,$87,$7F
         .byte   $47,$0F,$47,$2F,$47,$4F,$47,$6F
-LAFCF:  tay
+; A = map tile: sets $0533 (0 none, 2 road/traffic, 4 tiles $BE-$CD, 8 tiles $B3/$E6) and $0534 (index within the group); returns A unchanged
+ClassifyAnimatedTile:
+        tay
         cmp     #$91
         bcc     LAFF8
         cmp     #$9C
@@ -1842,60 +2002,62 @@ LAFCF:  tay
         cmp     #$E6
         beq     LB035
 LAFF8:  lda     #$00
-        sta     $0533
+        sta     anim_group
         tya
         rts
 
 LAFFF:  tya
         sec
         sbc     #$91
-        sta     $0534
+        sta     anim_index
         lda     #$02
-        sta     $0533
+        sta     anim_group
         tya
         rts
 
 LB00D:  tya
         sec
         sbc     #$D1
-        sta     $0534
+        sta     anim_index
         lda     #$02
-        sta     $0533
+        sta     anim_group
         tya
         rts
 
 LB01B:  tya
         sec
         sbc     #$AC
-        sta     $0534
+        sta     anim_index
         lda     #$02
-        sta     $0533
+        sta     anim_group
         tya
         rts
 
 LB029:  lda     #$00
-        sta     $0534
+        sta     anim_index
         lda     #$08
-        sta     $0533
+        sta     anim_group
         tya
         rts
 
 LB035:  lda     #$01
-        sta     $0534
+        sta     anim_index
         lda     #$08
-        sta     $0533
+        sta     anim_group
         tya
         rts
 
 LB041:  sec
         sbc     #$BE
-        sta     $0534
+        sta     anim_index
         lda     #$04
-        sta     $0533
+        sta     anim_group
         tya
         rts
 
-LB04E:  lda     $0533
+; Replaces $6C/$6D by the frame for $0533/$0534 and anim_frame; group 1 (buildings, set by bank $0C) shows $87/$02 on odd frames over part 0 of an unpowered building
+ApplyTileAnimation:
+        lda     anim_group
         bne     LB054
         rts
 
@@ -1908,101 +2070,101 @@ LB054:  lsr     a
         lsr     a
         jmp     LB0F5
 
-LB061:  lda     $0535
+LB061:  lda     anim_frame
         and     #$01
         beq     LB09B
-        jsr     LB29F
+        jsr     IsTileUnpowered
         bcc     LB09B
-        ldx     $0534
+        ldx     anim_index
         cpx     #$00
         bne     LB09B
         lda     #$87
-        sta     $6C
+        sta     tile_chr
         lda     #$02
-        sta     $6D
+        sta     tile_exram
         rts
 
 ; Nothing refers to this code
 UnusedB07D:
-        lda     $6D
+        lda     tile_exram
         and     #$0F
         bne     LB0A7
-        lda     $6C
+        lda     tile_chr
         cmp     #$CE
         bcc     LB091
         cmp     #$D0
         bcc     LB09C
         cmp     #$DE
         bcs     LB09C
-LB091:  lda     LB125,x
-        sta     $6D
-        lda     LB129,x
-        sta     $6C
+LB091:  lda     UnusedB07DTableA,x
+        sta     tile_exram
+        lda     UnusedB07DTableB,x
+        sta     tile_chr
 LB09B:  rts
 
-LB09C:  lda     LB12D,x
-        sta     $6D
-        lda     LB136,x
-        sta     $6C
+LB09C:  lda     UnusedB07DTableC,x
+        sta     tile_exram
+        lda     UnusedB07DTableD,x
+        sta     tile_chr
         rts
 
-LB0A7:  lda     LB13F,x
-        sta     $6D
-        lda     LB14F,x
-        sta     $6C
+LB0A7:  lda     UnusedB07DTableE,x
+        sta     tile_exram
+        lda     UnusedB07DTableF,x
+        sta     tile_chr
         rts
 
-LB0B2:  jsr     LB2E3
+LB0B2:  jsr     ReadMap7962Level
         bcc     LB0D8
         sta     tmp0
-        lda     $0534
+        lda     anim_index
         asl     a
         ora     tmp0
         asl     a
         asl     a
         asl     a
         sta     tmp0
-        lda     $0535
+        lda     anim_frame
         and     #$03
         asl     a
         ora     tmp0
         tax
-        lda     LB15F,x
-        sta     $6D
+        lda     RoadAnimTiles,x
+        sta     tile_exram
         inx
-        lda     LB15F,x
-        sta     $6C
+        lda     RoadAnimTiles,x
+        sta     tile_chr
 LB0D8:  rts
 
-LB0D9:  lda     $0535
+LB0D9:  lda     anim_frame
         and     #$01
         asl     a
         sta     tmp0
-        lda     $0534
+        lda     anim_index
         asl     a
         asl     a
         ora     tmp0
         tax
-        lda     LB24F,x
-        sta     $6D
+        lda     AnimTilesBE,x
+        sta     tile_exram
         inx
-        lda     LB24F,x
-        sta     $6C
+        lda     AnimTilesBE,x
+        sta     tile_chr
         rts
 
-LB0F5:  lda     $0535
+LB0F5:  lda     anim_frame
         and     #$03
         asl     a
         sta     tmp0
-        lda     $0534
+        lda     anim_index
         asl     a
         asl     a
         asl     a
         pha
-        lda     $0534
+        lda     anim_index
         bne     LB115
-        lda     $5A
-        eor     $5B
+        lda     tile_x
+        eor     tile_y
         asl     a
         clc
         adc     tmp0
@@ -2011,24 +2173,38 @@ LB0F5:  lda     $0535
 LB115:  pla
         ora     tmp0
         tax
-        lda     LB28F,x
-        sta     $6D
+        lda     AnimTilesB3,x
+        sta     tile_exram
         inx
-        lda     LB28F,x
-        sta     $6C
+        lda     AnimTilesB3,x
+        sta     tile_chr
         rts
 
-LB125:  .byte   $86,$86,$86,$86
-LB129:  .byte   $61,$63,$64,$62
-LB12D:  .byte   $86,$86,$86,$86,$86,$86,$86,$86
-        .byte   $86
-LB136:  .byte   $60,$66,$67,$65,$60,$69,$60,$68
-        .byte   $60
-LB13F:  .byte   $86,$86,$86,$86,$86,$86,$86,$86
+; Read only by UnusedB07D
+UnusedB07DTableA:
+        .byte   $86,$86,$86,$86
+; Read only by UnusedB07D
+UnusedB07DTableB:
+        .byte   $61,$63,$64,$62
+; Read only by UnusedB07D
+UnusedB07DTableC:
         .byte   $86,$86,$86,$86,$86,$86,$86,$86
-LB14F:  .byte   $60,$60,$61,$60,$60,$63,$64,$62
+        .byte   $86
+; Read only by UnusedB07D
+UnusedB07DTableD:
+        .byte   $60,$66,$67,$65,$60,$69,$60,$68
+        .byte   $60
+; Read only by UnusedB07D
+UnusedB07DTableE:
+        .byte   $86,$86,$86,$86,$86,$86,$86,$86
+        .byte   $86,$86,$86,$86,$86,$86,$86,$86
+; Read only by UnusedB07D
+UnusedB07DTableF:
+        .byte   $60,$60,$61,$60,$60,$63,$64,$62
         .byte   $60,$60,$60,$60,$60,$60,$60,$60
-LB15F:  .byte   $41,$E2,$42,$E2,$43,$E2,$44,$E2
+; Road tiles: 15 pieces x 2 levels x 4 frames, 2 bytes each; level from ReadMap7962Level. Crossings $E0/$E1 give pieces 15/16, which read past the end into AnimTilesBE
+RoadAnimTiles:
+        .byte   $41,$E2,$42,$E2,$43,$E2,$44,$E2
         .byte   $41,$F1,$42,$F1,$41,$F1,$42,$F1
         .byte   $41,$E5,$42,$E5,$43,$E5,$44,$E5
         .byte   $41,$F4,$42,$F4,$41,$F4,$42,$F4
@@ -2058,7 +2234,9 @@ LB15F:  .byte   $41,$E2,$42,$E2,$43,$E2,$44,$E2
         .byte   $41,$FD,$42,$FD,$41,$FD,$42,$FD
         .byte   $41,$EF,$42,$EF,$43,$EF,$44,$EF
         .byte   $41,$FE,$42,$FE,$41,$FE,$42,$FE
-LB24F:  .byte   $C1,$40,$C1,$70,$C1,$41,$C1,$71
+; Tiles $BE-$CD: 16 x 2 frames, 2 bytes each
+AnimTilesBE:
+        .byte   $C1,$40,$C1,$70,$C1,$41,$C1,$71
         .byte   $C1,$42,$C1,$72,$C1,$50,$C1,$80
         .byte   $C1,$52,$C1,$82,$C1,$60,$C1,$90
         .byte   $C1,$61,$C1,$91,$C1,$62,$C1,$92
@@ -2066,14 +2244,18 @@ LB24F:  .byte   $C1,$40,$C1,$70,$C1,$41,$C1,$71
         .byte   $C1,$45,$C1,$75,$C1,$53,$C1,$83
         .byte   $C1,$55,$C1,$85,$C1,$63,$C1,$93
         .byte   $C1,$64,$C1,$94,$C1,$65,$C1,$95
-LB28F:  .byte   $C1,$E0,$C2,$E0,$C3,$E0,$C4,$E0
+; Tiles $B3 and $E6: 2 x 4 frames, 2 bytes each
+AnimTilesB3:
+        .byte   $C1,$E0,$C2,$E0,$C3,$E0,$C4,$E0
         .byte   $81,$3E,$81,$3F,$81,$5E,$81,$5F
-LB29F:  lda     $0103
+; Carry set if the power_bitmap bit for the city_map tile at ($6E) is clear; always clear if bit 1 of $0103 is set
+IsTileUnpowered:
+        lda     sim_busy
         and     #$02
         bne     LB2D7
-        lda     $6E
+        lda     tile_ptr
         sta     tmp0
-        lda     $6F
+        lda     tile_ptr+1
         sec
         sbc     #$60
         sta     tmp0+1
@@ -2098,7 +2280,7 @@ LB2B3:  lsr     tmp0+1
         sta     tmp0+1
         ldy     #$00
         lda     (tmp0),y
-        and     LB2DB,x
+        and     PowerBitMasks,x
         beq     LB2D9
 LB2D7:  clc
         rts
@@ -2106,9 +2288,13 @@ LB2D7:  clc
 LB2D9:  sec
         rts
 
-LB2DB:  .byte   $80,$40,$20,$10,$08,$04,$02,$01
-LB2E3:  ldx     #$00
-        lda     $5B
+; $80,$40,...,$01: bit of a tile within its power_bitmap byte (IsTileUnpowered)
+PowerBitMasks:
+        .byte   $80,$40,$20,$10,$08,$04,$02,$01
+; Reads the 38x38 nibble map at $7962 for tile ($5A,$5B): carry clear if below 5, else carry set with A=0 (5-10) or 1 (11-15)
+ReadMap7962Level:
+        ldx     #$00
+        lda     tile_y
         lsr     a
         ldy     #$13
         sty     MMC5_MUL_B
@@ -2116,7 +2302,7 @@ LB2E3:  ldx     #$00
         lda     MMC5_MUL_A
         ldy     MMC5_MUL_B
         sta     tmp0
-        lda     $5A
+        lda     tile_x
         lsr     a
         lsr     a
         bcc     LB2FF
@@ -2164,35 +2350,47 @@ UnusedPaletteFragment:
         jsr     LoadPalette
         rts
 
-LB33C:  lda     #$FF
-        sta     $AC
+; $AC = $FF. Tentative: asks for the redraw that RebuildScreen waits on
+SetFlagAC:
+        lda     #$FF
+        sta     toolbar_recolor
         rts
 
-LB341:  ldx     $88
-        lda     LB375,x
+; Queues ExRAM bytes $83 over menu item $88 (row $1C, width/column from MenuIconWidth/MenuIconColumn)
+SetMenuIconExram83:
+        ldx     menu_number
+        lda     MenuIconWidth,x
         sta     tmp6
-        lda     LB36F,x
+        lda     MenuIconColumn,x
         sta     tmp4
         lda     #$1C
         sta     tmp4+1
-        jsr     LB37B
-        jsr     LB457
+        jsr     CalcMenuIconExramAddr
+        jsr     QueueMenuIconExram83
         rts
 
-LB358:  ldx     $88
-        lda     LB375,x
+; Same with $82. Tentative: the two set the item's highlighted and normal palette
+SetMenuIconExram82:
+        ldx     menu_number
+        lda     MenuIconWidth,x
         sta     tmp6
-        lda     LB36F,x
+        lda     MenuIconColumn,x
         sta     tmp4
         lda     #$1C
         sta     tmp4+1
-        jsr     LB37B
-        jsr     LB3E4
+        jsr     CalcMenuIconExramAddr
+        jsr     QueueMenuIconExram82
         rts
 
-LB36F:  .byte   $02,$04,$06,$08,$0A,$0C
-LB375:  .byte   $02,$02,$02,$02,$02,$04
-LB37B:  lda     $3D
+; Column offset of menu item $88 (0-5)
+MenuIconColumn:
+        .byte   $02,$04,$06,$08,$0A,$0C
+; Width in tiles of menu item $88
+MenuIconWidth:
+        .byte   $02,$02,$02,$02,$02,$04
+; tmp0 = ExRAM ($5C00) address of menu item $88 after scrolling; tmp2/tmp4 = run lengths split where the row or screen wraps
+CalcMenuIconExramAddr:
+        lda     scroll_x
         lsr     a
         clc
         adc     tmp4
@@ -2216,7 +2414,7 @@ LB39F:  lda     tmp6
         sta     tmp2
         lda     #$00
         sta     tmp2+1
-LB3A7:  lda     $3E
+LB3A7:  lda     scroll_y
         lsr     a
         clc
         adc     tmp4+1
@@ -2248,8 +2446,10 @@ LB3C9:  lda     tmp0+1
         sta     tmp0+1
         rts
 
-LB3E4:  ldx     ram_queue_write
-        ldy     $88
+; Queues the ExRAM runs from CalcMenuIconExramAddr with the value from MenuIconExram82
+QueueMenuIconExram82:
+        ldx     ram_queue_write
+        ldy     menu_number
 LB3E8:  lda     tmp2
         sta     tmp6
         lda     tmp2+1
@@ -2263,7 +2463,7 @@ LB3E8:  lda     tmp2
         lda     tmp6
         sta     ram_queue,x
         inx
-LB402:  lda     LB4CA,y
+LB402:  lda     MenuIconExram82,y
         sta     ram_queue,x
         inx
         dec     tmp6
@@ -2307,8 +2507,10 @@ LB42D:  lda     tmp0
 LB454:  stx     ram_queue_write
         rts
 
-LB457:  ldx     ram_queue_write
-        ldy     $88
+; Same with MenuIconExram83
+QueueMenuIconExram83:
+        ldx     ram_queue_write
+        ldy     menu_number
 LB45B:  lda     tmp2
         sta     tmp6
         lda     tmp2+1
@@ -2322,7 +2524,7 @@ LB45B:  lda     tmp2
         lda     tmp6
         sta     ram_queue,x
         inx
-LB475:  lda     LB4D0,y
+LB475:  lda     MenuIconExram83,y
         sta     ram_queue,x
         inx
         dec     tmp6
@@ -2366,8 +2568,12 @@ LB4A0:  lda     tmp0
 LB4C7:  stx     ram_queue_write
         rts
 
-LB4CA:  .byte   $82,$82,$82,$82,$82,$82
-LB4D0:  .byte   $83,$83,$83,$83,$83,$83,$DF,$DF
+; All $82, indexed by menu item $88
+MenuIconExram82:
+        .byte   $82,$82,$82,$82,$82,$82
+; All $83, indexed by menu item $88
+MenuIconExram83:
+        .byte   $83,$83,$83,$83,$83,$83,$DF,$DF
         .byte   $DF,$DF,$DF,$DF,$DF,$DF,$DF,$DF
         .byte   $DF,$DF,$DF,$DF,$DF,$DF,$DF,$DF
         .byte   $DF,$DF,$DF,$DF,$DF,$DF,$DF,$DF
@@ -2682,30 +2888,34 @@ LB4D0:  .byte   $83,$83,$83,$83,$83,$83,$DF,$DF
         .byte   $07,$5E,$07,$6B,$07,$6C,$07,$7C
         .byte   $07,$7D,$07,$7E,$07,$E9,$07,$7C
         .byte   $07,$7D,$07,$EA,$07,$EB
-LBEA6:  lda     #$07
-        sta     $4A
-        lda     $51
+; Draws metasprite 7 at ($51/2+12, $52/2+83) and metasprite 6 at (8,$48). Tentative: the view box on a minimap
+DrawViewMarkerSprites:
+        lda     #$07
+        sta     sprite_id
+        lda     view_x
         lsr     a
         clc
         adc     #$0C
-        sta     $4B
-        lda     $52
+        sta     sprite_x
+        lda     view_y
         lsr     a
         clc
         adc     #$53
-        sta     $4C
+        sta     sprite_y
         jsr     DrawMetaspriteFlip
         lda     #$06
-        sta     $4A
+        sta     sprite_id
         lda     #$08
-        sta     $4B
+        sta     sprite_x
         lda     #$48
-        sta     $4C
+        sta     sprite_y
         lda     #$00
-        sta     $49
+        sta     sprite_attr
         jmp     DrawMetaspriteFlip
 
-LBED0:  jsr     LBF0B
+; Draws metasprites 8-11 at top, bottom, left and right of the view; a set bit in EdgeMarkerBlinkBits would make one blink
+DrawEdgeMarkerSprites:
+        jsr     EdgeMarkerBlinkBits
         ldy     #$03
 LBED5:  lsr     a
         pha
@@ -2723,57 +2933,67 @@ LBEE6:  tya
         pha
         clc
         adc     #$08
-        sta     $4A
-        lda     LBF03,y
-        sta     $4B
-        lda     LBF07,y
-        sta     $4C
+        sta     sprite_id
+        lda     EdgeMarkerX,y
+        sta     sprite_x
+        lda     EdgeMarkerY,y
+        sta     sprite_y
         lda     #$00
-        sta     $49
+        sta     sprite_attr
         jsr     DrawMetaspriteFlip
         pla
         tay
         jmp     LBEDB
 
-LBF03:  .byte   $8C,$8C,$38,$E0
-LBF07:  .byte   $38,$C8,$84,$84
-LBF0B:  lda     #$00
+; X of metasprites 8-11
+EdgeMarkerX:
+        .byte   $8C,$8C,$38,$E0
+; Y of metasprites 8-11
+EdgeMarkerY:
+        .byte   $38,$C8,$84,$84
+; lda #0 / rts: always 0, so no marker blinks
+EdgeMarkerBlinkBits:
+        lda     #$00
         rts
 
-LBF0E:  lda     #$00
-        sta     $0539
-        sta     $053C
-        sta     $053A
+; Clears $0539, $053A and $053C and sets $053B to $FF
+ResetState0539:
+        lda     #$00
+        sta     ticker_active
+        sta     ticker_count
+        sta     ticker_scroll_x
         lda     #$FF
-        sta     $053B
+        sta     ticker_message
         rts
 
-LBF1F:  jsr     RenderingOff
+; With rendering off and ExRAM in mode 2: redraws the view and panels through bank $0C and $07, flushing the queues until $AC and $53 are 0, then mode 1 and rendering on
+RebuildScreen:
+        jsr     RenderingOff
         lda     #$FF
         sta     bankswitch_lock
         lda     #$02
         sta     MMC5_EXRAM_MODE
-        jsr     LBF84
-        jsr     L8761
-        jsr     LBF84
-        jsr     L871F
+        jsr     FlushQueuesUntilEmpty
+        jsr     DrawTopPanel
+        jsr     FlushQueuesUntilEmpty
+        jsr     DrawLeftPanel
         lda     #$03
-        sta     $3C
-LBF3B:  jsr     LBF84
-        jsr     L9B20
-        lda     $AC
+        sta     panels_shown
+LBF3B:  jsr     FlushQueuesUntilEmpty
+        jsr     RecolorToolbar
+        lda     toolbar_recolor
         bne     LBF3B
-        jsr     LBF84
-        jsr     L8BF9
+        jsr     FlushQueuesUntilEmpty
+        jsr     DrawToolLabel
         jsr     DrawDemandMeter
-        farcall $ADBE, $F7, $F3
-        farcall $A000, $FC, $F3
-        farcall $BA63, $F7, $F3
+        farcall DrawDate, $F7, $F3
+        farcall DrawFunds, $FC, $F3
+        farcall DrawPopulation, $F7, $F3
         farcall Bank07Start, $F7, $F3
-        jsr     LBF84
-LBF6D:  jsr     LBF84
-        jsr     L9CD4
-        lda     $53
+        jsr     FlushQueuesUntilEmpty
+LBF6D:  jsr     FlushQueuesUntilEmpty
+        jsr     RedrawMapRectRow
+        lda     redraw_rect
         bne     LBF6D
         lda     #$01
         sta     MMC5_EXRAM_MODE
@@ -2782,17 +3002,21 @@ LBF6D:  jsr     LBF84
         jsr     RenderingOn
         rts
 
-LBF84:  jsr     FlushPpuQueue
+; Runs FlushPpuQueue and FlushRamQueue until QueuesBusy says both are empty
+FlushQueuesUntilEmpty:
+        jsr     FlushPpuQueue
         jsr     FlushRamQueue
         jsr     QueuesBusy
-        bcs     LBF84
+        bcs     FlushQueuesUntilEmpty
         rts
 
-LBF90:  lda     frame_counter
+; When frame_counter is 0, far-calls bank $0B $B906 with X=$054C, Y=$054D
+CallB906Every256Frames:
+        lda     frame_counter
         bne     LBFA1
-        ldx     $054C
-        ldy     $054D
-        farcall $B906, $00, $FB
+        ldx     mover_pos
+        ldy     mover_pos+1
+        farcall CheckTrafficAt, $00, $FB
 LBFA1:  rts
 
         .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF

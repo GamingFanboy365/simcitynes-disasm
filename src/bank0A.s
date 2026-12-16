@@ -7,22 +7,29 @@
 .export YearLastDigit, PowersOfTenLo, PowersOfTenHi, UpdateDemand
 .export AdjustDemand, TaxDemandEffect, SpreadPower, StepCursorDir
 .export PushPowerTile, MarkPowered, BitMaskTable, InitNewGame
-.export ClassSoundTable, StartFundsLo, StartFundsHi, ScenarioYearLo
-.export ScenarioYearHi, ScenarioValue, ScenarioLength, ScenarioNoticeMask
-.export ScenarioCityClass, ShiftHistory10, ShiftHistory100, YearlyBudget
-.export DifficultyTaxLo, DifficultyTaxHi, DifficultyCostLo, DifficultyCostHi
-.export EvaluateCity, ClearEvaluation, AssessCityValue
-.export UpdatePopulationClass, ClassThresholdHi, ClassThresholdMid
-.export ClassThresholdLo, SurveyProblems, CastProblemVotes
-.export ZoneBalanceProblem, Problem6Value, UpdateCityScore, ScaleScore85
-.export ScaleScoreByFunding, PollApproval, CheckMessages, RunMilestoneCheck
-.export MilestoneReached, QueueMessage, PresentListFull, LogEvent
-.export ComparePopulation, BitTable, MilestoneCheckLo, MilestoneCheckHi
-.export MilestonePopLo, MilestonePopMid, MilestonePopHi, AdvisorRequest
-.export CheckScenarioEnd, CheckPracticeMessages, PracticeGoalCheck
-.export CheckAdvisors, RunAdvisorCheck, AdvisorCheckTable, PackedScreenA
-.export PackedScreenB, Bank0A_Filler, Sfx9800, Sfx9818, Sfx9840, Sfx9857
-.export Sfx9877, Sfx9880, Sfx98AD, Sfx98BB, SfxDispatch, SoundFiller
+.export InitNewGameCommon, ClassSoundTable, StartFundsLo, StartFundsHi
+.export ScenarioYearLo, ScenarioYearHi, ScenarioValue, ScenarioLength
+.export ScenarioNoticeMask, ScenarioCityClass, ShiftHistory10
+.export ShiftHistory100, YearlyBudget, DifficultyTaxLo, DifficultyTaxHi
+.export DifficultyCostLo, DifficultyCostHi, EvaluateCity, ClearEvaluation
+.export AssessCityValue, UpdatePopulationClass, ClassThresholdHi
+.export ClassThresholdMid, ClassThresholdLo, SurveyProblems
+.export CastProblemVotes, ZoneBalanceProblem, Problem6Value, UpdateCityScore
+.export ScaleScore85, ScaleScoreByFunding, PollApproval, CheckMessages
+.export RunMilestoneCheck, MilestoneReached, QueueMessage, PresentListFull
+.export LogEvent, ComparePopulation, BitTable, MilestoneCheckLo
+.export MilestoneCheckHi, MilestonePopLo, MilestonePopMid, MilestonePopHi
+.export AdvisorRequest, QueueAdvisorMessage, CheckScenarioEnd
+.export CheckPracticeMessages, PracticeGoalCheck, CheckAdvisors
+.export RunAdvisorCheck, AdvisorCheckTable, PackedScreenA, PackedScreenB
+.export Bank0A_Filler, Sfx9800, Sfx9818, Sfx9800TriNotes, Sfx9800Sq2Notes
+.export Sfx9840, Sfx9857, Sfx9877, Sfx9880, Sfx9877TriNotes, Sfx98AD
+.export Sfx98BB, Sfx98ADTriNotes, SfxDispatch, Sfx2_02Start, Sfx2_02Step
+.export Sfx2_01Start, Sfx2_01Step, Sfx2_04Start, Sfx2_04Step, Sfx2_04Periods
+.export Sfx2_30Noise, Sfx2_30Start, Sfx2_30Step, Sfx2_08Start, Sfx2_08Step
+.export Sfx2_08Vols, Sfx2_08Periods, Sfx2_10Start, Sfx2_10Step
+.export Sfx2_10TriLinear, Sfx2_10Sq2Vol, Sfx2_20Start, Sfx2_20Step
+.export Sfx2_40Start, Sfx2_40Step, Sfx2_80Start, Sfx2_80Step, SoundFiller
 .export EnvelopesShort, EnvelopesLong, EnvelopeFiller, NotePeriods
 .export NoteLengths, SilenceForSfx, SilenceForSample, SfxDone
 .export SoundEndFiller
@@ -59,9 +66,9 @@ PowersOfTenHi:
         .byte   $00,$00,$03
 ; Recomputes the residential, commercial and industrial demand values ($05F3-$05F5)
 UpdateDemand:
-        lda     $05ED
+        lda     res_pop
         sta     $06AA
-        lda     $05EE
+        lda     res_pop+1
         lsr     a
         ror     $06AA
         lsr     a
@@ -73,13 +80,13 @@ UpdateDemand:
         sta     $06B2
         lda     $0673
         sta     $06B3
-        lda     $05F1
+        lda     ind_pop
         clc
-        adc     $05EF
+        adc     com_pop
         sta     $06AC
         sta     sim_tmp+1
-        lda     $05F2
-        adc     $05F0
+        lda     ind_pop+1
+        adc     com_pop+1
         sta     $06AD
         sta     sim_tmp+2
         lda     $06AA
@@ -193,9 +200,9 @@ LA0EA:  lda     sim_tmp+1
         sta     sim_tmp+2
         pla
         sta     sim_tmp+3
-        lda     $05EF
+        lda     com_pop
         sta     sim_tmp+4
-        lda     $05F0
+        lda     com_pop+1
         sta     sim_tmp+5
 LA150:  jsr     Divide16
         bcc     LA15F
@@ -207,7 +214,7 @@ LA150:  jsr     Divide16
 LA15F:  ldx     #$01
 ; X = 0-2 picks which of the three demand values to change
 AdjustDemand:
-        lda     $05F3,x
+        lda     res_demand,x
         bmi     LA16D
         lda     #$00
         ldy     $06AE,x
@@ -240,7 +247,7 @@ LA18A:  pha
 LA199:  sta     sim_tmp+2
         lda     tax_rate
         clc
-        adc     $05FE
+        adc     difficulty
         cmp     #$14
         bcc     LA1A8
         lda     #$14
@@ -249,14 +256,14 @@ LA1A8:  tay
         clc
         adc     sim_tmp+2
         clc
-        adc     $05F3,x
+        adc     res_demand,x
         bvc     LA1BD
         bmi     LA1BB
         lda     #$80
         bne     LA1BD
 LA1BB:  lda     #$7F
-LA1BD:  sta     $05F3,x
-        lda     $05F3,x
+LA1BD:  sta     res_demand,x
+        lda     res_demand,x
         bpl     LA1DB
         eor     #$FF
         clc
@@ -306,7 +313,7 @@ LA20F:  sta     power_bitmap+512,y
         pha
         lda     #$BC
         pha
-        lda     $0686
+        lda     coal_plant_count
         pha
         jsr     Multiply16x8
         pla
@@ -319,7 +326,7 @@ LA20F:  sta     power_bitmap+512,y
         pha
         lda     #$D0
         pha
-        lda     $0687
+        lda     nuclear_plant_count
         pha
         jsr     Multiply16x8
         pla
@@ -336,11 +343,11 @@ LA20F:  sta     power_bitmap+512,y
         sta     sim_tmp
         sta     sim_tmp+1
 LA253:  lda     sim_tmp
-        sta     $06CC
+        sta     frontend_cursor_x
         lda     sim_tmp+1
         sta     $06CD
         lda     #$00
-        sta     $06CE
+        sta     frontend_cursor_y
         sta     $06CF
 LA265:  lda     $06C5
         ora     $06C6
@@ -364,39 +371,39 @@ LA285:  stx     map_x
         bne     LA296
         dec     $06C6
 LA296:  lda     #$04
-        sta     $06D0
-LA29B:  inc     $06CE
+        sta     menu_cursor_timer
+LA29B:  inc     frontend_cursor_y
         bne     LA2A3
         inc     $06CF
-LA2A3:  lda     $06CE
-        cmp     $06CC
+LA2A3:  lda     frontend_cursor_y
+        cmp     frontend_cursor_x
         lda     $06CF
         sbc     $06CD
         bcs     LA2F9
-        ldx     $06D0
+        ldx     menu_cursor_timer
         jsr     StepCursorDir
         jsr     MarkPowered
         lda     #$00
-        sta     $06D2
-        sta     $06D1
-LA2C2:  lda     $06D1
+        sta     menu_col
+        sta     menu_cursor_shown
+LA2C2:  lda     menu_cursor_shown
         cmp     #$04
         bcs     LA2E7
-        lda     $06D2
+        lda     menu_col
         cmp     #$02
         bcs     LA2E7
-        farcall_xy $B958, $00, $FB
+        farcall_xy CanPowerNeighbour, $00, $FB
         bcs     LA2E2
-        inc     $06D2
-        lda     $06D1
-        sta     $06D0
-LA2E2:  inc     $06D1
+        inc     menu_col
+        lda     menu_cursor_shown
+        sta     menu_cursor_timer
+LA2E2:  inc     menu_cursor_shown
         bne     LA2C2
-LA2E7:  lda     $06D2
+LA2E7:  lda     menu_col
         cmp     #$02
         bcc     LA2F1
         jsr     PushPowerTile
-LA2F1:  lda     $06D2
+LA2F1:  lda     menu_col
         bne     LA29B
         jmp     LA265
 
@@ -513,14 +520,14 @@ LA3C4:  sta     $87ED,x
         bne     LA3C4
         jsr     WramWriteDisable
         ldx     #$00
-LA3D1:  sta     $05ED,x
+LA3D1:  sta     res_pop,x
         inx
         cpx     #$DF
         bne     LA3D1
-        sta     $013E
+        sta     movers_active
         lda     #$FF
-        sta     $0610
-        sta     $0611
+        sta     slot_due_year
+        sta     slot_due_year+1
         sta     $0612
         sta     $0613
         sta     $0614
@@ -528,11 +535,11 @@ LA3D1:  sta     $05ED,x
         ldx     start_type
         bne     LA3FF
         farcall LoadCity, $00, $F3
-        jmp     LA494
+        jmp     InitNewGameCommon
 
 LA3FF:  dex
         bne     LA428
-        ldy     $05FE
+        ldy     difficulty
         lda     StartFundsLo,y
         sta     funds
         lda     StartFundsHi,y
@@ -542,10 +549,10 @@ LA3FF:  dex
         lda     #$07
         sta     sim_year+1
         lda     #$09
-        sta     $060A
+        sta     option_flags
         lda     #$00
         sta     city_class
-        jmp     LA494
+        jmp     InitNewGameCommon
 
 LA428:  dex
         bne     LA476
@@ -562,7 +569,7 @@ LA428:  dex
         adc     ScenarioLength,y
         sta     $05A0
         lda     ScenarioValue,y
-        sta     $059F
+        sta     scenario_timer
         lda     ScenarioCityClass,y
         sta     city_class
         tya
@@ -579,8 +586,8 @@ LA45D:  lda     ScenarioNoticeMask,y
         lda     #$02
         sta     game_speed
         lda     #$09
-        sta     $060A
-        jmp     LA494
+        sta     option_flags
+        jmp     InitNewGameCommon
 
 LA476:  lda     #$20
         sta     funds
@@ -593,24 +600,26 @@ LA476:  lda     #$20
         lda     #$00
         sta     city_class
         lda     #$09
-        sta     $060A
-LA494:  ldy     city_class
-        lda     $060A
+        sta     option_flags
+; Shared tail of InitNewGame: music by class, tax rate 7, funding levels, centre, then clears work RAM tables
+InitNewGameCommon:
+        ldy     city_class
+        lda     option_flags
         and     #$08
         beq     LA4A3
         lda     ClassSoundTable,y
         sta     music_request
 LA4A3:  lda     #$07
         sta     tax_rate
-        sta     $0585
+        sta     budget_values
         lda     #$0F
-        sta     $0659
-        sta     $065A
+        sta     police_funding
+        sta     fire_funding
         lda     #$20
-        sta     $0658
+        sta     road_funding
         lda     #$26
-        sta     $06BF
-        sta     $06C0
+        sta     city_centre_x
+        sta     city_centre_y
         jsr     WramWriteEnable
         lda     #$90
         sta     sim_tmp
@@ -707,16 +716,16 @@ LA57D:  lda     $880C,x
         bne     LA559
         lda     sim_tmp
         sta     $06C7
-        lda     $05ED
+        lda     res_pop
         sta     sim_tmp
-        lda     $05EE
+        lda     res_pop+1
         sta     sim_tmp
         asl     sim_tmp
         rol     a
         sta     $87F6
-        lda     $05F0
+        lda     com_pop+1
         sta     sim_tmp
-        lda     $05EF
+        lda     com_pop
         lsr     sim_tmp
         ror     a
         lsr     sim_tmp
@@ -726,9 +735,9 @@ LA57D:  lda     $880C,x
         lsr     sim_tmp
         ror     a
         sta     $8800
-        lda     $05F2
+        lda     ind_pop+1
         sta     sim_tmp
-        lda     $05F1
+        lda     ind_pop
         lsr     sim_tmp
         ror     a
         lsr     sim_tmp
@@ -738,7 +747,7 @@ LA57D:  lda     $880C,x
         lsr     sim_tmp
         ror     a
         sta     $880A
-        lda     $05FB
+        lda     avg_crime+1
         and     #$7F
         sec
         sbc     $8813
@@ -781,7 +790,7 @@ LA625:  lda     #$FF
 LA627:  sta     $8828
         jsr     WramWriteDisable
         ldx     #$00
-        lda     $05EE
+        lda     res_pop+1
         cmp     $067F
         bcc     LA63B
         bne     LA63F
@@ -791,7 +800,7 @@ LA63B:  ldx     #$FF
 LA63F:  ldx     #$01
 LA641:  stx     $06A8
         ldx     #$00
-        lda     $05EE
+        lda     res_pop+1
         cmp     $0681
         bcc     LA652
         bne     LA656
@@ -852,36 +861,36 @@ LA689:  lda     $8848,x
 YearlyBudget:
         lda     #$00
         sta     $0135
-        lda     $0630
-        sta     $06CC
-        lda     $0631
+        lda     tax_rate_total
+        sta     frontend_cursor_x
+        lda     tax_rate_total+1
         sta     $06CD
         lda     #$00
-        sta     $0630
-        sta     $0631
+        sta     tax_rate_total
+        sta     tax_rate_total+1
         lda     $0639
         beq     LA6EB
         rts
 
-LA6EB:  lda     $068D
+LA6EB:  lda     rail_count+1
         sta     sim_tmp+1
-        lda     $068C
+        lda     rail_count
         asl     a
         rol     sim_tmp+1
         clc
-        adc     $068A
+        adc     road_count
         sta     sim_tmp
         lda     sim_tmp+1
-        adc     $068B
+        adc     road_count+1
         sta     sim_tmp+1
         lda     sim_tmp+1
         pha
         lda     sim_tmp
         pha
-        ldy     $05FE
+        ldy     difficulty
         lda     DifficultyTaxHi,y
         pha
-        ldy     $05FE
+        ldy     difficulty
         lda     DifficultyTaxLo,y
         pha
         jsr     Multiply16x16
@@ -891,7 +900,7 @@ LA6EB:  lda     $068D
         pla
         sta     $063E
         pla
-        lda     $0683
+        lda     police_count
         pha
         lda     #$64
         pha
@@ -900,7 +909,7 @@ LA6EB:  lda     $068D
         sta     $0650
         pla
         sta     $0651
-        lda     $0684
+        lda     fire_station_count
         pha
         lda     #$64
         pha
@@ -922,9 +931,9 @@ LA6EB:  lda     $068D
         pha
         lda     $0672
         pha
-        lda     $05F9
+        lda     avg_land_value+1
         pha
-        lda     $05F8
+        lda     avg_land_value
         pha
         jsr     Multiply16x16
         pla
@@ -937,7 +946,7 @@ LA6EB:  lda     $068D
         pha
         txa
         pha
-        ldy     $05FE
+        ldy     difficulty
         lda     DifficultyCostHi,y
         pha
         lda     DifficultyCostLo,y
@@ -959,7 +968,7 @@ LA6EB:  lda     $068D
         pla
         lda     $06CD
         pha
-        lda     $06CC
+        lda     frontend_cursor_x
         pha
         jsr     Multiply16x16
         pla
@@ -973,13 +982,13 @@ LA6EB:  lda     $068D
         ora     $0673
         bne     LA7BF
         lda     #$0F
-        sta     $0659
-        sta     $065A
+        sta     police_funding
+        sta     fire_funding
         rts
 
 LA7BF:  lda     #$01
         sta     $0639
-        sta     $0106
+        sta     main_thread_busy
 LA7C7:  lda     $0639
         bne     LA7C7
         lda     funds
@@ -1027,13 +1036,13 @@ LA82C:  lda     funds
         sta     funds+1
         bcs     LA844
         dec     funds+2
-LA844:  lda     $0632
+LA844:  lda     loan_payments_left
         beq     LA86C
-        dec     $0632
+        dec     loan_payments_left
         bne     LA856
-        lda     $062F
+        lda     loan_flags
         and     #$BF
-        sta     $062F
+        sta     loan_flags
 LA856:  lda     funds
         sec
         sbc     #$F4
@@ -1093,7 +1102,7 @@ LA8A9:  lda     #$00
         tax
         pla
         txa
-LA8D7:  sta     $0658
+LA8D7:  sta     road_funding
         lda     $0650
         ora     $0651
         bne     LA8E6
@@ -1121,7 +1130,7 @@ LA90B:  pha
         jsr     Multiply8x8
         pla
         pla
-LA914:  sta     $0659
+LA914:  sta     police_funding
         lda     $0652
         ora     $0653
         bne     LA923
@@ -1149,7 +1158,7 @@ LA948:  pha
         jsr     Multiply8x8
         pla
         pla
-LA951:  sta     $065A
+LA951:  sta     fire_funding
         rts
 
 DifficultyTaxLo:
@@ -1200,9 +1209,9 @@ ClearEvaluation:
 
 ; Weighted sum of roads, rails and buildings into $0663-$0665
 AssessCityValue:
-        lda     $068B
+        lda     road_count+1
         pha
-        lda     $068A
+        lda     road_count
         pha
         lda     #$05
         pha
@@ -1213,9 +1222,9 @@ AssessCityValue:
         sta     sim_tmp+1
         pla
         sta     sim_tmp+2
-        lda     $068D
+        lda     rail_count+1
         pha
-        lda     $068C
+        lda     rail_count
         pha
         lda     #$0A
         pha
@@ -1234,7 +1243,7 @@ AssessCityValue:
         pha
         lda     #$E8
         pha
-        lda     $0683
+        lda     police_count
         clc
         adc     $067D
         pha
@@ -1270,7 +1279,7 @@ AssessCityValue:
         pha
         lda     #$0B
         pha
-        lda     $0685
+        lda     stadium_count
         pha
         jsr     Multiply16x8
         pla
@@ -1287,7 +1296,7 @@ AssessCityValue:
         pha
         lda     #$13
         pha
-        lda     $0688
+        lda     seaport_count
         pha
         jsr     Multiply16x8
         pla
@@ -1304,7 +1313,7 @@ AssessCityValue:
         pha
         lda     #$27
         pha
-        lda     $0689
+        lda     airport_count
         pha
         jsr     Multiply16x8
         pla
@@ -1321,7 +1330,7 @@ AssessCityValue:
         pha
         lda     #$0B
         pha
-        lda     $0686
+        lda     coal_plant_count
         pha
         jsr     Multiply16x8
         pla
@@ -1338,7 +1347,7 @@ AssessCityValue:
         pha
         lda     #$17
         pha
-        lda     $0687
+        lda     nuclear_plant_count
         pha
         jsr     Multiply16x8
         pla
@@ -1393,28 +1402,28 @@ ClassThresholdLo:
         .byte   $00,$D0,$10,$50,$A0,$20
 ; Ranks seven problems by a random survey; top four go to $066A/$066E
 SurveyProblems:
-        lda     $05FA
-        sta     $06CE
-        lda     $05FB
+        lda     avg_crime
+        sta     frontend_cursor_y
+        lda     avg_crime+1
         and     #$7F
         sta     $06CF
-        lda     $05FC
-        sta     $06D0
-        lda     $05FD
+        lda     avg_pollution
+        sta     menu_cursor_timer
+        lda     avg_pollution+1
         and     #$7F
-        sta     $06D1
-        lda     $05F9
+        sta     menu_cursor_shown
+        lda     avg_land_value+1
         pha
-        lda     $05F8
+        lda     avg_land_value
         pha
         lda     #$A0
         pha
         jsr     Multiply16x8
         pla
         pla
-        sta     $06D2
+        sta     menu_col
         pla
-        sta     $06D3
+        sta     menu_row
         lda     tax_rate
         pha
         lda     #$0A
@@ -1424,17 +1433,17 @@ SurveyProblems:
         sta     $06D4
         pla
         sta     $06D5
-        farcall_xy $BF88, $00, $FB
-        lda     $0656
-        sta     $06D6
-        lda     $0657
-        sta     $06D7
+        farcall_xy MeasureTraffic, $00, $FB
+        lda     traffic_level
+        sta     text_ptr
+        lda     traffic_level+1
+        sta     text_ptr+1
         jsr     ZoneBalanceProblem
-        sta     $06D8
+        sta     text_word_pos
         jsr     Problem6Value
-        sta     $06DA
+        sta     text_row
         lda     #$00
-        sta     $06D9
+        sta     text_col
         sta     $06DB
         jsr     CastProblemVotes
         ldy     #$00
@@ -1497,7 +1506,7 @@ LABE1:  lda     #$01
         asl     a
         tax
         lda     sim_tmp
-        cmp     $06CE,x
+        cmp     frontend_cursor_y,x
         lda     sim_tmp+1
         sbc     $06CF,x
         bcs     LAC0C
@@ -1523,12 +1532,12 @@ LAC2A:  rts
 
 ; Residential count compared with commercial + industrial
 ZoneBalanceProblem:
-        lda     $05EF
+        lda     com_pop
         clc
-        adc     $05F1
+        adc     ind_pop
         sta     sim_tmp
-        lda     $05F0
-        adc     $05F2
+        lda     com_pop+1
+        adc     ind_pop+1
         asl     sim_tmp
         rol     a
         asl     sim_tmp
@@ -1544,9 +1553,9 @@ ZoneBalanceProblem:
 LAC4C:  lda     #$00
         sta     sim_tmp
         sta     sim_tmp+3
-        lda     $05ED
+        lda     res_pop
         sta     sim_tmp+1
-        lda     $05EE
+        lda     res_pop+1
         sta     sim_tmp+2
         jsr     Divide16
         lda     sim_tmp
@@ -1578,7 +1587,7 @@ UpdateCityScore:
         sty     sim_tmp+2
         sty     sim_tmp+3
         sty     sim_tmp+4
-LAC8E:  lda     $06CE,y
+LAC8E:  lda     frontend_cursor_y,y
         clc
         adc     sim_tmp
         sta     sim_tmp
@@ -1623,7 +1632,7 @@ LACDC:  lda     $06AF
 LACE4:  lda     $06B0
         beq     LACEC
         jsr     ScaleScore85
-LACEC:  lda     $0658
+LACEC:  lda     road_funding
         cmp     #$20
         beq     LAD0A
         lda     sim_tmp
@@ -1634,27 +1643,27 @@ LACEC:  lda     $0658
         inc     sim_tmp+1
 LACFE:  lda     sim_tmp
         sec
-        sbc     $0658
+        sbc     road_funding
         sta     sim_tmp
         bcs     LAD0A
         dec     sim_tmp+1
-LAD0A:  lda     $0659
+LAD0A:  lda     police_funding
         cmp     #$0F
         bcs     LAD14
         jsr     ScaleScoreByFunding
-LAD14:  lda     $065A
+LAD14:  lda     fire_funding
         cmp     #$0F
         bcs     LAD1E
         jsr     ScaleScoreByFunding
-LAD1E:  lda     $05F3
+LAD1E:  lda     res_demand
         cmp     #$40
         bvc     LAD28
         jsr     ScaleScore85
-LAD28:  lda     $05F4
+LAD28:  lda     com_demand
         cmp     #$40
         bvc     LAD32
         jsr     ScaleScore85
-LAD32:  lda     $05F5
+LAD32:  lda     ind_demand
         cmp     #$40
         bvc     LAD3C
         jsr     ScaleScore85
@@ -1851,7 +1860,7 @@ CheckMessages:
         jsr     CheckScenarioEnd
         jsr     CheckPracticeMessages
         jsr     CheckAdvisors
-        lda     $0515
+        lda     banner_request
         bne     LAED8
         lda     banner_number
         sta     $D9
@@ -1903,28 +1912,28 @@ LAEE7:  tya
         tay
         jmp     MilestoneReached
 
-LAEFC:  lda     $0657
+LAEFC:  lda     traffic_level+1
         bmi     LAF46
         cmp     #$07
         bcc     LAF46
         ora     #$80
-        sta     $0657
+        sta     traffic_level+1
         jmp     QueueMessage
 
-LAF0D:  lda     $0657
+LAF0D:  lda     traffic_level+1
         bmi     LAF46
         cmp     #$02
         bcc     LAF46
         ora     #$80
-        sta     $0657
+        sta     traffic_level+1
         jmp     QueueMessage
 
-LAF1E:  lda     $05FB
+LAF1E:  lda     avg_crime+1
         bmi     LAF46
         cmp     #$07
         bcc     LAF46
         ora     #$80
-        sta     $05FB
+        sta     avg_crime+1
         jmp     QueueMessage
 
 LAF2F:  rts
@@ -1932,9 +1941,9 @@ LAF2F:  rts
 LAF30:  jsr     PresentListFull
         bne     LAF46
         lda     sim_year
-        cmp     $0610
+        cmp     slot_due_year
         lda     sim_year+1
-        sbc     $0611
+        sbc     slot_due_year+1
         bcc     LAF46
         jmp     MilestoneReached
 
@@ -1968,21 +1977,21 @@ LAF6F:  jsr     PresentListFull
 
 LAF7E:  jsr     PresentListFull
         bne     LAF46
-        lda     $0688
+        lda     seaport_count
         cmp     #$02
         bcc     LAF46
         jmp     MilestoneReached
 
 LAF8D:  jsr     PresentListFull
         bne     LAF46
-        lda     $0683
+        lda     police_count
         cmp     #$0A
         bcc     LAF46
         jmp     MilestoneReached
 
 LAF9C:  jsr     PresentListFull
         bne     LAF46
-        lda     $0684
+        lda     fire_station_count
         cmp     #$0A
         bcc     LAF46
         jmp     MilestoneReached
@@ -2042,7 +2051,7 @@ LB01B:  jsr     PresentListFull
         bcs     MilestoneReached
 LB029:  jsr     PresentListFull
         bne     LB037
-        lda     $068C
+        lda     rail_count
         cmp     #$96
         bcc     LB037
         bcs     MilestoneReached
@@ -2068,7 +2077,7 @@ QueueMessage:
 LB050:  cpy     $D9
         beq     LB059
         lda     #$01
-        sta     $0515
+        sta     banner_request
 LB059:  pla
         pla
         pla
@@ -2082,7 +2091,7 @@ PresentListFull:
         and     #$04
         beq     LB069
         ldx     #$03
-LB069:  lda     $0616,x
+LB069:  lda     building_slots,x
         beq     LB071
         dey
         bpl     LB069
@@ -2150,13 +2159,15 @@ AdvisorRequest:
         pla
         pla
         lda     sim_tmp+4
-        cmp     $053B
+        cmp     ticker_message
         beq     LB124
-LB118:  sta     $053B
+; A = advisor message: stores it in $053B, clears $053C, sets $0539 to $FF (no repeat check)
+QueueAdvisorMessage:
+        sta     ticker_message
         ldy     #$00
-        sty     $053C
+        sty     ticker_count
         dey
-        sty     $0539
+        sty     ticker_active
 LB124:  rts
 
 ; In the scenario's last year, sets $059E to 1 (won) or 2 (lost)
@@ -2175,17 +2186,17 @@ CheckScenarioEnd:
         bcs     LB198
 LB142:  dex
         bne     LB153
-        lda     $0657
+        lda     traffic_level+1
         bne     LB19C
-        lda     $0656
+        lda     traffic_level
         cmp     #$50
         bcs     LB19C
         bcc     LB198
 LB153:  dex
         bne     LB164
-        lda     $05FB
+        lda     avg_crime+1
         bne     LB19C
-        lda     $05FA
+        lda     avg_crime
         cmp     #$3C
         bcs     LB19C
         bcc     LB198
@@ -2218,9 +2229,9 @@ LB197:  rts
 LB198:  lda     #$01
         bne     LB19E
 LB19C:  lda     #$02
-LB19E:  sta     $059E
+LB19E:  sta     scenario_result
         lda     #$0B
-        sta     $059C
+        sta     front_end_state
         dec     $0583
         rts
 
@@ -2263,7 +2274,7 @@ PracticeGoalCheck:
         inx
 LB1F4:  stx     banner_number
         lda     #$01
-        sta     $0515
+        sta     banner_request
 LB1FB:  rts
 
 ; Runs the 16 advisor checks, starting from a random one
@@ -2310,9 +2321,9 @@ LB252:  lda     sim_tmp+1
         ror     sim_tmp
         sta     sim_tmp+1
         lda     sim_tmp
-        cmp     $0677
+        cmp     res_zones
         lda     sim_tmp+1
-        sbc     $0678
+        sbc     res_zones+1
         bcc     LB2C0
         jmp     AdvisorRequest
 
@@ -2325,9 +2336,9 @@ LB26B:  lda     sim_tmp+1
         ror     sim_tmp
         sta     sim_tmp+1
         lda     sim_tmp
-        cmp     $0679
+        cmp     com_zones
         lda     sim_tmp+1
-        sbc     $067A
+        sbc     com_zones+1
         bcc     LB2C0
         jmp     AdvisorRequest
 
@@ -2340,9 +2351,9 @@ LB287:  lda     sim_tmp+1
         ror     sim_tmp
         sta     sim_tmp+1
         lda     sim_tmp
-        cmp     $067B
+        cmp     ind_zones
         lda     sim_tmp+1
-        sbc     $067C
+        sbc     ind_zones+1
         bcc     LB2C0
         jmp     AdvisorRequest
 
@@ -2351,9 +2362,9 @@ LB2A3:  lda     $0675
         lda     $0676
         sbc     #$00
         bcc     LB2C0
-        lda     $068A
+        lda     road_count
         cmp     $0675
-        lda     $068B
+        lda     road_count+1
         sbc     $0676
         bcs     LB2C0
         jmp     AdvisorRequest
@@ -2365,9 +2376,9 @@ LB2C1:  lda     $0675
         lda     $0676
         sbc     #$00
         bcc     LB2C0
-        lda     $068C
+        lda     rail_count
         cmp     $0675
-        lda     $068D
+        lda     rail_count+1
         sbc     $0676
         bcs     LB2C0
         jmp     AdvisorRequest
@@ -2377,55 +2388,55 @@ LB2DE:  lda     $0676
         lda     $0675
         cmp     #$0A
         bcc     LB2C0
-LB2EA:  lda     $06CC
+LB2EA:  lda     frontend_cursor_x
         bne     LB2C0
         jmp     AdvisorRequest
 
 LB2F2:  lda     #$00
         sta     $06AE
-        lda     $05ED
+        lda     res_pop
         cmp     #$F4
-        lda     $05EE
+        lda     res_pop+1
         sbc     #$01
         bcc     LB2C0
-        lda     $0685
+        lda     stadium_count
         bne     LB2C0
         inc     $06AE
         lda     sim_tmp+4
-        jmp     LB118
+        jmp     QueueAdvisorMessage
 
 LB310:  lda     #$00
         sta     $06B0
-        lda     $05F1
+        lda     ind_pop
         cmp     #$64
-        lda     $05F2
+        lda     ind_pop+1
         sbc     #$00
         bcc     LB2C0
-        lda     $0688
+        lda     seaport_count
         bne     LB2C0
         inc     $06B0
         lda     sim_tmp+4
-        jmp     LB118
+        jmp     QueueAdvisorMessage
 
 LB32E:  lda     #$00
         sta     $06AF
-        lda     $05EF
+        lda     com_pop
         cmp     #$96
-        lda     $05F0
+        lda     com_pop+1
         sbc     #$00
         bcc     LB2C0
-        lda     $0689
+        lda     airport_count
         bne     LB3C1
         inc     $06AF
         lda     sim_tmp+4
-        jmp     LB118
+        jmp     QueueAdvisorMessage
 
 LB34C:  lda     $0672
         cmp     #$3C
         lda     $0673
         sbc     #$00
         bcc     LB3C1
-        lda     $0684
+        lda     fire_station_count
         bne     LB3C1
         jmp     AdvisorRequest
 
@@ -2434,7 +2445,7 @@ LB360:  lda     $0672
         lda     $0673
         sbc     #$00
         bcc     LB3C1
-        lda     $0683
+        lda     police_count
         bne     LB3C1
         jmp     AdvisorRequest
 
@@ -2445,17 +2456,17 @@ LB375:  lda     tax_rate
         bcc     LB3C1
         jmp     AdvisorRequest
 
-LB37F:  lda     $0658
+LB37F:  lda     road_funding
         cmp     #$16
         bcs     LB3C1
-        lda     $068A
+        lda     road_count
         cmp     #$1E
-        lda     $068B
+        lda     road_count+1
         sbc     #$00
         bcc     LB3C1
         jmp     AdvisorRequest
 
-LB395:  lda     $065A
+LB395:  lda     fire_funding
         cmp     #$0B
         bcs     LB3C1
         lda     $0672
@@ -2465,7 +2476,7 @@ LB395:  lda     $065A
         bcc     LB3C1
         jmp     AdvisorRequest
 
-LB3AB:  lda     $0659
+LB3AB:  lda     police_funding
         cmp     #$0B
         bcs     LB3C1
         lda     $0672
@@ -2638,19 +2649,22 @@ Sfx9800:
         sta     SQ2_SWEEP
 Sfx9818:
         ldy     sfx_timer
-        lda     L9833,y
+        lda     Sfx9800TriNotes,y
         jsr     PlayNoteTri
         ldy     sfx_timer
-        lda     L9834,y
+        lda     Sfx9800Sq2Notes,y
         jsr     PlayNoteSq2
         dec     sfx_timer
-        bne     L9833
+        bne     Sfx9800TriNotes
         lda     #$00
         sta     sfx_current
         jsr     SfxDone
-L9833:  rts
+; The RTS before Sfx9800Sq2Notes; read with Y = 1-10, so the triangle notes are that table one byte earlier
+Sfx9800TriNotes:
+        rts
 
-L9834:  .byte   $02,$3E,$3A,$36,$46,$3C,$02,$46
+Sfx9800Sq2Notes:
+        .byte   $02,$3E,$3A,$36,$46,$3C,$02,$46
         .byte   $46,$3C,$34,$34
 ; Never reached: its jump pair in bank $00 ($A4A9) is past the last request bit
 Sfx9840:
@@ -2693,14 +2707,16 @@ Sfx9880:
         lda     #$07
         sta     TRI_LINEAR
         ldy     sfx_timer
-        lda     L9898,y
+        lda     Sfx9877TriNotes,y
         jsr     PlayNoteTri
         dec     sfx_timer
-        bne     L9898
+        bne     Sfx9877TriNotes
         lda     #$00
         sta     sfx_current
         jsr     SfxDone
-L9898:  rts
+; The RTS before 20 triangle notes; read with Y = 1-20
+Sfx9877TriNotes:
+        rts
 
         .byte   $02,$68,$68,$68,$02,$18,$18,$18
         .byte   $02,$0E,$0E,$0E,$02,$08,$08,$08
@@ -2714,14 +2730,16 @@ Sfx98AD:
         sta     TRI_LINEAR
 Sfx98BB:
         ldy     sfx_timer
-        lda     L98CE,y
+        lda     Sfx98ADTriNotes,y
         jsr     PlayNoteTri
         dec     sfx_timer
-        bne     L98CE
+        bne     Sfx98ADTriNotes
         lda     #$00
         sta     sfx_current
         jsr     SfxDone
-L98CE:  rts
+; The RTS before 20 triangle notes; read with Y = 1-20
+Sfx98ADTriNotes:
+        rts
 
         .byte   $02,$16,$16,$16,$02,$1A,$1A,$1A
         .byte   $02,$6C,$6C,$6C,$02,$74,$74,$74
@@ -2740,9 +2758,9 @@ SfxDispatch:
         lsr     a
         bcs     L992C
         lsr     sfx2_request
-        bcs     L9959
+        bcs     Sfx2_02Start
         lsr     a
-        bcs     L997B
+        bcs     Sfx2_02Step
         lsr     sfx2_request
         bcs     L992F
         lsr     a
@@ -2769,39 +2787,41 @@ SfxDispatch:
         bcs     L9950
         rts
 
-L9929:  jmp     L998F
+L9929:  jmp     Sfx2_01Start
 
-L992C:  jmp     L99B1
+L992C:  jmp     Sfx2_01Step
 
-L992F:  jmp     L99C5
+L992F:  jmp     Sfx2_04Start
 
-L9932:  jmp     L99CE
+L9932:  jmp     Sfx2_04Step
 
-L9935:  jmp     L9A4B
+L9935:  jmp     Sfx2_08Start
 
-L9938:  jmp     L9A54
+L9938:  jmp     Sfx2_08Step
 
-L993B:  jmp     L9A87
+L993B:  jmp     Sfx2_10Start
 
-L993E:  jmp     L9A95
+L993E:  jmp     Sfx2_10Step
 
-L9941:  jmp     L9B3D
+L9941:  jmp     Sfx2_20Start
 
-L9944:  jmp     L9B65
+L9944:  jmp     Sfx2_20Step
 
-L9947:  jmp     L9B71
+L9947:  jmp     Sfx2_40Start
 
-L994A:  jmp     L9B99
+L994A:  jmp     Sfx2_40Step
 
-L994D:  jmp     L9BA5
+L994D:  jmp     Sfx2_80Start
 
-L9950:  jmp     L9BC7
+L9950:  jmp     Sfx2_80Step
 
-L9953:  jmp     L9A23
+L9953:  jmp     Sfx2_30Start
 
-L9956:  jmp     L9A29
+L9956:  jmp     Sfx2_30Step
 
-L9959:  sty     sfx2_current
+; sfx2 bit 1: plays the DMC sample at $C000. Not in the candidate list (branch target)
+Sfx2_02Start:
+        sty     sfx2_current
         jsr     SilenceForSample
         lda     #$00
         sta     DMC_START
@@ -2815,7 +2835,9 @@ L9959:  sty     sfx2_current
         bmi     L9978
         ora     #$10
 L9978:  sta     APUSTATUS
-L997B:  lda     APUSTATUS
+; Not in the candidate list (branch target)
+Sfx2_02Step:
+        lda     APUSTATUS
         and     #$10
         bne     L998E
         ora     #$0F
@@ -2825,7 +2847,9 @@ L997B:  lda     APUSTATUS
         sta     sfx2_current
 L998E:  rts
 
-L998F:  sty     sfx2_current
+; sfx2 bit 0: plays the DMC sample at $D000
+Sfx2_01Start:
+        sty     sfx2_current
         jsr     SilenceForSample
         lda     #$40
         sta     DMC_START
@@ -2839,7 +2863,9 @@ L998F:  sty     sfx2_current
         bmi     L99AE
         ora     #$19
 L99AE:  sta     APUSTATUS
-L99B1:  lda     APUSTATUS
+; Waits for the sample to end, then restores the channels
+Sfx2_01Step:
+        lda     APUSTATUS
         and     #$10
         bne     L99C4
         ora     #$0F
@@ -2849,12 +2875,15 @@ L99B1:  lda     APUSTATUS
         sta     sfx2_current
 L99C4:  rts
 
-L99C5:  sty     sfx2_current
+; sfx2 bit 2: falling noise, 122 frames
+Sfx2_04Start:
+        sty     sfx2_current
         lda     #$7A
         sta     sfx2_timer
         jsr     SilenceForSfx
-L99CE:  ldy     sfx2_timer
-        lda     L99F9,y
+Sfx2_04Step:
+        ldy     sfx2_timer
+        lda     Sfx2_04Periods,y
         ora     #$0C
         sta     NOISE_LO
         lda     sfx2_timer
@@ -2867,28 +2896,35 @@ L99CE:  ldy     sfx2_timer
         lda     #$18
         sta     NOISE_HI
         dec     sfx2_timer
-        bne     L99F9
+        bne     Sfx2_04Periods
         jsr     SilenceForSfx
         lda     #$00
         sta     sfx2_current
         lda     #$10
         sta     NOISE_VOL
-L99F9:  rts
+; The RTS before Sfx2_30Noise; read with Y = 1-122, so it runs on into Sfx2_30Start's code
+Sfx2_04Periods:
+        rts
 
-L99FA:  .byte   $10,$63,$63,$93,$74,$B5,$A6,$97
+; Per 4 frames: high nibble = noise period, low nibble = volume
+Sfx2_30Noise:
+        .byte   $10,$63,$63,$93,$74,$B5,$A6,$97
         .byte   $87,$78,$68,$59,$59,$4A,$4A,$3B
         .byte   $3C,$3D,$2D,$2E,$2F,$1F,$2E,$2D
         .byte   $2C,$2B,$3B,$3A,$49,$48,$58,$67
         .byte   $77,$86,$95,$A5,$B4,$54,$54,$63
         .byte   $63
-L9A23:  sty     sfx2_current
+; Request exactly $30 (bits 4 and 5): 160-frame noise effect (tornado)
+Sfx2_30Start:
+        sty     sfx2_current
         lda     #$A0
         sta     sfx2_timer
-L9A29:  lda     sfx2_timer
+Sfx2_30Step:
+        lda     sfx2_timer
         lsr     a
         lsr     a
         tay
-        lda     L99FA,y
+        lda     Sfx2_30Noise,y
         ora     #$10
         sta     NOISE_VOL
         lsr     a
@@ -2904,51 +2940,64 @@ L9A29:  lda     sfx2_timer
         sta     sfx2_current
 L9A4A:  rts
 
-L9A4B:  sty     sfx2_current
+; sfx2 bit 3: 10-frame noise burst
+Sfx2_08Start:
+        sty     sfx2_current
         lda     #$0A
         sta     sfx2_timer
         jsr     SilenceForSfx
-L9A54:  ldy     sfx2_timer
-        lda     L9A72,y
-        ldx     L9A7C,y
+Sfx2_08Step:
+        ldy     sfx2_timer
+        lda     Sfx2_08Vols,y
+        ldx     Sfx2_08Periods,y
         sta     NOISE_VOL
         stx     NOISE_LO
         lda     #$08
         sta     NOISE_HI
         dec     sfx2_timer
-        bne     L9A72
+        bne     Sfx2_08Vols
         jsr     SfxDone
         lda     #$00
         sta     sfx2_current
-L9A72:  rts
+; The RTS before the noise volumes; read with Y = 1-10
+Sfx2_08Vols:
+        rts
 
         .byte   $01,$02,$00,$03,$01,$00,$03,$01
         .byte   $00
-L9A7C:  .byte   $03,$0F,$0F,$0E,$0E,$0F,$0F,$0F
+; Noise periods, read with Y = 1-10
+Sfx2_08Periods:
+        .byte   $03,$0F,$0F,$0E,$0E,$0F,$0F,$0F
         .byte   $0F,$0F,$8F
-L9A87:  jsr     SilenceForSfx
+; sfx2 bit 4: 64-frame triangle and pulse 2 tone
+Sfx2_10Start:
+        jsr     SilenceForSfx
         sty     sfx2_current
         lda     #$40
         sta     sfx2_timer
         lda     #$7F
         sta     SQ2_SWEEP
-L9A95:  lda     sfx_timer
+; Pauses while a bank $00 effect plays (sfx_timer)
+Sfx2_10Step:
+        lda     sfx_timer
         bne     L9AB1
         ldy     sfx2_timer
-        lda     L9ABC,y
+        lda     Sfx2_10TriLinear,y
         sta     TRI_LINEAR
-        lda     L9AFC,y
+        lda     Sfx2_10Sq2Vol,y
         sta     SQ2_VOL
         lda     #$28
         jsr     PlayNoteTri
         lda     #$38
         jsr     PlayNoteSq2
 L9AB1:  dec     sfx2_timer
-        bne     L9ABC
+        bne     Sfx2_10TriLinear
         lda     #$00
         sta     sfx2_current
         jsr     SfxDone
-L9ABC:  rts
+; The RTS before the TRI_LINEAR values; read with Y = 1-64
+Sfx2_10TriLinear:
+        rts
 
         .byte   $01,$41,$41,$41,$42,$42,$43,$44
         .byte   $43,$44,$45,$44,$45,$46,$46,$46
@@ -2958,7 +3007,9 @@ L9ABC:  rts
         .byte   $41,$42,$41,$42,$43,$42,$43,$44
         .byte   $43,$44,$45,$44,$45,$46,$46,$46
         .byte   $45,$45,$44,$44,$43,$42,$00
-L9AFC:  .byte   $41,$D8,$D8,$D8,$D8,$D7,$D7,$D7
+; SQ2_VOL values, read with Y = 1-64
+Sfx2_10Sq2Vol:
+        .byte   $41,$D8,$D8,$D8,$D8,$D7,$D7,$D7
         .byte   $D7,$D6,$D6,$D6,$D6,$D6,$D5,$D5
         .byte   $D5,$D5,$D4,$D4,$D4,$D4,$D3,$D2
         .byte   $D1,$D0,$D0,$D0,$D0,$D0,$D0,$D0
@@ -2967,7 +3018,9 @@ L9AFC:  .byte   $41,$D8,$D8,$D8,$D8,$D7,$D7,$D7
         .byte   $D7,$D6,$D6,$D6,$D6,$D6,$D5,$D5
         .byte   $D5,$D5,$D4,$D4,$D4,$D4,$D3,$D2
         .byte   $D1
-L9B3D:  sty     sfx2_current
+; sfx2 bit 5: 20-frame pulse 2 and triangle sweep
+Sfx2_20Start:
+        sty     sfx2_current
         lda     #$14
         sta     sfx2_timer
         jsr     SilenceForSfx
@@ -2983,14 +3036,17 @@ L9B3D:  sty     sfx2_current
         lda     #$08
         sta     SQ2_HI
         sta     TRI_HI
-L9B65:  dec     sfx2_timer
+Sfx2_20Step:
+        dec     sfx2_timer
         bne     L9B70
         lda     #$00
         sta     sfx2_current
         jsr     SfxDone
 L9B70:  rts
 
-L9B71:  sty     sfx2_current
+; sfx2 bit 6: like Sfx2_20Start, 10 frames, lower pitch
+Sfx2_40Start:
+        sty     sfx2_current
         lda     #$0A
         sta     sfx2_timer
         jsr     SilenceForSfx
@@ -3006,14 +3062,17 @@ L9B71:  sty     sfx2_current
         lda     #$09
         sta     SQ2_HI
         sta     TRI_HI
-L9B99:  dec     sfx2_timer
+Sfx2_40Step:
+        dec     sfx2_timer
         bne     L9BA4
         lda     #$00
         sta     sfx2_current
         jsr     SfxDone
 L9BA4:  rts
 
-L9BA5:  sty     sfx2_current
+; sfx2 bit 7: 21-frame pulse 2 and triangle note
+Sfx2_80Start:
+        sty     sfx2_current
         lda     #$15
         sta     sfx2_timer
         jsr     SilenceForSfx
@@ -3027,7 +3086,8 @@ L9BA5:  sty     sfx2_current
         jsr     PlayNoteTri
         lda     #$64
         jsr     PlayNoteSq2
-L9BC7:  dec     sfx2_timer
+Sfx2_80Step:
+        dec     sfx2_timer
         bne     L9BD2
         jsr     SfxDone
         lda     #$00

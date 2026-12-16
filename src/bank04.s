@@ -4,10 +4,12 @@
 .include "hardware.inc"
 .include "ram.inc"
 .include "macros.inc"
-.export BannerPalette, Bank04Data
-
-; Addresses in other banks
-LA488 = $A488
+.export BannerPalette, DrawBanner1CExtras, DrawBanner1CStrip0
+.export DrawBanner1CStrip1, DrawBanner1CStrip2, DrawBanner1CStrip3
+.export DrawBanner1CStrip4, DrawBanner1CStrip5, SetStripWidth4
+.export StripVramOffset, QueueBanner1CStrip, Banner1CStripAttrs
+.export Banner1CStripTiles, DrawBannerPicture, PictureRowOffsets
+.export BannerPictureIndex, QueuePictureRow, Bank04Data
 
 ; Labels other banks may use (they are auto-imported there).
 
@@ -26,82 +28,100 @@ L800E:  lda     #$89
 L8012:  lda     #$8A
 L8014:  jmp     LoadPalette
 
-L8017:  lda     banner_number
+; Called from DrawBannerPage. Only for banner $1C: on page 0 draws strips 0-3, on later pages strips 4-5
+DrawBanner1CExtras:
+        lda     banner_number
         cmp     #$1C
         beq     L801E
         rts
 
 L801E:  lda     tmp0
         bne     L802F
-        jsr     L8036
-        jsr     L8049
-        jsr     L805C
-        jsr     L806F
+        jsr     DrawBanner1CStrip0
+        jsr     DrawBanner1CStrip1
+        jsr     DrawBanner1CStrip2
+        jsr     DrawBanner1CStrip3
         rts
 
-L802F:  jsr     L8082
-        jsr     L8095
+L802F:  jsr     DrawBanner1CStrip4
+        jsr     DrawBanner1CStrip5
         rts
 
-L8036:  jsr     L80A8
+; 4-tile strip at row 6, column $11 (from the scroll), tiles 0-3 of Banner1CStripTiles
+DrawBanner1CStrip0:
+        jsr     SetStripWidth4
         lda     #$06
         sta     tmp0+1
         lda     #$11
         sta     tmp2
-        jsr     L80AD
+        jsr     StripVramOffset
         ldy     #$00
-        jmp     L8100
+        jmp     QueueBanner1CStrip
 
-L8049:  jsr     L80A8
+; 4-tile strip at row 7, column $11, tiles 4-7
+DrawBanner1CStrip1:
+        jsr     SetStripWidth4
         lda     #$07
         sta     tmp0+1
         lda     #$11
         sta     tmp2
-        jsr     L80AD
+        jsr     StripVramOffset
         ldy     #$04
-        jmp     L8100
+        jmp     QueueBanner1CStrip
 
-L805C:  jsr     L80A8
+; 4-tile strip at row 9, column $1A, tiles 8-11
+DrawBanner1CStrip2:
+        jsr     SetStripWidth4
         lda     #$09
         sta     tmp0+1
         lda     #$1A
         sta     tmp2
-        jsr     L80AD
+        jsr     StripVramOffset
         ldy     #$08
-        jmp     L8100
+        jmp     QueueBanner1CStrip
 
-L806F:  jsr     L80A8
+; 4-tile strip at row $0A, column $1A, tiles 12-15
+DrawBanner1CStrip3:
+        jsr     SetStripWidth4
         lda     #$0A
         sta     tmp0+1
         lda     #$1A
         sta     tmp2
-        jsr     L80AD
+        jsr     StripVramOffset
         ldy     #$0C
-        jmp     L8100
+        jmp     QueueBanner1CStrip
 
-L8082:  jsr     L80A8
+; 4-tile strip at row 6, column $16, tiles 16-19
+DrawBanner1CStrip4:
+        jsr     SetStripWidth4
         lda     #$06
         sta     tmp0+1
         lda     #$16
         sta     tmp2
-        jsr     L80AD
+        jsr     StripVramOffset
         ldy     #$10
-        jmp     L8100
+        jmp     QueueBanner1CStrip
 
-L8095:  jsr     L80A8
+; 4-tile strip at row 7, column $16, tiles 20-23
+DrawBanner1CStrip5:
+        jsr     SetStripWidth4
         lda     #$07
         sta     tmp0+1
         lda     #$16
         sta     tmp2
-        jsr     L80AD
+        jsr     StripVramOffset
         ldy     #$14
-        jmp     L8100
+        jmp     QueueBanner1CStrip
 
-L80A8:  lda     #$04
+; tmp2+1 = 4
+SetStripWidth4:
+        lda     #$04
         sta     tmp2+1
         rts
 
-L80AD:  lda     $3E
+; Row tmp0+1 and column tmp2 (from the scroll) with width tmp2+1 -> nametable offset in tmp2/tmp2+1; tmp4 = tiles before the row wraps, tmp4+1 = tiles after
+StripVramOffset:
+        lda     scroll_y
         lsr     a
         clc
         adc     tmp0+1
@@ -109,7 +129,7 @@ L80AD:  lda     $3E
         bcc     L80B9
         sbc     #$1E
 L80B9:  sta     tmp0+1
-        lda     $3D
+        lda     scroll_x
         lsr     a
         clc
         adc     tmp2
@@ -146,7 +166,9 @@ L80E5:  lda     tmp0+1
         sta     tmp2+1
         rts
 
-L8100:  sty     tmp0+1
+; Y = offset: queues 4 ExRAM bytes from Banner1CStripAttrs and 4 tiles from Banner1CStripTiles at the place StripVramOffset found
+QueueBanner1CStrip:
+        sty     tmp0+1
         ldx     ram_queue_write
         lda     tmp2
         sta     ram_queue,x
@@ -161,7 +183,7 @@ L8100:  sty     tmp0+1
         lda     tmp4+1
         sta     tmp6+1
         inx
-L811E:  lda     L8199,y
+L811E:  lda     Banner1CStripAttrs,y
         sta     ram_queue,x
         inx
         iny
@@ -198,7 +220,7 @@ L814D:  stx     ram_queue_write
         lda     tmp4
         sta     ppu_queue,x
         inx
-L8167:  lda     L81B1,y
+L8167:  lda     Banner1CStripTiles,y
         sta     ppu_queue,x
         inx
         iny
@@ -225,14 +247,20 @@ L8167:  lda     L81B1,y
 L8196:  stx     ppu_queue_write
         rts
 
-L8199:  .byte   $8B,$8B,$8B,$8B,$8B,$8B,$8B,$8B
+; ExRAM bytes for the six strips (all $8B)
+Banner1CStripAttrs:
         .byte   $8B,$8B,$8B,$8B,$8B,$8B,$8B,$8B
         .byte   $8B,$8B,$8B,$8B,$8B,$8B,$8B,$8B
-L81B1:  .byte   $04,$05,$06,$09,$14,$15,$16,$19
+        .byte   $8B,$8B,$8B,$8B,$8B,$8B,$8B,$8B
+; Tiles for the six strips, 4 each
+Banner1CStripTiles:
+        .byte   $04,$05,$06,$09,$14,$15,$16,$19
         .byte   $04,$07,$08,$09,$14,$17,$18,$19
         .byte   $00,$01,$02,$03,$10,$11,$12,$13
-L81C9:  ldx     banner_number
-        lda     L8210,x
+; Called from DrawBannerPage. If BannerPictureIndex has a picture for banner_number, queues its 3x3 tiles and ExRAM bytes (data at $82CB and $8352, 9 bytes per picture) row by row
+DrawBannerPicture:
+        ldx     banner_number
+        lda     BannerPictureIndex,x
         bpl     L81D1
         rts
 
@@ -247,33 +275,39 @@ L81D5:  pha
         sta     tmp2
         clc
         adc     #$CB
-        sta     $C1
+        sta     cursor_map_ptr
         txa
         adc     #$82
-        sta     $C2
+        sta     cursor_map_ptr+1
         lda     tmp2
         clc
         adc     #$52
-        sta     $C3
+        sta     tool_tiles_ptr
         txa
         adc     #$83
-        sta     $C4
-        jsr     LA488
+        sta     tool_tiles_ptr+1
+        jsr     PictureRowAddress
         ldx     tmp0+1
-        ldy     L820D,x
-        jsr     L8234
+        ldy     PictureRowOffsets,x
+        jsr     QueuePictureRow
         pla
         dec     tmp0+1
         bpl     L81D5
         rts
 
-L820D:  .byte   $00,$03,$06
-L8210:  .byte   $80,$80,$00,$80,$80,$80,$80,$80
+; Offset of each picture row in its 9 bytes (0, 3, 6)
+PictureRowOffsets:
+        .byte   $00,$03,$06
+; Per banner_number: picture 0-14, or $80 for none
+BannerPictureIndex:
+        .byte   $80,$80,$00,$80,$80,$80,$80,$80
         .byte   $80,$80,$80,$01,$80,$02,$03,$04
         .byte   $05,$06,$07,$08,$09,$80,$0A,$0B
         .byte   $0C,$0D,$0E,$80,$80,$80,$80,$80
         .byte   $80,$80,$80,$80
-L8234:  tya
+; Queues 3 ExRAM bytes from ($C3),Y and 3 tiles from ($C1),Y at the place PictureRowAddress found
+QueuePictureRow:
+        tya
         pha
         ldx     ram_queue_write
         lda     tmp2
@@ -289,7 +323,7 @@ L8234:  tya
         lda     tmp4+1
         sta     tmp6+1
         inx
-L8252:  lda     ($C3),y
+L8252:  lda     (tool_tiles_ptr),y
         sta     ram_queue,x
         inx
         iny
@@ -327,7 +361,7 @@ L8280:  stx     ram_queue_write
         lda     tmp4
         sta     ppu_queue,x
         inx
-L829A:  lda     ($C1),y
+L829A:  lda     (cursor_map_ptr),y
         sta     ppu_queue,x
         inx
         iny

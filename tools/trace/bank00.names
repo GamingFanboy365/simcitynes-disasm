@@ -12,6 +12,7 @@ A089 StartSong
 A08F FindSongStart ; Turns the request bits into an index into SongStarts
 A0AE NextPattern
 A131 MusicStep ; One frame of the current pattern, all four channels
+A2B9 MusicStepTri ; Part of MusicStep after the pulse 2 channel: fade check, then the triangle channel
 A388 NoteDecay ; Short notes ($13 frames or less) fade faster
 A394 GetEnvelope ; X = envelope number, Y = step; reads bank $0A's envelope tables
 A3CF PitchWobble
@@ -34,6 +35,7 @@ A534 Sfx10Start
 A547 Sfx10Step
 A574 Sfx04Start
 A587 Sfx04Step
+A5A2 Sfx04TriNotes ; The RTS before Sfx04Notes; read with Y = 1-3, so the triangle notes are that table one byte earlier
 A5A3 Sfx04Notes 4
 A5A7 SoundFiller1 89
 A600 SongStarts 15 ; Index into SongOrder for each song

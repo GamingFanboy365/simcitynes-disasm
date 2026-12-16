@@ -214,10 +214,12 @@ def read_names(path):
     """Read a names file: one 'ADDR NAME [; comment]' per line, '#' comments."""
     names = {}
     for line in pathlib.Path(path).read_text().splitlines():
-        line = line.split("#", 1)[0].strip()
-        if not line:
-            continue
+        # '#' starts a comment only before the ';' comment (it is common in
+        # 6502 text such as "lda #0").
         text, _, comment = line.partition(";")
+        text = text.split("#", 1)[0].strip()
+        if not text:
+            continue
         parts = text.split()
         if len(parts) < 2:
             continue

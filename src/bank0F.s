@@ -5,8 +5,9 @@
 .include "ram.inc"
 .include "macros.inc"
 .export Reset, MainThreadLoop, RunModeStep, BootTagText, Nmi
-.export ColorCycleTable, BitMasks, UpdateScroll, ApplyPpuShadows
-.export SetupScanlineIrq, ArmScanlineIrq, Irq, WasteTime, WaitForNmi
+.export NmiScrollAndThreads, NmiReleaseBusy, NmiTail, ColorCycleTable
+.export BitMasks, UpdateScroll, ApplyPpuShadows, SetupScanlineIrq
+.export ArmScanlineIrq, Irq, IrqReturn, WasteTime, WasteTimeRts, WaitForNmi
 .export WaitForInFrame, WaitForFlag13, StoreFlag13, ReadControllers
 .export ReadJoypad, DrawMetaspriteFlip, DrawMetaspriteClip, FlushPpuQueue
 .export FlushRamQueue, ResetUpdateQueues, HideUnusedSprites, HideAllSprites
@@ -17,12 +18,14 @@
 .export FadeOutStep, RenderingOff, RenderingOn, PpuIncrementBy1
 .export PpuIncrementBy32, ClearWram, ResetScroll, CopyNametableToWram
 .export CopyExramToWram, InitTable0744, Table0744Init, SetDefaultChrBanks
-.export InitThreads, SoundSuspend, SoundResume, UnpackToVram
-.export DrawIndicator0634, MetaspritePtrLo, MetaspritePtrHi, MetaspriteData
-.export NextRandom, FillNametable, SetPpuIncrement, WritePpuStrings
-.export AddYToTmp0, AddYToTmp2, BgPalettes, SpritePalettes, RandomBelow
-.export Divide16, Multiply8x8, Multiply16x8, Multiply32x8, Multiply16x16
-.export Unused_FFA2, UnknownWords_FFE0, Vectors
+.export InitThreads, SoundSuspend, SoundResume, UnpackToVram, UnpackStream
+.export UnpackNextCommand, UnpackAdvance, UnpackVramCopy, VramCopyChunkSize
+.export ReadVramChunk, WriteVramChunk, ReverseChunkBits
+.export ReadVramChunkBackward, DrawIndicator0634, MetaspritePtrLo
+.export MetaspritePtrHi, MetaspriteData, NextRandom, FillNametable
+.export SetPpuIncrement, WritePpuStrings, AddYToTmp0, AddYToTmp2, BgPalettes
+.export SpritePalettes, RandomBelow, Divide16, Multiply8x8, Multiply16x8
+.export Multiply32x8, Multiply16x16, Unused_FFA2, UnknownWords_FFE0, Vectors
 
 ; Addresses in other banks
 Bank05_8000 = $8000
@@ -131,7 +134,7 @@ LE09D:  sta     palette_buffer,x
         sta     MMC5_FILL_COLOR
         lda     #$00
         sta     MMC5_IRQ_STATUS
-        sta     $0142
+        sta     menu_state
         jsr     HideAllSprites
         ldy     #$01
         sty     rng_state
@@ -149,7 +152,7 @@ LE0F0:  sta     $0591,x
         farcall CheckSaveRam, $00, $F3
         jsr     WramWriteDisable
         lda     #$FF
-        sta     $0106
+        sta     main_thread_busy
         sta     $37
         lda     #$01
         sta     MMC5_EXRAM_MODE
@@ -168,7 +171,7 @@ RunModeStep:
         ldx     $0583
         bne     LE13A
         lda     #$00
-        sta     $0117
+        sta     menu_screen
         jsr     ResetUpdateQueues
         farcall TitleScreen, $F7, $F9
         inc     $0583
@@ -200,7 +203,7 @@ Nmi:    pha
         jsr     ApplyPpuShadows
         jsr     UpdateScroll
         jsr     SetupScanlineIrq
-        jmp     LE35B
+        jmp     NmiTail
 
 LE178:  inc     nmi_busy
         lda     bankswitch_lock
@@ -214,24 +217,24 @@ LE178:  inc     nmi_busy
         jsr     ApplyPpuShadows
         jsr     UpdateScroll
         jsr     SetupScanlineIrq
-LE193:  jmp     LE359
+LE193:  jmp     NmiReleaseBusy
 
 LE196:  lda     #$02
         sta     OAMDMA
         cli
-        lda     $050A
+        lda     palette_upload_request
         beq     LE1B8
         jsr     UploadPalettes
         lda     #$00
-        sta     $050A
+        sta     palette_upload_request
         jsr     ApplyPpuShadows
-        lda     $87
-        beq     LE1F3
+        lda     window_save_request
+        beq     NmiScrollAndThreads
         jsr     CopyNametableToWram
-        inc     $8C
-        jmp     LE1F3
+        inc     window_line
+        jmp     NmiScrollAndThreads
 
-LE1B8:  lda     $40
+LE1B8:  lda     display_mode
         bne     LE1DE
         ldx     $BE
         lda     ColorCycleTable,x
@@ -247,24 +250,25 @@ LE1B8:  lda     $40
         sta     PPUADDR
         sta     PPUADDR
 LE1DE:  jsr     ApplyPpuShadows
-        lda     $87
+        lda     window_save_request
         beq     LE1EA
         jsr     CopyNametableToWram
-        inc     $8C
+        inc     window_line
 LE1EA:  lda     ppu_queue_read
         cmp     ppu_queue_write
-        beq     LE1F3
+        beq     NmiScrollAndThreads
         jsr     FlushPpuQueue
-LE1F3:  jsr     UpdateScroll
+; Rest of a normal NMI after the VRAM writes: scroll, title-screen CHR banks, IRQ setup, saves the running thread, reads the pads, then picks the next thread
+NmiScrollAndThreads:  jsr     UpdateScroll
         lda     $0583
         bne     LE213
-        lda     $05B0
+        lda     chr_bank_copy
         sta     MMC5_CHR_BANK0
-        lda     $05B1
+        lda     chr_bank_copy+1
         sta     MMC5_CHR_BANK1
-        lda     $05B2
+        lda     chr_bank_copy+2
         sta     MMC5_CHR_BANK2
-        lda     $05B3
+        lda     chr_bank_copy+3
         sta     MMC5_CHR_BANK3
 LE213:  jsr     SetupScanlineIrq
         tsx
@@ -279,22 +283,22 @@ LE213:  jsr     SetupScanlineIrq
         sta     thread_wram_write,y
         jsr     ReadControllers
         inc     frame_counter
-        inc     $1C
-        lda     $1C
+        inc     frame_mod8
+        lda     frame_mod8
         and     #$07
-        sta     $1C
-        inc     $013F
-        lda     $013F
+        sta     frame_mod8
+        inc     frame_mod16
+        lda     frame_mod16
         and     #$0F
-        sta     $013F
+        sta     frame_mod16
         lda     #$00
         sta     oam_used
-        lda     $40
+        lda     display_mode
         beq     LE258
-        lda     $0117
+        lda     menu_screen
         cmp     #$01
         bne     LE2A1
-        lda     $0113
+        lda     menu_item
         bne     LE2A1
 LE258:  lda     bank_8000
         pha
@@ -306,7 +310,7 @@ LE258:  lda     bank_8000
         lda     #$FD
         sta     bank_A000
         sta     MMC5_PRG_BANK_A000
-        lda     $40
+        lda     display_mode
         cmp     #$01
         beq     LE284
         pha
@@ -314,12 +318,12 @@ LE258:  lda     bank_8000
         pla
         bne     LE27C
         jsr     DrawIndicator0634
-LE27C:  lda     $013E
+LE27C:  lda     movers_active
         beq     LE284
         jsr     Bank05_8000
-LE284:  lda     $40
+LE284:  lda     display_mode
         beq     LE28D
-        lda     $013E
+        lda     movers_active
         bne     LE28D
 LE28D:  lda     $0115
         bne     LE295
@@ -351,7 +355,7 @@ LE2CA:  and     #$1F
         bne     LE2D6
 LE2CE:  lda     #$FF
         sta     $0532
-        sta     $0106
+        sta     main_thread_busy
 LE2D6:  lda     $0105
         bpl     LE2FC
         and     #$7F
@@ -361,35 +365,35 @@ LE2D6:  lda     $0105
         bcc     LE2E5
         inx
 LE2E5:  lda     BitMasks,y
-        and     $0103,x
+        and     sim_busy,x
         bne     LE328
         lda     $0105
         and     #$7F
         sta     $0105
         lda     #$01
-        sta     $0106
+        sta     main_thread_busy
         bne     LE324
-LE2FC:  lda     $0106
+LE2FC:  lda     main_thread_busy
         ora     pad1_held
         bne     LE324
         ldx     #$00
-        ldy     $0113
+        ldy     menu_item
         cpy     #$08
         bcc     LE30D
         inx
 LE30D:  lda     BitMasks,y
-        and     $0108,x
+        and     sim_updated,x
         beq     LE328
         ldy     #$00
-        sty     $0108
-        sty     $0109
+        sty     sim_updated
+        sty     sim_updated+1
         iny
         sty     $0107
-        sty     $0106
+        sty     main_thread_busy
 LE324:  ldx     #$00
         beq     LE32E
 LE328:  ldx     #$00
-        stx     $0106
+        stx     main_thread_busy
         inx
 LE32E:  stx     current_thread
         ldy     current_thread
@@ -409,8 +413,10 @@ LE32E:  stx     current_thread
         beq     LE356
         jsr     WaitForInFrame
 LE356:  jsr     FlushRamQueue
-LE359:  dec     nmi_busy
-LE35B:  lda     #$FA
+; dec nmi_busy, then NmiTail
+NmiReleaseBusy:  dec     nmi_busy
+; End of every NMI: sound (bank $0A/$00), the second thread's multiplier operands, bank $03 $ACD6 when due, color-cycle index $BE, soft reset, $0524/$0525 counters, frame_done
+NmiTail:  lda     #$FA
         sta     MMC5_PRG_BANK_8000
         lda     #$F0
         sta     MMC5_PRG_BANK_A000
@@ -425,10 +431,10 @@ LE35B:  lda     #$FA
         sta     MMC5_MUL_B
         lda     $05A3
         sta     MMC5_MUL_A
-LE382:  lda     $0674
+LE382:  lda     quake_timer
         ora     $0531
         bne     LE3A6
-        lda     $0539
+        lda     ticker_active
         beq     LE3A6
         lda     #$F3
         sta     MMC5_PRG_BANK_A000
@@ -451,13 +457,13 @@ LE3B2:  lda     pad1_held
         bne     LE3BD
         jmp     Reset
 
-LE3BD:  inc     $0525
-        lda     $0525
+LE3BD:  inc     frames_in_second
+        lda     frames_in_second
         cmp     #$3C
         bcc     LE3CF
-        inc     $0524
+        inc     second_counter
         lda     #$00
-        sta     $0525
+        sta     frames_in_second
 LE3CF:  lda     #$FF
         sta     frame_done
         pla
@@ -482,24 +488,24 @@ UpdateScroll:
         ldx     #$00
         asl     a
         bcs     LE45A
-        lda     $40
+        lda     display_mode
         cmp     #$03
         bne     LE41F
         lda     #$00
         tax
         beq     LE45A
-LE41F:  lda     $3D
+LE41F:  lda     scroll_x
         asl     a
         asl     a
-        ldx     $0102
+        ldx     menu_request
         bne     LE44B
-        ldx     $0674
+        ldx     quake_timer
         beq     LE44B
         sta     $15
         lda     frame_counter
         and     #$03
         bne     LE438
-        dec     $0674
+        dec     quake_timer
 LE438:  lda     frame_counter
         and     #$0F
         cmp     #$08
@@ -512,7 +518,7 @@ LE438:  lda     frame_counter
 LE448:  clc
         adc     #$02
 LE44B:  tax
-        lda     $3E
+        lda     scroll_y
         asl     a
         asl     a
         sec
@@ -535,10 +541,10 @@ ApplyPpuShadows:
 SetupScanlineIrq:
         lda     $012D
         beq     LE478
-        lda     $0117
+        lda     menu_screen
         and     #$FE
         bne     LE49E
-LE478:  lda     $40
+LE478:  lda     display_mode
         bne     LE48B
         lda     #$00
         sta     $14
@@ -576,7 +582,8 @@ Irq:    pha
         beq     LE4E4
         cmp     #$02
         beq     LE4FB
-LE4B8:  pla
+; Restores Y, X, A and does RTI
+IrqReturn:  pla
         tay
         pla
         tax
@@ -585,7 +592,7 @@ LE4B8:  pla
 
 LE4BE:  jsr     WasteTime
         jsr     WasteTime
-        lda     $053A
+        lda     ticker_scroll_x
         ldx     #$00
         sta     PPUSCROLL
         stx     PPUSCROLL
@@ -595,12 +602,13 @@ LE4BE:  jsr     WasteTime
         sta     MMC5_IRQ_SCANLINE
         lda     #$80
         sta     MMC5_IRQ_STATUS
-        jmp     LE4B8
+        jmp     IrqReturn
 
 ; JSR here burns 24 cycles
 WasteTime:
-        jsr     LE4E3
-LE4E3:  rts
+        jsr     WasteTimeRts
+; Just RTS; WasteTime JSRs here to burn 12 more cycles
+WasteTimeRts:  rts
 
 LE4E4:  jsr     WasteTime
         jsr     UpdateScroll
@@ -610,7 +618,7 @@ LE4E4:  jsr     WasteTime
         sta     MMC5_IRQ_SCANLINE
         lda     #$80
         sta     MMC5_IRQ_STATUS
-        jmp     LE4B8
+        jmp     IrqReturn
 
 LE4FB:  lda     #$00
         sta     MMC5_IRQ_STATUS
@@ -626,10 +634,10 @@ LE50C:  dex
         lda     ppumask_shadow
         and     #$F7
         sta     PPUMASK
-        lda     $87
+        lda     window_save_request
         beq     LE51E
         jsr     CopyExramToWram
-LE51E:  jmp     LE4B8
+LE51E:  jmp     IrqReturn
 
 WaitForNmi:
         lda     #$00
@@ -655,13 +663,13 @@ StoreFlag13:
         rts
 
 ReadControllers:
-        lda     $40
+        lda     display_mode
         bne     LE54E
         lda     $012D
         bmi     LE54E
-        lda     $0102
+        lda     menu_request
         bne     LE54E
-        lda     $0674
+        lda     quake_timer
         bne     LE557
 LE54E:  ldx     $0531
         beq     LE560
@@ -753,18 +761,18 @@ DrawMetaspriteFlip:
         pha
         lda     #$F2
         sta     MMC5_PRG_BANK_A000
-        ldx     $4A
+        ldx     sprite_id
         lda     MetaspritePtrLo,x
         sta     tmp0
         lda     MetaspritePtrHi,x
         sta     tmp0+1
-        dec     $4C
+        dec     sprite_y
         ldx     oam_used
         ldy     #$00
 LE603:  lda     (tmp0),y
         cmp     #$80
         beq     LE643
-        lda     $49
+        lda     sprite_attr
         asl     a
         lda     (tmp0),y
         iny
@@ -772,7 +780,7 @@ LE603:  lda     (tmp0),y
         eor     #$FF
         sbc     #$06
 LE615:  clc
-        adc     $4C
+        adc     sprite_y
         sta     oam_buffer,x
         inx
         lda     (tmp0),y
@@ -781,10 +789,10 @@ LE615:  clc
         inx
         lda     (tmp0),y
         iny
-        ora     $49
+        ora     sprite_attr
         sta     oam_buffer,x
         inx
-        lda     $49
+        lda     sprite_attr
         asl     a
         asl     a
         lda     (tmp0),y
@@ -793,7 +801,7 @@ LE615:  clc
         eor     #$FF
         sbc     #$06
 LE639:  clc
-        adc     $4B
+        adc     sprite_x
         sta     oam_buffer,x
         inx
         jmp     LE603
@@ -810,12 +818,12 @@ DrawMetaspriteClip:
         pha
         lda     #$F8
         sta     MMC5_PRG_BANK_8000
-        ldx     $4A
+        ldx     sprite_id
         lda     MetaspritePtrLo,x
         sta     tmp0
         lda     MetaspritePtrHi,x
         sta     tmp0+1
-        dec     $4C
+        dec     sprite_y
         ldx     oam_used
         ldy     #$00
 LE666:  lda     (tmp0),y
@@ -824,7 +832,7 @@ LE666:  lda     (tmp0),y
         lda     (tmp0),y
         iny
         clc
-        adc     $4C
+        adc     sprite_y
         sta     oam_buffer,x
         inx
         lda     (tmp0),y
@@ -838,7 +846,7 @@ LE666:  lda     (tmp0),y
         lda     (tmp0),y
         iny
         clc
-        adc     $4B
+        adc     sprite_x
         cmp     #$38
         bcc     LE692
         cmp     #$F8
@@ -862,13 +870,13 @@ LE6A4:  stx     oam_used
 
 ; Sends up to two queued PPU writes from ppu_queue
 FlushPpuQueue:
-        lda     $40
+        lda     display_mode
         bne     LE6C1
         lda     $012D
         bmi     LE6C1
-        lda     $0102
+        lda     menu_request
         bne     LE6C1
-        lda     $0674
+        lda     quake_timer
         beq     LE6C1
         rts
 
@@ -905,13 +913,13 @@ LE6FB:  stx     ppu_queue_read
 
 ; Applies up to two queued memory writes from ram_queue
 FlushRamQueue:
-        lda     $40
+        lda     display_mode
         bne     LE714
         lda     $012D
         bmi     LE714
-        lda     $0102
+        lda     menu_request
         bne     LE714
-        lda     $0674
+        lda     quake_timer
         beq     LE714
         rts
 
@@ -1207,13 +1215,13 @@ LE8E3:  lda     (tmp0),y
         bne     LE8E3
         rts
 
-FadeIn: lda     $0106
+FadeIn: lda     main_thread_busy
         pha
         lda     #$01
-        sta     $0106
-        lda     $050C
+        sta     main_thread_busy
+        lda     bg_palette
         jsr     LoadPalette
-        lda     $050B
+        lda     sprite_palette
         ora     #$80
         jsr     LoadPalette
         jsr     DarkenPaletteBuffer
@@ -1222,7 +1230,7 @@ FadeIn: lda     $0106
 LE90D:  lda     #$05
         sta     tmp0+1
         lda     #$03
-        sta     $050A
+        sta     palette_upload_request
 LE916:  jsr     WaitForNmi
         dec     tmp0+1
         bne     LE916
@@ -1230,7 +1238,7 @@ LE916:  jsr     WaitForNmi
 LE920:  dec     tmp0
         bne     LE90D
         pla
-        sta     $0106
+        sta     main_thread_busy
         rts
 
 DarkenPaletteBuffer:
@@ -1245,7 +1253,7 @@ LE92B:  lda     palette_buffer,x
 FadeInStep:
         lda     #$00
         sta     tmp2+1
-        lda     $050C
+        lda     bg_palette
         asl     a
         asl     a
         asl     a
@@ -1262,7 +1270,7 @@ FadeInStep:
         lda     #$07
         sta     tmp4+1
         jsr     BrightenTowards
-        lda     $050B
+        lda     sprite_palette
         asl     a
         asl     a
         asl     a
@@ -1294,17 +1302,17 @@ LE986:  iny
         rts
 
 FadeOut:
-        lda     $0106
+        lda     main_thread_busy
         pha
         lda     #$01
-        sta     $0106
+        sta     main_thread_busy
         jsr     FadeOutStep
         lda     #$04
         sta     tmp0
 LE99B:  lda     #$05
         sta     tmp0+1
         lda     #$03
-        sta     $050A
+        sta     palette_upload_request
 LE9A4:  jsr     WaitForNmi
         dec     tmp0+1
         bne     LE9A4
@@ -1312,7 +1320,7 @@ LE9A4:  jsr     WaitForNmi
         dec     tmp0
         bne     LE99B
         pla
-        sta     $0106
+        sta     main_thread_busy
         rts
 
 FadeOutStep:
@@ -1402,35 +1410,35 @@ CopyNametableToWram:
         sta     $9F
         lda     $9E
         sta     $A0
-        lda     $8C
+        lda     window_line
         asl     a
         asl     a
         asl     a
         asl     a
         tax
-        ldy     $89
-        lda     $8D,y
+        ldy     window_slot
+        lda     window_by_columns,y
         bne     LEAB5
         jsr     PpuIncrementBy1
-        ldy     $99
+        ldy     window_line_addr
         lda     $012D
         beq     LEA60
-        lda     $9A
+        lda     window_line_addr+1
         ora     #$24
         bne     LEA64
-LEA60:  lda     $9A
+LEA60:  lda     window_line_addr+1
         ora     #$20
 LEA64:  sta     PPUADDR
         sty     PPUADDR
         lda     PPUDATA
-LEA6D:  lda     $89
+LEA6D:  lda     window_slot
         beq     LEA7A
         lda     PPUDATA
         sta     $7D40,x
         jmp     LEA80
 
 LEA7A:  lda     PPUDATA
-        sta     $7C40,x
+        sta     window_save_tiles,x
 LEA80:  inx
         dec     $9F
         bne     LEA6D
@@ -1439,15 +1447,15 @@ LEA80:  inx
         sta     $9F
         lda     #$00
         sta     $A0
-        lda     $99
+        lda     window_line_addr
         and     #$E0
         tay
         lda     $012D
         beq     LEA9F
-        lda     $9A
+        lda     window_line_addr+1
         ora     #$24
         bne     LEAA3
-LEA9F:  lda     $9A
+LEA9F:  lda     window_line_addr+1
         ora     #$20
 LEAA3:  sta     PPUADDR
         sty     PPUADDR
@@ -1458,25 +1466,25 @@ LEAAF:  jsr     WramWriteDisable
         jmp     UpdateScroll
 
 LEAB5:  jsr     PpuIncrementBy32
-        ldy     $99
+        ldy     window_line_addr
         lda     $012D
         beq     LEAC5
-        lda     $9A
+        lda     window_line_addr+1
         ora     #$24
         bne     LEAC9
-LEAC5:  lda     $9A
+LEAC5:  lda     window_line_addr+1
         ora     #$20
 LEAC9:  sta     PPUADDR
         sty     PPUADDR
         lda     PPUDATA
-LEAD2:  lda     $89
+LEAD2:  lda     window_slot
         beq     LEADF
         lda     PPUDATA
         sta     $7D40,x
         jmp     LEAE5
 
 LEADF:  lda     PPUDATA
-        sta     $7C40,x
+        sta     window_save_tiles,x
 LEAE5:  inx
         dec     $9F
         bne     LEAD2
@@ -1487,11 +1495,11 @@ LEAE5:  inx
         sta     $A0
         lda     $012D
         beq     LEB01
-        lda     $99
+        lda     window_line_addr
         and     #$1F
         ldy     #$24
         bne     LEB07
-LEB01:  lda     $99
+LEB01:  lda     window_line_addr
         and     #$1F
         ldy     #$20
 LEB07:  sty     PPUADDR
@@ -1507,29 +1515,29 @@ CopyExramToWram:
         sta     $9F
         lda     $9E
         sta     $A0
-        lda     $99
+        lda     window_line_addr
         sta     $9B
-        lda     $9A
+        lda     window_line_addr+1
         ora     #$5C
         sta     $9C
-        lda     $8C
+        lda     window_line
         asl     a
         asl     a
         asl     a
         asl     a
         tax
-        ldy     $89
-        lda     $8D,y
+        ldy     window_slot
+        lda     window_by_columns,y
         bne     LEB79
         ldy     #$00
-LEB3D:  lda     $89
+LEB3D:  lda     window_slot
         beq     LEB49
         lda     ($9B),y
         sta     $7F20,x
         jmp     LEB4E
 
 LEB49:  lda     ($9B),y
-        sta     $7E20,x
+        sta     window_save_exram,x
 LEB4E:  inx
         inc     $9B
         bne     LEB55
@@ -1541,10 +1549,10 @@ LEB55:  dec     $9F
         sta     $9F
         lda     #$00
         sta     $A0
-        lda     $99
+        lda     window_line_addr
         and     #$E0
         sta     $9B
-        lda     $9A
+        lda     window_line_addr+1
         ora     #$5C
         sta     $9C
         bne     LEB3D
@@ -1553,14 +1561,14 @@ LEB71:  lda     #$01
         jmp     WramWriteDisable
 
 LEB79:  ldy     #$00
-LEB7B:  lda     $89
+LEB7B:  lda     window_slot
         beq     LEB87
         lda     ($9B),y
         sta     $7F20,x
         jmp     LEB8C
 
 LEB87:  lda     ($9B),y
-        sta     $7E20,x
+        sta     window_save_exram,x
 LEB8C:  inx
         lda     $9B
         clc
@@ -1575,7 +1583,7 @@ LEB98:  dec     $9F
         sta     $9F
         lda     #$00
         sta     $A0
-        lda     $99
+        lda     window_line_addr
         and     #$1F
         sta     $9B
         lda     #$5C
@@ -1585,7 +1593,7 @@ LEB98:  dec     $9F
 InitTable0744:
         ldx     #$0B
 LEBB5:  lda     Table0744Init,x
-        sta     $0744,x
+        sta     window_positions,x
         dex
         bpl     LEBB5
         rts
@@ -1595,13 +1603,13 @@ Table0744Init:
         .byte   $0A,$07,$0C,$07
 SetDefaultChrBanks:
         lda     #$34
-        sta     $05B0
+        sta     chr_bank_copy
         sta     MMC5_CHR_BANK0
         lda     #$3A
-        sta     $05B2
+        sta     chr_bank_copy+2
         sta     MMC5_CHR_BANK2
         lda     #$37
-        sta     $05B3
+        sta     chr_bank_copy+3
         sta     MMC5_CHR_BANK3
         rts
 
@@ -1617,21 +1625,21 @@ InitThreads:
         sta     thread_bank_8000+1
         sta     $01AE
         sta     $01AD
-        sta     $0106
+        sta     main_thread_busy
         lda     #$80
         sta     ppuctrl_shadow
         lda     #$34
         sta     MMC5_CHR_BANK0
-        sta     $05B0
+        sta     chr_bank_copy
         lda     #$35
         sta     MMC5_CHR_BANK1
-        sta     $05B1
+        sta     chr_bank_copy+1
         lda     #$3A
         sta     MMC5_CHR_BANK2
-        sta     $05B2
+        sta     chr_bank_copy+2
         lda     #$37
         sta     MMC5_CHR_BANK3
-        sta     $05B3
+        sta     chr_bank_copy+3
         rts
 
 SoundSuspend:
@@ -1674,18 +1682,20 @@ LEC59:  iny
         sta     tmp6+1
         tya
         pha
-        jsr     LEC72
+        jsr     UnpackStream
         pla
         tay
         dec     $05AE
         bne     LEC59
         jmp     SoundResume
 
-LEC72:  lda     tmp2
+; Decodes one packed stream at tmp6 into VRAM at tmp2 until a $FF command; tmp4 = base for the copy-from-VRAM commands
+UnpackStream:  lda     tmp2
         sta     tmp4
         lda     tmp2+1
         sta     tmp4+1
-LEC7A:  ldy     #$00
+; Loop top of UnpackStream: reads the next command byte
+UnpackNextCommand:  ldy     #$00
         lda     (tmp6),y
         cmp     #$FF
         bne     LEC83
@@ -1722,7 +1732,7 @@ LECA9:  pha
         sta     $05AA
 LECBA:  pla
         bpl     LECC0
-        jmp     LED56
+        jmp     UnpackVramCopy
 
 LECC0:  ldx     tmp2+1
         stx     PPUADDR
@@ -1748,7 +1758,8 @@ LECEB:  sta     PPUDATA
         bne     LECE4
         dec     $05AD
         bpl     LECE4
-LECF6:  tya
+; Shared tail of the write commands: moves tmp6 past the data and tmp2 past the bytes written
+UnpackAdvance:  tya
         clc
         adc     tmp6
         sta     tmp6
@@ -1761,7 +1772,7 @@ LED00:  lda     tmp2
         lda     tmp2+1
         adc     $05AA
         sta     tmp2+1
-        jmp     LEC7A
+        jmp     UnpackNextCommand
 
 LED12:  lda     (tmp6),y
         iny
@@ -1770,7 +1781,7 @@ LED15:  sta     PPUDATA
         bne     LED15
         dec     $05AD
         bpl     LED15
-        jmp     LECF6
+        jmp     UnpackAdvance
 
 LED23:  lda     (tmp6),y
         iny
@@ -1786,7 +1797,7 @@ LED23:  lda     (tmp6),y
         iny
         asl     $05A9
         rol     $05AA
-        jmp     LECF6
+        jmp     UnpackAdvance
 
 LED42:  lda     (tmp6),y
         iny
@@ -1797,9 +1808,10 @@ LED45:  sta     PPUDATA
         bne     LED45
         dec     $05AD
         bpl     LED45
-        jmp     LECF6
+        jmp     UnpackAdvance
 
-LED56:  pha
+; Commands $80/$A0/$C0: copies earlier VRAM (tmp4 + offset) to tmp2 in chunks of up to 256, plain, bit-reversed or backwards
+UnpackVramCopy:  pha
         lda     (tmp6),y
         iny
         sta     $05AC
@@ -1827,38 +1839,40 @@ LED80:  pla
         beq     LEDA1
         cmp     #$C0
         beq     LEDB8
-LED8D:  jsr     LEDC9
-        jsr     LEDD7
-        jsr     LEDF0
+LED8D:  jsr     VramCopyChunkSize
+        jsr     ReadVramChunk
+        jsr     WriteVramChunk
         inc     $05AC
         dec     $05AA
         bpl     LED8D
-        jmp     LEC7A
+        jmp     UnpackNextCommand
 
-LEDA1:  jsr     LEDC9
-        jsr     LEDD7
-        jsr     LEE16
-        jsr     LEDF0
+LEDA1:  jsr     VramCopyChunkSize
+        jsr     ReadVramChunk
+        jsr     ReverseChunkBits
+        jsr     WriteVramChunk
         inc     $05AC
         dec     $05AA
         bpl     LEDA1
-        jmp     LEC7A
+        jmp     UnpackNextCommand
 
-LEDB8:  jsr     LEDC9
-        jsr     LEE2F
-        jsr     LEDF0
+LEDB8:  jsr     VramCopyChunkSize
+        jsr     ReadVramChunkBackward
+        jsr     WriteVramChunk
         dec     $05AA
         bpl     LEDB8
-        jmp     LEC7A
+        jmp     UnpackNextCommand
 
-LEDC9:  ldx     $05A9
+; $05AF = bytes in this chunk: the low count if the high count is 0, else 0 (256)
+VramCopyChunkSize:  ldx     $05A9
         lda     $05AA
         beq     LEDD3
         ldx     #$00
 LEDD3:  stx     $05AF
         rts
 
-LEDD7:  lda     $05AC
+; Reads $05AF bytes of VRAM at $05AC/$05AB into ppu_queue (used as scratch), last byte at the lowest index
+ReadVramChunk:  lda     $05AC
         sta     PPUADDR
         lda     $05AB
         sta     PPUADDR
@@ -1869,7 +1883,8 @@ LEDE6:  lda     PPUDATA
         bne     LEDE6
         rts
 
-LEDF0:  ldx     $05AF
+; Writes the chunk in ppu_queue to VRAM at tmp2 and advances tmp2
+WriteVramChunk:  ldx     $05AF
         lda     tmp2+1
         sta     PPUADDR
         lda     tmp2
@@ -1887,7 +1902,8 @@ LEDFD:  lda     ppu_queue,x
         inc     tmp2+1
 LEE15:  rts
 
-LEE16:  ldx     $05AF
+; Mirrors the bit order of every byte in the ppu_queue chunk
+ReverseChunkBits:  ldx     $05AF
 LEE19:  lda     ppu_queue,x
         sta     $05AD
         ldy     #$08
@@ -1900,7 +1916,8 @@ LEE21:  asl     $05AD
         bne     LEE19
         rts
 
-LEE2F:  stx     $05AD
+; Moves the source $05AB/$05AC back by X bytes and reads that much VRAM into ppu_queue, so WriteVramChunk writes it reversed
+ReadVramChunkBackward:  stx     $05AD
         dec     $05AD
         lda     $05AB
         clc
@@ -1923,7 +1940,7 @@ LEE56:  inx
         rts
 
 DrawIndicator0634:
-        lda     $0634
+        lda     event_pending
         bne     LEE69
         rts
 
@@ -1956,7 +1973,7 @@ LEEA8:  lda     #$02
         dec     $0635
         bne     LEEB4
         lda     #$00
-        sta     $0634
+        sta     event_pending
 LEEB4:  sta     oam_buffer+2,x
         sta     oam_buffer+6,x
         sta     oam_buffer+10,x
@@ -2541,37 +2558,37 @@ LFE00:  pla
 
 ; ($E6) / ($EA); carry set on divide by zero
 Divide16:
-        lda     $EB
-        ora     $EA
+        lda     sim_tmp+5
+        ora     sim_tmp+4
         bne     LFE0B
         sec
         rts
 
 LFE0B:  ldy     #$10
-LFE0D:  rol     $E6
-        rol     $E7
-        rol     $E8
-        rol     $E9
-        lda     $E8
+LFE0D:  rol     sim_tmp
+        rol     sim_tmp+1
+        rol     sim_tmp+2
+        rol     sim_tmp+3
+        lda     sim_tmp+2
         sec
-        sbc     $EA
-        sta     $E8
-        lda     $E9
-        sbc     $EB
-        sta     $E9
+        sbc     sim_tmp+4
+        sta     sim_tmp+2
+        lda     sim_tmp+3
+        sbc     sim_tmp+5
+        sta     sim_tmp+3
         bcs     LFE32
-        lda     $E8
+        lda     sim_tmp+2
         clc
-        adc     $EA
-        sta     $E8
-        lda     $E9
-        adc     $EB
-        sta     $E9
+        adc     sim_tmp+4
+        sta     sim_tmp+2
+        lda     sim_tmp+3
+        adc     sim_tmp+5
+        sta     sim_tmp+3
         clc
 LFE32:  dey
         bne     LFE0D
-        rol     $E6
-        rol     $E7
+        rol     sim_tmp
+        rol     sim_tmp+1
         clc
         rts
 
@@ -2579,16 +2596,16 @@ LFE32:  dey
 Multiply8x8:
         stx     $05A4
         tsx
-        lda     $0103,x
+        lda     sim_busy,x
         sta     $05A2
         sta     MMC5_MUL_B
-        lda     $0104,x
+        lda     sim_busy+1,x
         sta     $05A3
         sta     MMC5_MUL_A
         lda     MMC5_MUL_A
-        sta     $0103,x
+        sta     sim_busy,x
         lda     MMC5_MUL_B
-        sta     $0104,x
+        sta     sim_busy+1,x
         ldx     $05A4
         rts
 
@@ -2596,14 +2613,14 @@ Multiply8x8:
 Multiply16x8:
         stx     $05A4
         tsx
-        lda     $0103,x
+        lda     sim_busy,x
         sta     $05A2
         sta     MMC5_MUL_B
-        lda     $0104,x
+        lda     sim_busy+1,x
         sta     $05A3
         sta     MMC5_MUL_A
         lda     MMC5_MUL_A
-        sta     $0103,x
+        sta     sim_busy,x
         lda     MMC5_MUL_B
         sta     $05A5
         lda     $0105,x
@@ -2612,7 +2629,7 @@ Multiply16x8:
         lda     MMC5_MUL_A
         clc
         adc     $05A5
-        sta     $0104,x
+        sta     sim_busy+1,x
         lda     MMC5_MUL_B
         adc     #$00
         sta     $0105,x
@@ -2623,14 +2640,14 @@ Multiply16x8:
 Multiply32x8:
         stx     $05A4
         tsx
-        lda     $0103,x
+        lda     sim_busy,x
         sta     $05A2
         sta     MMC5_MUL_B
-        lda     $0104,x
+        lda     sim_busy+1,x
         sta     $05A3
         sta     MMC5_MUL_A
         lda     MMC5_MUL_A
-        sta     $0103,x
+        sta     sim_busy,x
         lda     MMC5_MUL_B
         sta     $05A5
         lda     $0105,x
@@ -2639,11 +2656,11 @@ Multiply32x8:
         lda     MMC5_MUL_A
         clc
         adc     $05A5
-        sta     $0104,x
+        sta     sim_busy+1,x
         lda     MMC5_MUL_B
         adc     #$00
         sta     $05A5
-        lda     $0106,x
+        lda     main_thread_busy,x
         sta     $05A3
         sta     MMC5_MUL_A
         lda     MMC5_MUL_A
@@ -2659,7 +2676,7 @@ Multiply32x8:
         lda     MMC5_MUL_A
         clc
         adc     $05A5
-        sta     $0106,x
+        sta     main_thread_busy,x
         lda     MMC5_MUL_B
         adc     #$00
         sta     $0107,x
@@ -2670,17 +2687,17 @@ Multiply32x8:
 Multiply16x16:
         stx     $05A4
         tsx
-        lda     $0103,x
+        lda     sim_busy,x
         sta     $05A2
         sta     MMC5_MUL_B
         lda     $0105,x
         sta     $05A3
         sta     MMC5_MUL_A
         lda     MMC5_MUL_A
-        sta     $0103,x
+        sta     sim_busy,x
         lda     MMC5_MUL_B
         sta     $05A5
-        lda     $0106,x
+        lda     main_thread_busy,x
         sta     $05A3
         sta     MMC5_MUL_A
         lda     MMC5_MUL_A
@@ -2690,7 +2707,7 @@ Multiply16x16:
         lda     MMC5_MUL_B
         adc     #$00
         sta     $05A6
-        lda     $0104,x
+        lda     sim_busy+1,x
         sta     $05A2
         sta     MMC5_MUL_B
         lda     $0105,x
@@ -2699,14 +2716,14 @@ Multiply16x16:
         lda     MMC5_MUL_A
         clc
         adc     $05A5
-        sta     $0104,x
+        sta     sim_busy+1,x
         lda     MMC5_MUL_B
         adc     $05A6
         sta     $05A6
         lda     #$00
         adc     #$00
         sta     $05A7
-        lda     $0106,x
+        lda     main_thread_busy,x
         sta     $05A3
         sta     MMC5_MUL_A
         lda     MMC5_MUL_A
@@ -2715,7 +2732,7 @@ Multiply16x16:
         sta     $0105,x
         lda     MMC5_MUL_B
         adc     $05A7
-        sta     $0106,x
+        sta     main_thread_busy,x
         ldx     $05A4
         rts
 

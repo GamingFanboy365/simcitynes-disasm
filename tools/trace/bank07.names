@@ -3,5 +3,109 @@
 # All names and comments here are this project's own.
 
 8000 Bank07Start ; Far-called from banks $0C and $0D with bank $03 at $A000
+800A SetNameTextPtr ; Points $DA/$DB at the first name string ($05B5) and sets $051A to its length (from $05B4)
+801A CalcWindowRowAddr ; From the scroll position ($3D,$3E) works out the nametable address (tmp0) of a 10-tile row near the bottom of the view; tmp2 = tiles before the wrap, tmp2+1 = tiles after it
+8070 QueueNameRow ; Queues the 10-tile row at tmp0: $051A characters from ($DA), then spaces; splits the write where the row wraps
+80C1 UpdateToolStates ; For tools 0-13 builds 2 bits each (can't afford; is the selected tool $B1) into $AD-$B0, bit 1 set when $0616-$0619 are all 0; sets $AC to $FF if anything changed
+813E CannotAfford ; Carry set if funds is less than AffordToolCosts entry X; keeps X
+8163 AffordToolCosts 32 ; Used only by CannotAfford. 16 little-endian costs indexed by tool: 1, 10, 5, 20, 10, 100, 100, 100, 500, 500, 3000, 3000, 5000, 0, 5000, 10000
+8183 ChooseLineTile ; Picks the tile ($CA) for line tool $B7 laid over tile $C7 (crossings $B7-$BC, $E0-$EC by neighbours), adds bulldozing to $34 and charges with SpendFunds; carry set if not allowed. Tentative: roads, rails and power lines
+830D Tool1JoinsSideways ; Carry set if tile A joins a tool-1 line from the left or right ($91-$9B, $B7, $BA, $E0, $EB)
+8329 Tool1JoinsUpDown ; Carry set if tile A joins a tool-1 line from above or below ($91-$9B, $B8, $B9, $E1, $EC)
+8343 Tool3JoinsSideways ; Carry set if tile A joins a tool-3 line from the left or right ($9C-$A6, $B8, $BC, $E2)
+835B Tool3JoinsUpDown ; Carry set if tile A joins a tool-3 line from above or below ($9C-$A6, $B7, $BB, $E3)
+8371 Tool2JoinsSideways ; Carry set if tile A joins a tool-2 line from the left or right (below $90, $A7-$B1, $B9, $BB, $E4)
+838D Tool2JoinsUpDown ; Carry set if tile A joins a tool-2 line from above or below (below $90, $A7-$B1, $BA, $BC, $E5)
+83A7 CheckBuildSite ; Checks each footprint tile listed at ($C5) (offsets from ($C1), $80 ends) with CanBuildOver, then charges $34/$35 with SpendFunds; carry set if blocked or too dear. Skips all checks when $060A bit 4 is set
+83D0 CanBuildOver ; A = map tile. Carry set if the selected tool ($B7) can't be placed over it; adds 1 to $34/$35 for tiles that need bulldozing (only allowed when $060A bit 0 is set)
+8461 SpendFunds ; Subtracts $34/$35 from funds; if that would go below 0, restores funds and sets carry. Free (carry clear) when $060A bit 4 is set
 849F TitleScreen ; Run once by RunModeStep (bank $0F) while $0583 is 0: draws the packed screen at $8679, starts song 1, waits for A or Start on controller 1. A+B+Up+Left held on controller 2 calls EraseSaveAndReset
+8540 RunTitleState ; Jumps through the four title-screen handlers by $0142
+854E TitleNextState ; Title state 0: moves on to state 1
+8552 TitleWaitForPress ; Title state 1: on A or Start moves on and fades out
+855F TitleDrawStartMenu ; Title state 2: draws the start menu (one version with Load, one without, by $05A8), loads palettes, may start song 1, fades in
+85DD TitleStartMenu ; Title state 3: Up/Down moves start_type through the menu rows (skipping Load if no save); A or Start sets $0142 to $80 to finish
+8637 StartTypeToRow 4 ; Menu row for each start_type
+863B RowToStartType 4 ; start_type for each menu row
+863F DrawStartMenuCursor ; Draws the sprite list at $8660 at the row for start_type (16 pixels higher when there is no save)
+8675 StartMenuCursorY 4 ; Cursor Y for each start_type
+89FB LoanScreenInit ; Sets $011A to 0, or to 7 after drawing the payments left when a loan is already out ($062F bit 6)
+8A1A LoanScreenStep ; Runs one loan-screen step; when $011A bit 7 is set, asks bank $09 for screen 2 and fades out
+8A35 RunLoanState ; Jumps through the 9 loan-screen handlers by $011A
+8A4D LoanClearChoice ; Loan states 0-1: sets the choice $011C to 0 and moves on
+8A56 LoanAskYesNo ; Loan state 2: draws the choice cursor; Left/Right toggle $011C, B picks no; A on yes sets $0632 to 21 and $058F/$0590 to 500
+8AA8 DrawSpriteList ; Copies the sprite list at (tmp0) (Y, tile, attr, X; $FF ends) to oam_buffer, adding tmp2 to Y and tmp4 to X and ORing tmp2+1 into the attributes
+8AD9 LoanGrant ; Loan state 3: sets $062F bits 6 and 7, adds 10000 to funds and queues the first text
+8B17 LoanAnimate ; Loan state 4: moves the sprites along LoanAnimY and queues more text at set frames
+8B92 DrawLoanChoiceSprites ; Draws the 8-sprite list at $8BB5 (choice 0) or $8BD6 (choice 1) by $011C
+8BF7 LoanDeclined ; Loan state 5: starts a 64-frame wait in $011F
+8BFF LoanWait ; Loan state 6: counts $011F down, then sets $011A to $80 to leave
+8C17 DrawLoanPaymentsLeft ; Queues $0632 as two big digits at $26F6/$2716 and their ExRAM attributes, then moves on
+8CB7 BigDigitTop 12 ; Top-half tile of each big digit
+8CC3 BigDigitBottom 12 ; Bottom-half tile of each big digit
+8CCF LoanWaitForButton ; Loan state 8: waits for A or B, then sets $011A to $80
+8CE0 QueuePpuAndRamData ; Copies (tmp0) to ppu_queue and (tmp2) to ram_queue; a single 0 is data, two 0s end each list
+8D13 DrawLoanSprites ; A = Y offset: draws the sprite lists at $8D5C and $8D75 (behind the background when A < $49), and LoanExtraSprites when A < $47
+8D54 LoanExtraSprites 8 ; Two sprites (Y, tile, attr, X)
+8D7E LoanAnimY 41 ; Y offsets for DrawLoanSprites, one per two frames; $FF ends
+8E15 GraphScreenInit ; Draws the start-year sprites and the year labels under the graph
+8E1B GraphScreenStep ; Draws the start-year sprites; while $0116 bit 7 is set draws graph columns; A checks the cursor against the buttons, B leaves
+8E40 DrawStartYearSprites ; Draws the graph's first year (GraphStartYear) as four digit sprites
+8E6C StartYearSprites 16 ; Four sprites; $B0 in the tile is replaced by $B0 + digit
+8E7C GraphButtonPress ; Works out which button the cursor ($BA,$BB) is on: 0-5 select a series ($0598, old one to $0599), 6-7 set the range $059A; then redraws via bank $06
+8EFB DrawNextGraphColumn ; Draws one bar of a selected series each frame (alternating the two in $0598/$0599); after 20 frames clears $0116
+8F2D GraphBarHeight ; A = series. Returns in A the scaled value for column $059B/2 from the history at $67ED (RAM bank 0), shifted right 1-3 by the series' maximum (always 3 for series 4)
+8F82 GraphSeriesTiles ; X = series, Y = height remainder: tmp2 = bar tile, tmp2+1 = ExRAM attribute
+8F92 GraphBarTiles 6 ; Base bar tile for each series
+8F98 GraphBarAttrs 6 ; ExRAM attribute for each series
+8F9E QueueGraphBar ; A = height: queues one vertical column (blank, half tile, full tiles) and its attributes at column $059B; adds a marker row when series 4 is selected
+9083 DrawGraphYearLabels ; Queues the 9 year labels under the graph (every 2 years, or 20 for the long range) and their attributes
+9114 GraphLabelAttrHeader 3 ; ram_queue header, stored backwards: $5F2A, 18 bytes
+9117 GraphLabelHeader 3 ; ppu_queue header, stored backwards: $272A, 18 bytes
+911A GraphStartYear ; Puts the decimal digits of sim_year - 10 (or - 100, ones digit cleared, when $059A is set) in tmp0 (ones) to tmp0+3
+9147 AddToGraphYear ; AddToDecimalDigit with Y = $059A (ones or tens)
+914A AddToDecimalDigit ; Adds A to the decimal digit tmp0+Y, carrying into the higher digits up to tmp0+3
+9163 GraphYearOnesTiles 10 ; Tile for the ones digit of a year label, indexed by the digit
+916D ToDecimal ; Turns the 24-bit tmp0-tmp2 (below 100000) into decimal digits: tmp0 = ones up to tmp0+4 = ten-thousands
+91BB DecPowersHi 7 ; Top bytes of the 24-bit powers 10, 100, ... 10000000 (ToDecimal uses the first 4)
+91C2 DecPowersMid 7 ; Middle bytes
+91C9 DecPowersLo 7 ; Low bytes
+91D3 WaitQueuesEmpty ; Waits whole frames until ppu_queue and ram_queue are both empty
+91E0 BudgetScreenStep ; Budget screen, once a frame: D-pad moves the cursor; A changes a value, opens the loan screen (row $0A) or tries to leave (row $0B, also after about 15 s with no button held)
+9285 OpenLoanScreen ; Asks bank $09 for screen 6 (the loan screen) and fades out
+9293 CompareBudgetTotals ; Carry set if the 3-byte $064D is at least the 3-byte $0647
+92A3 StoreBudgetValues ; Copies the edited values $0585-$058E into tax_rate and $063F-$0646
+92DA MoveBudgetCursor ; Moves $0584 with the D-pad (rows 0-9 in pairs, plus row $0A/$0B when $062F bit 7 is set); plays a sound
+9366 SetBudgetCursor ; Sets the cursor ($BA,$BB) for $0584 from BudgetCursorY/X
+9392 BudgetCursorY 7 ; Cursor Y for each row ($0584/2)
+9399 BudgetCursorX 2 ; Cursor X for each side ($0584 bit 0)
+939B DrawIdleTimerSprites ; Draws 4 sprites picked by $0597 (BudgetTimerSprites) and one by $0596 bits 4-5. Tentative: shows how long until the idle exit
+93D7 BudgetTimerSprites 112 ; Seven 4-sprite groups, indexed by $0597
+9447 BudgetTickSprites 16 ; Four single sprites, indexed by $0596 bits 4-5
+9457 UpdateHoldCount ; While A is held counts its repeats in $0132 (up to $3F); clears it when A is up
+9473 BlinkBudgetSprite ; When $062F is nonzero, cycles $011A through 48 frames and draws one of two sprite lists with a palette from BlinkPalettes
+94C7 BlinkPalettes 6 ; Attribute (palette) for each 8-frame phase
+94CD DrawCornerSprites ; Draws the 4 corner sprites at $952D at X $0139, Y $0138. Tentative: a frame on the map
+94E6 DrawMarkerSprites ; Draws the 12-sprite list at $953E at X $0139, Y $0138
+94FC DrawSpriteListCopy ; Same code as DrawSpriteList
+956F DrawValueList ; On screen $0A only: for each record (id, 16-bit value) at $061A, up to 7, draws the id's text and value in a row, flushing the queues as it goes
+95ED ValueListRows 22 ; ppu_queue address (low, high) of each of the 7 rows; the last 8 bytes are not read
+9603 ClearNameBuffers ; Empties the five 11-byte name strings at $05B4 (length byte 1, rest $7C) and clears $06DE
+962F SetOptionCursor ; Puts the cursor ($BA,$BB) on the current choice ($012E,y) of the group for menu item $0113
+964D OptionCursorX 12 ; Four X positions per group
+9659 OptionCursorY 12 ; Four Y positions per group
+9665 OptionGroupOfItem 9 ; Group for each menu item; $FF = none
+966E DrawFixedSprites ; Copies the 8 sprites in FixedSprites to oam_buffer at $60
+9681 FixedSprites 32 ; 8 sprites in a row (tiles $90-$94, $A0-$A2)
+96A1 SetDigitArrowTile ; A = tile: stores it in one of 6 sprites picked by the lowest set bit of $015E (bit 7 picks the second three). Tentative: up/down arrows over editable digits
+96BB DigitArrowSlots 6 ; oam_buffer offsets of those sprites' tile bytes
+96C1 DrawYear ; Queues sim_year as two rows of 4 digits (font depends on screen 2 or not) and their ExRAM attributes
+9719 QueueYearDigitsMapped ; Queues tmp0+3..tmp0 at $24xx (A = low byte) as tile digit+$1B (digits 5-9 + $51) + tmp4
+9754 QueueYearDigits ; Queues tmp0+3..tmp0 at $24xx (A = low byte) as tile digit + tmp4
+9783 QueueRamData ; Copies the 0-terminated bytes at (tmp2) to ram_queue
+9795 ToDecimalCopy ; Same code as ToDecimal
+97E3 DecPowersHiCopy 7 ; Same bytes as DecPowersHi
+97EA DecPowersMidCopy 7 ; Same bytes as DecPowersMid
+97F1 DecPowersLoCopy 7 ; Same bytes as DecPowersLo
+97F8 HideFirstFourSprites ; Writes $FA to the first 16 bytes of oam_buffer
 9803 Bank07Leftover 2045 ; Not code or referenced data: mostly $FF with stray bits, like unerased EPROM
