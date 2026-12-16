@@ -1000,7 +1000,7 @@ UpdateSpecialZone:  cmp     #$60
         jsr     ZoneTouchesTransport
         bcs     AddPoliceCover
         lsr     sim_tmp+1
-; Adds $E7 to the 10x10 map at $8389 for the cursor. Tentative: police coverage
+; Adds $E7 to the 10x10 police map ($8389, "Police Radius") for the cursor
 AddPoliceCover:  jsr     ReadMap10_8389
         clc
         adc     sim_tmp+1
@@ -1024,7 +1024,7 @@ SpecialZoneNotPolice:  cmp     #$75
         jsr     ZoneTouchesTransport
         bcs     AddFireCover
         lsr     sim_tmp+1
-; Adds $E7 to the 10x10 map at $83BB for the cursor. Tentative: fire coverage
+; Adds $E7 to the 10x10 fire map ($83BB, "Fire Radius") for the cursor
 AddFireCover:  jsr     ReadMap10_83BB
         clc
         adc     sim_tmp+1
@@ -1382,7 +1382,7 @@ ZoneTouchesTransport:  ldx     #$02
 ; Offsets of the 8 tiles around a 2x2 zone
 ZoneEdgeDX:  .byte   $FF,$FF,$00,$00,$01,$01,$02,$02
 ZoneEdgeDY:  .byte   $00,$01,$FF,$02,$FF,$02,$00,$01
-; Builds the 19x19 maps $8000 (land value) and $816A (pollution, smoothed); averages in $05F8 and $05FC. Tentative stat names
+; Builds the 19x19 maps $8000 (land value) and $816A (pollution, smoothed); averages in $05F8 and $05FC
 UpdateLandValue:  jsr     ClearScratchMap
         lda     #$00
         sta     shared_tmp_a
@@ -1720,7 +1720,7 @@ BlurCoverageMaps:  lda     #$00
         jsr     SpreadMap10ToScratch
         jmp     BlurScratchToMap10
 
-; Builds the 19x19 map $80B5: 15 - $8000 + $821F - 4 x $8389, where $8000 is nonzero; average in $05FA. Tentative: crime
+; Builds the 19x19 map $80B5: 15 - $8000 + $821F - 4 x $8389, where $8000 is nonzero; average in $05FA. The crime map
 UpdateCrimeMap:  lda     #$00
         sta     shared_tmp_a
         sta     shared_tmp_a+1
@@ -2343,14 +2343,14 @@ ClearScanTotals:
         jsr     WramWriteEnable
         ldy     #$00
         tya
-@clear_maps:  sta     $83BB,y
-        sta     $8389,y
+@clear_maps:  sta     fire_map,y
+        sta     police_map,y
         iny
         cpy     #$32
         bne     @clear_maps
         jmp     WramWriteDisable
 
-; Moves every value of the 19x19 map $82D4 one step towards 8. Tentative: rate of growth
+; Moves every value of the 19x19 map $82D4 one step towards 8. The rate-of-growth map
 DecayGrowthMap:  lda     #$00
 @row_loop:  sta     map_y
         lda     #$00

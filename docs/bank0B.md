@@ -18,14 +18,29 @@ bank 4 at `$6000`, so it has 16 KiB of work RAM:
 | Address | Contents |
 |---------|----------|
 | `$6000`–`$768F` | `city_map`: 76 × 76 tiles, one byte each, row by row |
-| `$7962`… | a 38 × 38 map of 4-bit values (one per 2 × 2 tiles), read by `ReadMap38_7962` |
-| `$8000`, `$80B5`, `$816A`, `$821F`, `$82D4` | five 19 × 19 maps of 4-bit values (one per 4 × 4 tiles), 181 bytes each |
-| `$8389`, `$83BB`, `$83ED` | 10 × 10 maps of 4-bit values (one per 8 × 8 tiles), chosen by `$06C4` |
+| `$7962`… | `traffic_map`: 38 × 38 values (one per 2 × 2 tiles), read by `ReadMap38_7962` |
+| `$8000`, `$80B5`, `$816A`, `$821F`, `$82D4` | five 19 × 19 maps (one per 4 × 4 tiles), 181 bytes each: `land_value_map`, `crime_map`, `pollution_map`, `pop_density_map`, `growth_map` |
+| `$8389`, `$83BB` | `police_map`, `fire_map`: 10 × 10 (one per 8 × 8 tiles), chosen by `$06C4` |
+| `$83ED`… | `SpreadPower`'s list of tiles to visit |
 
 The 4-bit maps pack two values per byte. `ReadMapNibble` picks the high or
-low half. Which map holds which statistic (pollution, land value, crime and
-so on) isn't confirmed yet. **Tentative:** these are the coarse maps that
-SimCity's simulation keeps.
+low half.
+
+Which map holds what is **Verified** from the map screen (bank `$09`). Each
+layer's cell handler reads `LayerMapPtr[menu_item]`, and `QueueMapTitle`
+(bank `$06`) shows `MapTitleText[menu_item + 3]` as the screen's title:
+
+| Layer | Title | Map |
+|-------|-------|-----|
+| 1 | Power Grid | `power_bitmap` (`$7690`) |
+| 2 | Population Density | `$821F` |
+| 3 | Population Rate of Growth | `$82D4` |
+| 4 | Traffic Density | `$7962` |
+| 5 | Pollution Density | `$816A` |
+| 6 | Crime Rate | `$80B5` |
+| 7 | Land Value | `$8000` |
+| 8 | City Service Fire Radius | `$83BB` |
+| 9 | City Service Police Radius | `$8389` |
 
 ## The map cursor
 

@@ -375,9 +375,9 @@ ind_pop            = $05F1        ; 2 bytes
 res_demand         = $05F3        ; Signed; Tentative names as in bank0A.md
 com_demand         = $05F4
 ind_demand         = $05F5
-avg_land_value     = $05F8        ; 2 bytes, 8.8 average of the $8000 map. Tentative stat name
-avg_crime          = $05FA        ; 2 bytes, 8.8 average of the $80B5 map. Tentative stat name
-avg_pollution      = $05FC        ; 2 bytes, 8.8 average of the $816A map. Tentative stat name
+avg_land_value     = $05F8        ; 2 bytes, 8.8 average of the $8000 map
+avg_crime          = $05FA        ; 2 bytes, 8.8 average of the $80B5 map
+avg_pollution      = $05FC        ; 2 bytes, 8.8 average of the $816A map
 difficulty         = $05FE        ; 0-2, chosen on the front end's difficulty screen
 option_flags       = $060A        ; Bits toggled by a menu (bank $0C $9304): bit 3 music on, bit 4 free building (bank $07 $8461), bit 0 read by bank $07
 milestones_done    = $060C        ; 4 bytes, One bit per milestone check 0-26 (check Y = byte Y/8, bit Y&7); set when a check fires so it never runs again. A scenario starts from ScenarioNoticeMask
@@ -545,6 +545,18 @@ map_y              = $06A2
 ; ---- PRG RAM (bank 4 at $6000) --------------------------------------------------
 city_map           = $6000      ; 5776 bytes: 76 rows of 76 tiles
 power_bitmap       = $7690      ; 722 bytes: one bit per tile, set if powered
+; The simulation's maps of 4-bit values. Their meanings are the titles the map
+; screen shows for each layer (QueueMapTitle shows title menu_item + 3, and
+; the layer handlers read LayerMapPtr[menu_item]).
+traffic_map        = $7962      ; 38x38: layer 4, "Traffic Density"
+; PRG RAM bank 0, which the simulation thread sees at $8000:
+land_value_map     = $8000      ; 19x19: layer 7, "Land Value"
+crime_map          = $80B5      ; 19x19: layer 6, "Crime Rate"
+pollution_map      = $816A      ; 19x19: layer 5, "Pollution Density"
+pop_density_map    = $821F      ; 19x19: layer 2, "Population Density"
+growth_map         = $82D4      ; 19x19: layer 3, "Population Rate of Growth"
+police_map         = $8389      ; 10x10: layer 9, "City Service Police Radius"
+fire_map           = $83BB      ; 10x10: layer 8, "City Service Fire Radius"
 window_save_tiles  = $7C40        ; Work RAM: background under window slot 0 (slot 1 at $7D40), 16 bytes a line
 window_save_exram  = $7E20        ; Work RAM: ExRAM under window slot 0 (slot 1 at $7F20), 16 bytes a line
 
