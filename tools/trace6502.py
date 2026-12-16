@@ -256,7 +256,7 @@ def fixed_bank_names(path):
         parts = line.split()
         if len(parts) == 3 and parts[0] == "al":
             addr, name = int(parts[1], 16), parts[2].lstrip(".")
-            if addr >= 0xC000 and not re.fullmatch(r"L[0-9A-F]{4}", name):
+            if addr >= 0xC000 and not name.startswith("@") and not re.fullmatch(r"L[0-9A-F]{4}", name):
                 names[addr] = (name, 1, "")
     return names
 

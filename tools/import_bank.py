@@ -40,7 +40,7 @@ def included_names():
             parts = line.split()
             if len(parts) == 3 and parts[0] == "al":
                 name = parts[2].lstrip(".")
-                if not re.fullmatch(r"L[0-9A-F]{4}", name):   # automatic names are never exported
+                if not name.startswith("@") and not re.fullmatch(r"L[0-9A-F]{4}", name):   # automatic and local names are never exported
                     names.setdefault(name, int(parts[1], 16))
     return names
 
