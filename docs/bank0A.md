@@ -67,7 +67,7 @@ statistics, then branches on `start_type` (`$05A1`):
 | `start_type` | Setup |
 |--------------|-------|
 | 0 | Far-calls `$B143` in bank `$03`. **Tentative:** loading a saved city. |
-| 1 | New city. `funds` from `StartFundsLo/Hi` by difficulty (`$05FE`): 20,000, 10,000 or 5,000. Year 1900. |
+| 1 | New city. `funds` from `StartFundsLo/Hi` by difficulty (`$05FE`): 20,000, 10,000 or 5,000. Year 1900. The clear loop at the top of `InitNewGame` (`$05ED`–`$06CB`) has already set `$05FE` to 0, so this is always 20,000. Verified in FCEUX: all three choices start with 20,000. |
 | 2 | Scenario number `scenario` (`$059D`): year from `ScenarioYearLo/Hi`, funds 20,000, end year = start + `ScenarioLength`, notice mask from `ScenarioNoticeMask`, speed 2. |
 | 3 | Funds 20,000, year 1900, `city_class` 0. **Tentative:** the practice game the Guide calls "SimCity (1900)". |
 

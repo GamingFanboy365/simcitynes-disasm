@@ -41,8 +41,9 @@ descriptions come from a first reading of each handler.
 The scenario maps are stored packed in CHR ROM and read back through
 `PPUDATA` when a scenario or the practice game starts.
 
-`$0E` answers an open question in the wiki: the difficulty screen **does**
-store the player's choice in `$05FE`, the value `InitNewGame` reads.
+`$0E` stores the player's choice in `$05FE`, but it never takes effect:
+`InitNewGame` in bank `$0A` clears `$05ED`–`$06CB`, `$05FE` included, before
+it reads the value. See [bank0A.md](bank0A.md).
 
 ## Other entry point
 

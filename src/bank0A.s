@@ -573,6 +573,7 @@ InitNewGame:
         bne     @clear_history
         jsr     WramWriteDisable
         ldx     #$00
+; Clears $05ED-$06CB, which includes difficulty ($05FE): the choice is wiped before it is read below
 @clear_stats:
         sta     res_pop,x
         inx

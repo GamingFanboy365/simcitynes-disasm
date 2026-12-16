@@ -55,7 +55,7 @@ A36B MarkPowered ; Sets the cursor tile's bit in the power bitmap
 A3B6 BitMaskTable 8
 A3BE InitNewGame ; Sets up a city for the start type in $05A1 (called from bank $0F)
 A3C4 @clear_history
-A3D1 @clear_stats
+A3D1 @clear_stats ; Clears $05ED-$06CB, which includes difficulty ($05FE): the choice is wiped before it is read below
 A3FF @not_saved_city
 A428 @not_new_city
 A45D @copy_notice_mask
