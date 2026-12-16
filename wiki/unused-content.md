@@ -45,6 +45,7 @@ sound effect below is the only specific example we have so far.
 | `AddYToTmp2` (`$FBED`) | Adds Y to the pointer in `$02`/`$03`. It's the unused twin of `AddYToTmp0` just before it. | Verified (no direct callers; a pointer to it hasn't been ruled out) | [bank0F.md](../docs/bank0F.md) |
 | Window position routine (`$8E36`, bank `$0C`) | 421 bytes of code that work out a nametable address for a window 10 tiles wide, from the scroll position. Nothing in the ROM refers to it. | Verified (no references) | [bank0C.md](../docs/bank0C.md) |
 | Small fragments in banks `$0C` and `$0D` | `$9D0B` (`lda #0` / `sta $53` / `rts`) and `$9D80` (`sec` / `rts`) in bank `$0C`; in bank `$0D`, a stub that sets the music request (`$A08C`), a table lookup routine (`$B07D`–`$B0B1`) and a palette-loading fragment (`$B32F`). None of them is referred to. | Verified (no references) | [bank0C.md](../docs/bank0C.md), [bank0D.md](../docs/bank0D.md) |
+| Mover code (`$8A46`, bank `$05`) | 56 bytes of code in the moving-sprite bank that compare a position with a table at `$9D36`. Nothing refers to it. A lone `rts` at `$8CFD` is also unreferenced. | Verified (no references) | [bank05.md](../docs/bank05.md) |
 
 ## Unfinished features
 

@@ -1,0 +1,17 @@
+# Names used when importing bank $05 with da65 (tools/trace6502.py --names).
+# Format: ADDR NAME [SIZE] [; comment]
+# All names and comments here are this project's own.
+
+8000 UpdateMovers ; Called by Nmi: runs the handler for each object whose bit is set in $013E
+8077 QueueAirCrash ; Shows banner $22 ('Air crash') at the position in $054E/$054F
+80CC MoverBit1
+8203 MoverBit0
+8249 MoverBit2
+8320 MoverBit3
+8594 MoverBit4
+8783 MoverBit5
+8A46 UnusedMoverCode ; 56 bytes; nothing refers to it
+8CC8 UpdateCursorSprite ; Called by Nmi: sets the sprite position $4E-$50 from $BA/$BB and the tile from $B7
+8CFD UnusedRts ; A lone rts between two routines
+8CFE SetEraChrBanks ; Every frame: CHR banks 2-3 by era (before 1950, 1950-1999, 2000-2049, 2050 on)
+8D31 EraChrBanks 4 ; $38, $3A, $3C, $3E; the next bank up goes in CHR bank 3

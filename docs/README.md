@@ -20,6 +20,7 @@ structure. Articles about the game itself are in [../wiki/](../wiki/README.md).
 
 - [bank00.md](bank00.md): the sound driver (music, sound effects,
   requests) and the banner titles
+- [bank05.md](bank05.md): moving sprites, the cursor sprite, graphics by era
 - [bank0A.md](bank0A.md): city evaluation, budget, power, new-game
   setup, messages, and sound effects in its last 2 KiB
 - [bank0B.md](bank0B.md): the simulation thread: main loop, city map,

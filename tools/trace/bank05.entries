@@ -1,0 +1,6 @@
+# Bank $05 runs at $8000; Nmi maps it with bank $0D at $A000.
+8000    # called by Nmi
+8CC8    # called by Nmi
+# not referenced anywhere; traced so they disassemble as code
+8A46
+8CFD
