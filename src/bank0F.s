@@ -8,7 +8,6 @@
 ; Addresses in other banks
 Bank05_8000 = $8000
 Bank05_8CC8 = $8CC8
-Bank00_A003 = $A003
 Bank03_ACD6 = $ACD6
 
 ; Labels other banks may use (they are auto-imported there).
@@ -102,9 +101,9 @@ LE053:  jsr     ReadControllers
         sta     JOY2_FRAMECTR
         lda     #$00
         sta     MMC5_PCM_MODE
-        farcall $A000, $00, $F0
+        farcall SoundInitEntry, $00, $F0
         lda     #$80
-        sta     $F0
+        sta     music_request
         ldx     #$1F
         lda     #$0F
 LE09D:  sta     palette_buffer,x
@@ -415,7 +414,7 @@ LE35B:  lda     #$FA
         sta     MMC5_PRG_BANK_8000
         lda     #$F0
         sta     MMC5_PRG_BANK_A000
-        jsr     Bank00_A003
+        jsr     SoundFrame
         lda     bank_8000
         sta     MMC5_PRG_BANK_8000
         lda     bank_A000
@@ -1641,15 +1640,15 @@ SoundSuspend:
         bne     SoundSuspend
         and     #$0F
         sta     APUSTATUS
-        lda     $FC
+        lda     sound_flags
         ora     #$80
-        sta     $FC
+        sta     sound_flags
         rts
 
 SoundResume:
-        lda     $FC
+        lda     sound_flags
         and     #$7F
-        sta     $FC
+        sta     sound_flags
         rts
 
 ; X/Y = pointer to a packed VRAM data header

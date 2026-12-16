@@ -577,7 +577,7 @@ LA494:  ldy     city_class
         and     #$08
         beq     LA4A3
         lda     ClassSoundTable,y
-        sta     $F0
+        sta     music_request
 LA4A3:  lda     #$07
         sta     tax_rate
         sta     $0585
@@ -1831,7 +1831,7 @@ CheckMessages:
         jsr     CheckAdvisors
         lda     $0515
         bne     LAED8
-        lda     $D8
+        lda     banner_number
         sta     $D9
         ldx     #$00
         ldy     #$00
@@ -2028,7 +2028,7 @@ LB037:  rts
 
 ; Marks check Y done in $060C and queues its message
 MilestoneReached:
-        sty     $D8
+        sty     banner_number
         tya
         lsr     a
         lsr     a
@@ -2042,7 +2042,7 @@ MilestoneReached:
         sta     $060C,x
         bne     LB050
 QueueMessage:
-        sty     $D8
+        sty     banner_number
 LB050:  cpy     $D9
         beq     LB059
         lda     #$01
@@ -2238,7 +2238,7 @@ PracticeGoalCheck:
         sbc     #$75
         bcs     LB1F4
         inx
-LB1F4:  stx     $D8
+LB1F4:  stx     banner_number
         lda     #$01
         sta     $0515
 LB1FB:  rts
@@ -2598,16 +2598,18 @@ Bank0A_Filler:
         .byte   $00,$00,$00,$00,$00,$00,$00,$00
         .byte   $00,$00,$00,$00
 
-; Addresses in other banks
-LA43B = $A43B
-LA43F = $A43F
+; Labels other banks may use (they are auto-imported there).
+.export Sfx9800, Sfx9818, Sfx9840, Sfx9857, Sfx9877, Sfx9880, Sfx98AD
+.export Sfx98BB, SfxDispatch, SoundFiller, EnvelopesShort, EnvelopesLong
+.export EnvelopeFiller, NotePeriods, NoteLengths, SilenceForSfx
+.export SilenceForSample, SfxDone, SoundEndFiller
 
 .segment "BANK0A_SOUND"
 
 Sfx9800:
-        sty     $F4
+        sty     sfx_current
         lda     #$0A
-        sta     $F8
+        sta     sfx_timer
         jsr     SilenceForSfx
         lda     #$01
         sta     TRI_LINEAR
@@ -2616,24 +2618,25 @@ Sfx9800:
         lda     #$D7
         sta     SQ2_SWEEP
 Sfx9818:
-        ldy     $F8
+        ldy     sfx_timer
         lda     L9833,y
-        jsr     LA43F
-        ldy     $F8
+        jsr     PlayNoteTri
+        ldy     sfx_timer
         lda     L9834,y
-        jsr     LA43B
-        dec     $F8
+        jsr     PlayNoteSq2
+        dec     sfx_timer
         bne     L9833
         lda     #$00
-        sta     $F4
+        sta     sfx_current
         jsr     SfxDone
 L9833:  rts
 
 L9834:  .byte   $02,$3E,$3A,$36,$46,$3C,$02,$46
         .byte   $46,$3C,$34,$34
+; Never reached: its jump pair in bank $00 ($A4A9) is past the last request bit
 Sfx9840:
         jsr     SfxDone
-        sty     $F4
+        sty     sfx_current
         lda     $FD
         bne     L984D
         lda     #$14
@@ -2642,6 +2645,7 @@ L984D:  lda     #$C6
         sta     SQ2_VOL
         lda     #$7F
         sta     SQ2_SWEEP
+; Never reached (see Sfx9840)
 Sfx9857:
         lda     $FD
         asl     a
@@ -2657,25 +2661,25 @@ L9861:  sta     SQ2_LO
         dec     $FD
         bne     L9876
         lda     #$00
-        sta     $F4
+        sta     sfx_current
         jsr     SfxDone
 L9876:  rts
 
 Sfx9877:
         jsr     SilenceForSfx
-        sty     $F4
+        sty     sfx_current
         lda     #$14
-        sta     $F8
+        sta     sfx_timer
 Sfx9880:
         lda     #$07
         sta     TRI_LINEAR
-        ldy     $F8
+        ldy     sfx_timer
         lda     L9898,y
-        jsr     LA43F
-        dec     $F8
+        jsr     PlayNoteTri
+        dec     sfx_timer
         bne     L9898
         lda     #$00
-        sta     $F4
+        sta     sfx_current
         jsr     SfxDone
 L9898:  rts
 
@@ -2684,19 +2688,19 @@ L9898:  rts
         .byte   $02,$04,$04,$04
 Sfx98AD:
         jsr     SilenceForSfx
-        sty     $F4
+        sty     sfx_current
         lda     #$14
-        sta     $F8
+        sta     sfx_timer
         lda     #$07
         sta     TRI_LINEAR
 Sfx98BB:
-        ldy     $F8
+        ldy     sfx_timer
         lda     L98CE,y
-        jsr     LA43F
-        dec     $F8
+        jsr     PlayNoteTri
+        dec     sfx_timer
         bne     L98CE
         lda     #$00
-        sta     $F4
+        sta     sfx_current
         jsr     SfxDone
 L98CE:  rts
 
@@ -2705,42 +2709,42 @@ L98CE:  rts
         .byte   $02,$76,$76,$76
 ; Starts or continues the effect whose bit is set in $F2
 SfxDispatch:
-        ldy     $F2
+        ldy     sfx2_request
         tya
         cmp     #$30
         beq     L9953
-        lda     $F5
+        lda     sfx2_current
         cmp     #$30
         beq     L9956
-        lsr     $F2
+        lsr     sfx2_request
         bcs     L9929
         lsr     a
         bcs     L992C
-        lsr     $F2
+        lsr     sfx2_request
         bcs     L9959
         lsr     a
         bcs     L997B
-        lsr     $F2
+        lsr     sfx2_request
         bcs     L992F
         lsr     a
         bcs     L9932
-        lsr     $F2
+        lsr     sfx2_request
         bcs     L9935
         lsr     a
         bcs     L9938
-        lsr     $F2
+        lsr     sfx2_request
         bcs     L993B
         lsr     a
         bcs     L993E
-        lsr     $F2
+        lsr     sfx2_request
         bcs     L9941
         lsr     a
         bcs     L9944
-        lsr     $F2
+        lsr     sfx2_request
         bcs     L9947
         lsr     a
         bcs     L994A
-        lsr     $F2
+        lsr     sfx2_request
         bcs     L994D
         lsr     a
         bcs     L9950
@@ -2778,7 +2782,7 @@ L9953:  jmp     L9A23
 
 L9956:  jmp     L9A29
 
-L9959:  sty     $F5
+L9959:  sty     sfx2_current
         jsr     SilenceForSample
         lda     #$00
         sta     DMC_START
@@ -2788,7 +2792,7 @@ L9959:  sty     $F5
         sta     DMC_FREQ
         lda     APUSTATUS
         and     #$09
-        ldx     $FC
+        ldx     sound_flags
         bmi     L9978
         ora     #$10
 L9978:  sta     APUSTATUS
@@ -2799,10 +2803,10 @@ L997B:  lda     APUSTATUS
         sta     APUSTATUS
         jsr     SilenceForSample
         lda     #$00
-        sta     $F5
+        sta     sfx2_current
 L998E:  rts
 
-L998F:  sty     $F5
+L998F:  sty     sfx2_current
         jsr     SilenceForSample
         lda     #$40
         sta     DMC_START
@@ -2812,7 +2816,7 @@ L998F:  sty     $F5
         sta     DMC_FREQ
         lda     APUSTATUS
         and     #$09
-        ldx     $FC
+        ldx     sound_flags
         bmi     L99AE
         ora     #$19
 L99AE:  sta     APUSTATUS
@@ -2823,18 +2827,18 @@ L99B1:  lda     APUSTATUS
         sta     APUSTATUS
         jsr     SilenceForSample
         lda     #$00
-        sta     $F5
+        sta     sfx2_current
 L99C4:  rts
 
-L99C5:  sty     $F5
+L99C5:  sty     sfx2_current
         lda     #$7A
-        sta     $F9
+        sta     sfx2_timer
         jsr     SilenceForSfx
-L99CE:  ldy     $F9
+L99CE:  ldy     sfx2_timer
         lda     L99F9,y
         ora     #$0C
         sta     NOISE_LO
-        lda     $F9
+        lda     sfx2_timer
         lsr     a
         lsr     a
         lsr     a
@@ -2843,11 +2847,11 @@ L99CE:  ldy     $F9
         sta     NOISE_VOL
         lda     #$18
         sta     NOISE_HI
-        dec     $F9
+        dec     sfx2_timer
         bne     L99F9
         jsr     SilenceForSfx
         lda     #$00
-        sta     $F5
+        sta     sfx2_current
         lda     #$10
         sta     NOISE_VOL
 L99F9:  rts
@@ -2858,10 +2862,10 @@ L99FA:  .byte   $10,$63,$63,$93,$74,$B5,$A6,$97
         .byte   $2C,$2B,$3B,$3A,$49,$48,$58,$67
         .byte   $77,$86,$95,$A5,$B4,$54,$54,$63
         .byte   $63
-L9A23:  sty     $F5
+L9A23:  sty     sfx2_current
         lda     #$A0
-        sta     $F9
-L9A29:  lda     $F9
+        sta     sfx2_timer
+L9A29:  lda     sfx2_timer
         lsr     a
         lsr     a
         tay
@@ -2875,28 +2879,28 @@ L9A29:  lda     $F9
         sta     NOISE_LO
         lda     #$18
         sta     NOISE_HI
-        dec     $F9
+        dec     sfx2_timer
         bne     L9A4A
         lda     #$00
-        sta     $F5
+        sta     sfx2_current
 L9A4A:  rts
 
-L9A4B:  sty     $F5
+L9A4B:  sty     sfx2_current
         lda     #$0A
-        sta     $F9
+        sta     sfx2_timer
         jsr     SilenceForSfx
-L9A54:  ldy     $F9
+L9A54:  ldy     sfx2_timer
         lda     L9A72,y
         ldx     L9A7C,y
         sta     NOISE_VOL
         stx     NOISE_LO
         lda     #$08
         sta     NOISE_HI
-        dec     $F9
+        dec     sfx2_timer
         bne     L9A72
         jsr     SfxDone
         lda     #$00
-        sta     $F5
+        sta     sfx2_current
 L9A72:  rts
 
         .byte   $01,$02,$00,$03,$01,$00,$03,$01
@@ -2904,26 +2908,26 @@ L9A72:  rts
 L9A7C:  .byte   $03,$0F,$0F,$0E,$0E,$0F,$0F,$0F
         .byte   $0F,$0F,$8F
 L9A87:  jsr     SilenceForSfx
-        sty     $F5
+        sty     sfx2_current
         lda     #$40
-        sta     $F9
+        sta     sfx2_timer
         lda     #$7F
         sta     SQ2_SWEEP
-L9A95:  lda     $F8
+L9A95:  lda     sfx_timer
         bne     L9AB1
-        ldy     $F9
+        ldy     sfx2_timer
         lda     L9ABC,y
         sta     TRI_LINEAR
         lda     L9AFC,y
         sta     SQ2_VOL
         lda     #$28
-        jsr     LA43F
+        jsr     PlayNoteTri
         lda     #$38
-        jsr     LA43B
-L9AB1:  dec     $F9
+        jsr     PlayNoteSq2
+L9AB1:  dec     sfx2_timer
         bne     L9ABC
         lda     #$00
-        sta     $F5
+        sta     sfx2_current
         jsr     SfxDone
 L9ABC:  rts
 
@@ -2944,9 +2948,9 @@ L9AFC:  .byte   $41,$D8,$D8,$D8,$D8,$D7,$D7,$D7
         .byte   $D7,$D6,$D6,$D6,$D6,$D6,$D5,$D5
         .byte   $D5,$D5,$D4,$D4,$D4,$D4,$D3,$D2
         .byte   $D1
-L9B3D:  sty     $F5
+L9B3D:  sty     sfx2_current
         lda     #$14
-        sta     $F9
+        sta     sfx2_timer
         jsr     SilenceForSfx
         lda     #$83
         sta     SQ2_VOL
@@ -2960,16 +2964,16 @@ L9B3D:  sty     $F5
         lda     #$08
         sta     SQ2_HI
         sta     TRI_HI
-L9B65:  dec     $F9
+L9B65:  dec     sfx2_timer
         bne     L9B70
         lda     #$00
-        sta     $F5
+        sta     sfx2_current
         jsr     SfxDone
 L9B70:  rts
 
-L9B71:  sty     $F5
+L9B71:  sty     sfx2_current
         lda     #$0A
-        sta     $F9
+        sta     sfx2_timer
         jsr     SilenceForSfx
         lda     #$83
         sta     SQ2_VOL
@@ -2983,16 +2987,16 @@ L9B71:  sty     $F5
         lda     #$09
         sta     SQ2_HI
         sta     TRI_HI
-L9B99:  dec     $F9
+L9B99:  dec     sfx2_timer
         bne     L9BA4
         lda     #$00
-        sta     $F5
+        sta     sfx2_current
         jsr     SfxDone
 L9BA4:  rts
 
-L9BA5:  sty     $F5
+L9BA5:  sty     sfx2_current
         lda     #$15
-        sta     $F9
+        sta     sfx2_timer
         jsr     SilenceForSfx
         lda     #$01
         sta     TRI_LINEAR
@@ -3001,14 +3005,14 @@ L9BA5:  sty     $F5
         lda     #$A1
         sta     SQ2_SWEEP
         lda     #$64
-        jsr     LA43F
+        jsr     PlayNoteTri
         lda     #$64
-        jsr     LA43B
-L9BC7:  dec     $F9
+        jsr     PlayNoteSq2
+L9BC7:  dec     sfx2_timer
         bne     L9BD2
         jsr     SfxDone
         lda     #$00
-        sta     $F5
+        sta     sfx2_current
 L9BD2:  rts
 
 SoundFiller:
@@ -3018,8 +3022,8 @@ SoundFiller:
         .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
         .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
         .byte   $FF,$FF,$FF,$FF,$FF
-; Read by the sound driver in bank $00
-SoundTables:
+; Seven 24-step volume envelopes for short notes (bank $00, GetEnvelope)
+EnvelopesShort:
         .byte   $D0,$D0,$D0,$D1,$D1,$D1,$D1,$D2
         .byte   $D2,$D2,$D2,$D3,$D3,$D3,$D4,$D5
         .byte   $D6,$D7,$D6,$D6,$D6,$D5,$D5,$D4
@@ -3041,6 +3045,8 @@ SoundTables:
         .byte   $90,$90,$90,$91,$91,$91,$92,$92
         .byte   $92,$93,$93,$93,$93,$94,$93,$92
         .byte   $91,$91,$91,$91,$91,$91,$91,$91
+; Seven 64-step volume envelopes for long notes
+EnvelopesLong:
         .byte   $D0,$D0,$D0,$D0,$D0,$D0,$D0,$D0
         .byte   $D0,$D0,$D0,$D0,$D0,$D0,$D0,$D0
         .byte   $D1,$D1,$D1,$D1,$D1,$D1,$D1,$D1
@@ -3097,6 +3103,7 @@ SoundTables:
         .byte   $91,$91,$91,$91,$91,$91,$91,$91
         .byte   $91,$91,$91,$91,$91,$91,$91,$91
         .byte   $91,$91,$91,$91,$91,$91,$90,$90
+EnvelopeFiller:
         .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
         .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
         .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
@@ -3116,6 +3123,8 @@ SoundTables:
         .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
         .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
         .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+; Pulse/triangle timer values: high byte, low byte; 60 notes
+NotePeriods:
         .byte   $07,$F0,$00,$00,$00,$D4,$00,$C8
         .byte   $00,$BD,$00,$B2,$00,$A8,$00,$9F
         .byte   $00,$96,$00,$8D,$00,$85,$00,$7E
@@ -3131,6 +3140,8 @@ SoundTables:
         .byte   $03,$BF,$03,$89,$00,$69,$00,$63
         .byte   $00,$5E,$00,$58,$00,$53,$00,$4F
         .byte   $00,$4A,$00,$46,$00,$42,$00,$3E
+; Frames per note, indexed by length code + pattern offset
+NoteLengths:
         .byte   $03,$06,$0C,$18,$30,$12,$24,$09
         .byte   $01,$04,$08,$10,$20,$40,$18,$30
         .byte   $0C,$00,$05,$0A,$14,$28,$50,$1E

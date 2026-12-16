@@ -317,7 +317,8 @@ def main():
     ap.add_argument("--rts-words", action="append", default=[],
                     help="ADDR:N - table of N pointers stored as target-1 (for RTS dispatch)")
     ap.add_argument("--info", help="write a da65 info file here")
-    ap.add_argument("--names", help="names file (ADDR NAME [SIZE] [; comment]) for --info")
+    ap.add_argument("--names", action="append", default=[],
+                    help="names file (ADDR NAME [SIZE] [; comment]) for --info; may be repeated")
     ap.add_argument("--known", action="store_true",
                     help="also use names from include/*.inc and fixed-bank labels from build/simcity.lbl")
     ap.add_argument("--entries", help="file with one entry address per line ('#' comments)")
@@ -393,8 +394,8 @@ def main():
                 for addr, val in fixed_bank_names(lbl).items():
                     if not (args.base <= addr < args.base + BANK_SIZE):
                         names[addr] = val
-        if args.names:
-            names.update(read_names(args.names))
+        for path in args.names:
+            names.update(read_names(path))
         part = (0, BANK_SIZE)
         if args.part:
             part = tuple(int(x, 16) for x in args.part.split(":"))

@@ -19,7 +19,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-EQU_RE = re.compile(r"^(\w+)\s*:=\s*\$([0-9A-Fa-f]+)\s*$")
+EQU_RE = re.compile(r"^(\w+)\s*:=\s*\$([0-9A-Fa-f]+)\s*(;.*)?$")
 DEF_RE = re.compile(r"^\s*(\w+)\s*=\s*\$([0-9A-Fa-f]+)")
 BYTES_RE = re.compile(r"^\s+\.byte\s+(.*)$")
 LABEL_RE = re.compile(r"^(\w+):")
@@ -59,6 +59,8 @@ def main():
     ap.add_argument("--append", action="store_true",
                     help="add this listing to the end of --out as another part of the bank")
     ap.add_argument("--size", default="2000", help="size of this part in hex (default 2000)")
+    ap.add_argument("--export", action="store_true",
+                    help="export this part's named labels so other banks can use them")
     args = ap.parse_args()
 
     known = included_names()
@@ -145,19 +147,37 @@ def main():
         '.include "macros.inc"',
         "",
     ]
+    # da65 lists every name it was given; keep only the ones the code uses.
+    equates = [(n, v) for n, v in equates if re.search(rf"\b{n}\b", text)]
     if equates:
         head.append("; Addresses in other banks")
         width = max(len(n) for n, _ in equates)
         for name, value in sorted(equates, key=lambda e: e[1]):
             head.append(f"{name.ljust(width)} = ${value:04X}")
         head.append("")
+    if args.export:
+        exported = [m.group(1) for m in re.finditer(r"^(\w+):", text, re.M)
+                    if not re.fullmatch(r"L[0-9A-F]{4}", m.group(1))]
+        if exported:
+            head.append("; Labels other banks may use (they are auto-imported there).")
+            line = ".export"
+            for name in exported:
+                if len(line) + len(name) + 2 > 76:
+                    head.append(line.rstrip(","))
+                    line = ".export"
+                line += f" {name},"
+            head.append(line.rstrip(","))
+            head.append("")
     head.append(f'.segment "{args.segment or "BANK" + args.bank}"')
     head.append("")
     sys.path.insert(0, str(ROOT / "tools"))
     from fix_labels import fix
     if args.append:
         # Keep only the equates and the segment line of the header.
-        start = head.index("; Addresses in other banks") if equates else len(head) - 2
+        start = len(head) - 2
+        for marker in ("; Labels other banks may use (they are auto-imported there).", "; Addresses in other banks"):
+            if marker in head:
+                start = min(start, head.index(marker))
         prev = pathlib.Path(args.out).read_text().rstrip()
         pathlib.Path(args.out).write_text(prev + "\n\n" + fix("\n".join(head[start:]) + "\n" + text.rstrip()))
     else:

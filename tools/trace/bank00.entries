@@ -1,0 +1,4 @@
+# Entry points into bank $00 (runs at $A000)
+A000    # far-called by Reset
+A003    # called by Nmi every frame, with bank $0A at $8000
+BB80    # far-called from bank $03

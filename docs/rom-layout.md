@@ -100,7 +100,7 @@ We used three kinds of evidence:
 | `$0B` | `$16000` | `$A000` | Verified (far calls) | 4 at `$A000` | 0 / 363 / 19 / 102 |
 | `$0C` | `$18000` | `$8000` | Verified (boot, far calls) | 9 at `$8000` | 248 / 64 / 2 / 59 |
 | `$0D` | `$1A000` | `$A000` | Verified (boot, NMI handler) | none | 24 / 77 / 2 / 35 |
-| `$0E` | `$1C000` | `$C000` | Verified (mapped at boot and never changed) | none | 1 / 1 / 1 / 10 |
+| `$0E` | `$1C000` | `$C000` | Verified (mapped at boot and never changed; the sound code plays DMC samples from `$C000`, `$D000` and `$DE00`, which must be here) | none | 1 / 1 / 1 / 10 |
 | `$0F` | `$1E000` | `$E000` | Verified (holds the vectors) | n/a | 14 / 12 / 9 / 153 |
 
 Calls into `$E000` are expected from every bank, because bank `$0F` is

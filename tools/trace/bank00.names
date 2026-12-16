@@ -1,0 +1,53 @@
+# Names used when importing bank $00 with da65 (tools/trace6502.py --names).
+# Format: ADDR NAME [SIZE] [; comment]
+# All names and comments here are this project's own.
+
+A000 SoundInitEntry ; Far-called by Reset
+A003 SoundFrame ; Called by Nmi every frame: music, then both sets of effects; clears the request bytes
+A026 SoundInit
+A043 MusicStop
+A050 ApuRestart ; Writes 0, then $0F, to APUSTATUS
+A05B UpdateMusic ; Reacts to a request in $F0, or keeps the current song going
+A089 StartSong
+A08F FindSongStart ; Turns the request bits into an index into SongStarts
+A0AE NextPattern
+A131 MusicStep ; One frame of the current pattern, all four channels
+A388 NoteDecay ; Short notes ($13 frames or less) fade faster
+A394 GetEnvelope ; X = envelope number, Y = step; reads bank $0A's envelope tables
+A3CF PitchWobble
+A3DF PitchSlide
+A3F9 ApplyFade ; Lowers the volume while $07FB counts down between songs
+A41F UnusedSweepWrite 5 ; ldy #$7F / sty SQ1_SWEEP; nothing reaches it
+A424 PlayNoteSq1
+A426 PlayNote ; A = note, X = channel register offset
+A43B PlayNoteSq2
+A43F PlayNoteTri
+A443 PlayRest
+A44F UpdateSfx ; Starts the effect whose bit is set in $F1, or continues the one in $F4
+A4A9 UnusedSfxJumps 6 ; jmp $9840 / jmp $9857: an eighth effect that no request bit reaches
+A4AF Sfx01Start
+A4C7 Sfx01Step
+A4DD Sfx02Start
+A4F5 Sfx02Step
+A51C Sfx02Pitches 24
+A534 Sfx10Start
+A547 Sfx10Step
+A574 Sfx04Start
+A587 Sfx04Step
+A5A3 Sfx04Notes 4
+A5A7 SoundFiller1 89
+A600 SongStarts 15 ; Index into SongOrder for each song
+A60F SongOrder 50 ; Pattern header offsets; 0 = stop, $FF = repeat, $FE = next variant
+A641 SoundFiller2 15
+A650 PatternHeaders 246 ; 35 headers of 7 bytes from $A651: length offset, data pointer, channel offsets, instrument
+A746 PatternData 5096
+BB2E SoundFiller3 82
+BB80 DrawBanner ; Draws the 3-row title for message $D8 next to the scroll position
+BBAE BannerPosition
+BC03 QueueBannerRow ; Adds one row to the PPU queue, split in two if it wraps
+BC4C BannerColumn 36
+BC70 BannerLength 36
+BC94 BannerRowLo 108
+BD00 BannerRowHi 108
+BD6C BannerText 438 ; Three rows per title; the middle row is ASCII
+BF22 Bank00Filler 222

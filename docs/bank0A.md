@@ -135,8 +135,8 @@ It's far-called from banks `$0B` and `$05` and from `MilestoneReached`.
 
 Bank `$00` jumps to eight entry points here (`Sfx9800` … `Sfx98BB`) and
 calls `SfxDispatch` (`$98E3`). They write the APU registers directly and
-call back into bank `$00` (`$A43B`, `$A43F`). `SfxDispatch` looks at the
-request bits in `$F2` and the current effect in `$F5`, and starts or
+call back into bank `$00` (`PlayNoteSq2`, `PlayNoteTri`). `SfxDispatch` looks at the
+request bits in `sfx2_request` (`$F2`) and the current effect in `sfx2_current` (`$F5`), and starts or
 continues one effect.
 
 Some effects play **DMC samples**. They set `DMC_START` to `$00` or `$40`,
@@ -146,20 +146,22 @@ there, so the samples are in bank `$0E`.
 `SilenceForSfx`, `SilenceForSample` and `SfxDone` stop and restart
 channels around an effect.
 
-`$9BD3`–`$9BFF` and `$9FFC`–`$9FFF` are `$FF` fill. `$9C00`–`$9FB6` are
-tables that bank `$00`'s driver reads (`$9C00`, `$9CA8`, `$9DA8`, `$9F00`,
-`$9F78`). Their format will be worked out with bank `$00`.
+The tables that bank `$00`'s driver reads are here too:
+
+| Address | Name | Contents |
+|---------|------|----------|
+| `$9C00` | `EnvelopesShort` | seven 24-step volume envelopes for short notes |
+| `$9CA8` | `EnvelopesLong` | seven 64-step volume envelopes for longer notes |
+| `$9F00` | `NotePeriods` | 60 timer values, high byte then low byte |
+| `$9F78` | `NoteLengths` | frames per note, by length code plus the song's tempo offset |
+
+`$9BD3`–`$9BFF`, `$9E68`–`$9EFF` and `$9FFC`–`$9FFF` are `$FF` fill.
+
+`Sfx9840` and `Sfx9857` are the start and continue routines of an effect
+that nothing reaches; see "Sound effects" in [bank00.md](bank00.md).
 
 ## Rebuilding the listing
 
-```bash
-python3 tools/trace6502.py --bank 0A --base A000 --farcall E797 --farcall E801 --entries tools/trace/bank0A.entries --split B0BB:B0D6:27 --words B232:16 --data B800-BFFF --known --names tools/trace/bank0A.names --part 0:1800 --info build/b0a.info
-```
-
-```bash
-python3 tools/trace6502.py --bank 0A --base 8000 --entries tools/trace/bank0A_sound.entries --data 8000-97FF --known --names tools/trace/bank0A_sound.names --part 1800:800 --info build/b0a_snd.info
-```
-
-Then run `da65 -i` on each, and `tools/import_bank.py` twice: once with
-`--size 1800`, then with `--base 9800 --size 800 --segment BANK0A_SOUND
---append`.
+[`tools/reimport_sound_banks.sh`](../tools/reimport_sound_banks.sh) regenerates
+this bank and bank `$00` from the base ROM, using the entry and names files
+in `tools/trace/`. It overwrites both source files.

@@ -41,10 +41,14 @@ SHA-1  6ba9ea7000b2beb1a8ffabd198f4dc1338cb850e   (262,160 bytes, iNES header in
      `tools/trace/bankNN.entries` and `tools/trace/bankNN.names`.
    - `da65` disassembles using the tracer's map, and `tools/import_bank.py`
      turns that into `src/bankNN.s`, using the shared includes and macros.
-   - Bank `$0F` exports its named labels, and the build auto-imports them
-     (`ca65 -U`), so other banks can call its routines by name.
-   - After import, the source file is edited by hand. Labels are renamed
-     and comments added as the code becomes understood.
+   - Banks whose labels other banks use (`$0F`, `$00` and the sound part
+     of `$0A`) export their named labels, and the build auto-imports them
+     (`ca65 -U`), so other banks can call their routines by name.
+   - Banks `$00` and `$0A` are still generated entirely from their
+     entries and names files, by `tools/reimport_sound_banks.sh`, so
+     names and comments for them are changed there and the script re-run.
+     Other banks are edited by hand after import: labels are renamed and
+     comments added as the code becomes understood.
 3. **Rebuild and compare after every change.** The output must still match
    the SHA-1 above. A change that breaks the match does not get committed.
 4. **Document what we learn.** Technical findings go in `docs/`, and

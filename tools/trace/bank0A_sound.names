@@ -4,15 +4,19 @@
 
 9800 Sfx9800 ; Sound effect routine, jumped to from bank $00
 9818 Sfx9818
-9840 Sfx9840
-9857 Sfx9857
+9840 Sfx9840 ; Never reached: its jump pair in bank $00 ($A4A9) is past the last request bit
+9857 Sfx9857 ; Never reached (see Sfx9840)
 9877 Sfx9877
 9880 Sfx9880
 98AD Sfx98AD
 98BB Sfx98BB
 98E3 SfxDispatch ; Starts or continues the effect whose bit is set in $F2
 9BD3 SoundFiller 45
-9C00 SoundTables ; Read by the sound driver in bank $00
+9C00 EnvelopesShort 168 ; Seven 24-step volume envelopes for short notes (bank $00, GetEnvelope)
+9CA8 EnvelopesLong 448 ; Seven 64-step volume envelopes for long notes
+9E68 EnvelopeFiller 152
+9F00 NotePeriods 120 ; Pulse/triangle timer values: high byte, low byte; 60 notes
+9F78 NoteLengths 63 ; Frames per note, indexed by length code + pattern offset
 9FB7 SilenceForSfx ; Stops the triangle and DMC channels before an effect
 9FD4 SilenceForSample
 9FEE SfxDone ; Re-enables the channels after an effect

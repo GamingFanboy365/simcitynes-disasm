@@ -38,6 +38,18 @@ pad1_previous      = $47        ; pad1_held from the previous read
 pad2_held          = $48
 farcall_ptr        = $DC        ; 2 bytes, used by FarCallXY
 sim_tmp            = $E6        ; 6 bytes, scratch for the simulation thread
+banner_number      = $D8        ; title DrawBanner shows; also the message a check queues
+music_request      = $F0        ; one bit per song; bit 7 stops the music
+sfx_request        = $F1        ; one bit per effect in bank $00
+sfx2_request       = $F2        ; one bit per effect in bank $0A
+song_position      = $F3        ; index into SongOrder
+sfx_current        = $F4        ; request bit of the bank $00 effect playing, 0 if none
+sfx2_current       = $F5        ; request bit of the bank $0A effect playing, 0 if none
+sound_tmp          = $F6        ; 2 bytes
+sfx_timer          = $F8
+sfx2_timer         = $F9
+pattern_ptr        = $FA        ; 2 bytes, pointer to the current pattern's data
+sound_flags        = $FC        ; bit 7 set: DMC samples off (SoundSuspend)
 
 ; ---- Other RAM ---------------------------------------------------------------
 oam_buffer         = $0200      ; 256 bytes, sprite buffer sent with OAMDMA
