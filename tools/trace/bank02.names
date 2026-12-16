@@ -1,0 +1,10 @@
+# Names used when importing bank $02 with da65 (tools/trace6502.py --names).
+# Format: ADDR NAME [SIZE] [; comment]
+# All names and comments here are this project's own.
+
+A000 SetBannerChrBanks ; CHR banks 0-3 for banner_number
+A01B BannerChr0 36
+A03F BannerChr1 36
+A063 BannerChr2 36
+A087 BannerChr3 36
+A0AB DrawDisasterIcons ; Copies an icon into work RAM for each active disaster ($0616-$0619)

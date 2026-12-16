@@ -1,0 +1,7 @@
+# Names used when importing bank $07 with da65 (tools/trace6502.py --names).
+# Format: ADDR NAME [SIZE] [; comment]
+# All names and comments here are this project's own.
+
+8000 Bank07Start ; Far-called from banks $0C and $0D with bank $03 at $A000
+849F TitleScreen ; Run once by RunModeStep (bank $0F) while $0583 is 0: draws the packed screen at $8679, starts song 1, waits for A or Start on controller 1. A+B+Up+Left held on controller 2 calls EraseSaveAndReset
+9803 Bank07Leftover 2045 ; Not code or referenced data: mostly $FF with stray bits, like unerased EPROM

@@ -1,0 +1,3 @@
+# title: Messages, banners and game-flow screens.
+--base A000
+--names tools/trace/bank04.names   # bank $04 is mapped beside this one for the banner screen

@@ -49,6 +49,9 @@ SHA-1  6ba9ea7000b2beb1a8ffabd198f4dc1338cb850e   (262,160 bytes, iNES header in
      banks `$00` and `$0A` by `tools/reimport_sound_banks.sh`. Names and
      comments are changed in those files and the script is re-run. Banks
      `$0B` and `$0F` were imported earlier and are edited by hand.
+   - Banks `$08` (metasprites) and `$0E` (DMC samples) hold no code, so
+     `tools/gen_data_banks.py` lays them out by structure instead of going
+     through da65.
 3. **Rebuild and compare after every change.** The output must still match
    the SHA-1 above. A change that breaks the match does not get committed.
 4. **Document what we learn.** Technical findings go in `docs/`, and
@@ -64,6 +67,10 @@ disassembled, and the result is written into the README's tracker.
   left out.
 - "Disassembled" means "written out as source". It does not mean every label
   is understood. Code can be in source and still be poorly understood.
+- So the tracker also counts **named labels**: labels in each bank's source
+  that have a real name rather than da65's automatic `Lxxxx` name. This is
+  the better measure of how much is understood, though a name can still be
+  Tentative.
 
 ## How sure we are: confidence labels
 

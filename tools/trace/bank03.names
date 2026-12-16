@@ -1,0 +1,12 @@
+# Names used when importing bank $03 with da65 (tools/trace6502.py --names).
+# Format: ADDR NAME [SIZE] [; comment]
+# All names and comments here are this project's own.
+
+A140 ShowBannerScreen ; Far-called from bank $0C with bank $04 at $8000 (the only mapping of bank $04)
+A232 BannerMusic ; Picks music_request for banner_number
+B143 LoadCity ; Far-called by InitNewGame (bank $0A) with PRG RAM bank 0 at $8000: copies the saved map ($88DF) into city_map and power_bitmap, then two smaller blocks
+BBD0 EraseSaveAndReset ; Bumps the stored checksum so the next boot fails the check and clears save RAM, then jumps to Reset
+BBDC StoreSaveChecksum ; Computes SaveChecksum and stores it at $8865/$8866 (PRG RAM bank 0 at $8000)
+BBEA CheckSaveRam ; Called by Reset: if the checksum doesn't match, clears $8000-$9FFF and bumps $8865
+BC2B SaveChecksum ; 16-bit CRC-style value (shift right, XOR $C005) over $8867-$9FFF and two zero bytes
+BC0E ClearSaveRam

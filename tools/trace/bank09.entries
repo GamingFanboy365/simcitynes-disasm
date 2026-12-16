@@ -1,0 +1,9 @@
+# far-call targets
+A000
+B29A
+B2D9
+B855
+# called from banks $07 and $06 while this bank is mapped
+B040
+B430
+B503

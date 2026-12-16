@@ -90,11 +90,11 @@ We used three kinds of evidence:
 | `$01` | `$02000` | `$A000` | Verified (far calls) | 2 at `$A000` | 14 / 74 / 0 / 91 |
 | `$02` | `$04000` | `$A000` | Verified (far calls) | 4 at `$A000` | 2 / 6 / 25 / 10 |
 | `$03` | `$06000` | `$A000` | Verified (far calls) | 18 at `$A000` | 6 / 173 / 7 / 88 |
-| `$04` | `$08000` | `$8000` | Likely | none | 30 / 4 / 1 / 3 |
+| `$04` | `$08000` | `$8000` | Verified (the far call at bank `$0C` `$8519` maps it there) | none | 30 / 4 / 1 / 3 |
 | `$05` | `$0A000` | `$8000` | Verified (NMI handler maps it there) | none | 108 / 6 / 1 / 15 |
 | `$06` | `$0C000` | `$8000` | Verified (far calls) | 20 at `$8000` | 25 / 5 / 27 / 20 |
 | `$07` | `$0E000` | `$8000` | Verified (far calls) | 27 at `$8000` | 106 / 6 / 4 / 40 |
-| `$08` | `$10000` | `$8000` | Verified (`DrawMetaspriteClip` maps it there; data only so far) | none | 1 / 0 / 0 / 32 |
+| `$08` | `$10000` | `$8000` | Verified (`DrawMetaspriteClip` maps it there; data only) | none | 1 / 0 / 0 / 32 |
 | `$09` | `$12000` | `$A000` | Verified (far calls) | 6 at `$A000` | 2 / 185 / 5 / 75 |
 | `$0A` | `$14000` | `$A000`, and `$8000` for its last 2 KiB | Verified (far calls; NMI handler) | 21 at `$A000` | 45 / 98 / 2 / 70 |
 | `$0B` | `$16000` | `$A000` | Verified (far calls) | 4 at `$A000` | 0 / 363 / 19 / 102 |

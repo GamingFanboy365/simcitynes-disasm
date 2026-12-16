@@ -1,0 +1,10 @@
+# Names used when importing bank $01 with da65 (tools/trace6502.py --names).
+# Format: ADDR NAME [SIZE] [; comment]
+# All names and comments here are this project's own.
+
+A000 FrontEndLoop ; Far-called by Reset: runs the front-end screens until $0583 changes
+A03C RunFrontEndState ; Jumps to the handler for state $059C
+A04C FrontEndStateLo 17
+A05D FrontEndStateHi 17
+A4F1 UnusedIncTmp0 ; inc tmp0 / bne / inc tmp0+1 / rts; nothing calls it
+A7C3 KeyboardText 48 ; Characters for the on-screen keyboard: digits, then QWERTY rows

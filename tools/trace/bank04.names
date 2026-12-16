@@ -1,0 +1,6 @@
+# Names used when importing bank $04 with da65 (tools/trace6502.py --names).
+# Format: ADDR NAME [SIZE] [; comment]
+# All names and comments here are this project's own.
+
+8000 BannerPalette ; Picks a palette for banner_number
+82CB Bank04Data ; Screen and tile data for the banner screens; not decoded yet

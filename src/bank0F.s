@@ -146,7 +146,7 @@ LE0F0:  sta     $0591,x
         dex
         bpl     LE0F0
         jsr     WramWriteEnable
-        farcall $BBEA, $00, $F3
+        farcall CheckSaveRam, $00, $F3
         jsr     WramWriteDisable
         lda     #$FF
         sta     $0106
@@ -170,14 +170,14 @@ RunModeStep:
         lda     #$00
         sta     $0117
         jsr     ResetUpdateQueues
-        farcall $849F, $F7, $F9
+        farcall TitleScreen, $F7, $F9
         inc     $0583
         rts
 
 LE13A:  dex
         bne     LE148
         jsr     ResetUpdateQueues
-        farcall $A000, $00, $F1
+        farcall FrontEndLoop, $00, $F1
         rts
 
 LE148:  jsr     ResetUpdateQueues

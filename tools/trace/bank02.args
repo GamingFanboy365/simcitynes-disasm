@@ -1,0 +1,3 @@
+# title: Disaster icons, banner graphics banks, metasprite data.
+--base A000
+--names tools/trace/bank0C.names   # bank $0C is mapped beside this one

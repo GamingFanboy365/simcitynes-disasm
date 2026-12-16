@@ -1,0 +1,15 @@
+# far-call targets (callers in banks $09 and $07)
+8000
+806B
+80B9
+80F6
+8183
+81BF
+8215
+821E
+8251
+8316
+834E
+8A69
+# not referenced anywhere; traced so it disassembles as code
+8097

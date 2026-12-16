@@ -5,6 +5,10 @@ A PRG byte counts as "disassembled" once it is no longer pulled in raw from
 the base ROM with a ROMDATA line, i.e. it is written out as instructions or
 as .byte/.word data in our own source. CHR (graphics) is not counted.
 
+Byte coverage only says every byte is in source. The "Named" column says how
+much of that is understood: the share of each bank's labels that have a real
+name instead of da65's automatic Lxxxx name.
+
 Usage:
     tools/progress.py                 print the summary
     tools/progress.py --update FILE   also rewrite the block between the
@@ -50,32 +54,58 @@ def raw_bytes_per_bank():
     return [sum(covered[b * BANK_SIZE:(b + 1) * BANK_SIZE]) for b in range(NUM_BANKS)]
 
 
+LABEL_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*):")
+AUTO_RE = re.compile(r"^L[0-9A-F]{4}$")
+
+
+def labels_per_bank():
+    """Return (named, total) label counts for each bank's source file."""
+    counts = []
+    for b in range(NUM_BANKS):
+        path = ROOT / "src" / f"bank{b:02X}.s"
+        names = [m.group(1) for line in path.read_text().splitlines()
+                 if (m := LABEL_RE.match(line))] if path.exists() else []
+        counts.append((sum(1 for n in names if not AUTO_RE.match(n)), len(names)))
+    return counts
+
+
 def bar(fraction, width=30):
     filled = round(fraction * width)
     return "█" * filled + "░" * (width - filled)
 
 
-def render(raw):
+def render(raw, labels):
     done_total = PRG_SIZE - sum(raw)
     pct_total = 100 * done_total / PRG_SIZE
+    named_total = sum(n for n, _ in labels)
+    label_total = sum(t for _, t in labels)
     lines = [
         f"**PRG disassembled: {pct_total:.2f}%** "
         f"({done_total:,} of {PRG_SIZE:,} bytes)",
         "",
         f"`{bar(done_total / PRG_SIZE)}`",
         "",
-        "| Bank | Disassembled | Progress |",
-        "|------|-------------:|----------|",
+        f"**Labels named: {100 * named_total / max(label_total, 1):.2f}%** "
+        f"({named_total:,} of {label_total:,})",
+        "",
+        f"`{bar(named_total / max(label_total, 1))}`",
+        "",
+        "| Bank | Disassembled | Named labels | Named |",
+        "|------|-------------:|-------------:|-------|",
     ]
     for b, r in enumerate(raw):
         done = BANK_SIZE - r
+        named, total = labels[b]
+        frac = named / total if total else 0
         lines.append(
-            f"| ${b:02X} | {100 * done / BANK_SIZE:6.2f}% | `{bar(done / BANK_SIZE, 20)}` |"
+            f"| ${b:02X} | {100 * done / BANK_SIZE:6.2f}% | {named:>4} of {total:<4} "
+            f"| `{bar(frac, 20)}` |"
         )
     lines += [
         "",
-        "_Counts PRG bytes written as source rather than pulled raw from the "
-        "base ROM. CHR graphics are not counted. Regenerate with `make progress`._",
+        "_Disassembled: PRG bytes written as source rather than pulled raw from the "
+        "base ROM (CHR graphics are not counted). Named: labels with a real name "
+        "rather than da65's automatic `Lxxxx`. Regenerate with `make progress`._",
     ]
     return "\n".join(lines)
 
@@ -94,7 +124,7 @@ def main():
     ap.add_argument("--update", metavar="FILE", type=pathlib.Path)
     args = ap.parse_args()
     raw = raw_bytes_per_bank()
-    block = render(raw)
+    block = render(raw, labels_per_bank())
     if args.update:
         update(args.update, block)
     print(block)

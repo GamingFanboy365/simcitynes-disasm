@@ -22,6 +22,9 @@ Outside sources cited in `docs/` and `wiki/`.
   content. Short name: *VGHF*.
 - **CaH4e3, commented disassembly "BFS edition"** (`sims_latest_06.11.18`).
   Notes in `doc/notes.txt`. Reference only.
+- **CaH4e3, "Sim City for NES Back-From-Source project"** (GitHub,
+  https://github.com/g0me3/bfs_nes_sims). Its README lists the button
+  combinations, including the controller 2 save-erase combination.
 - **Christian A. Deitering, *Guide, Strategies, Cheats, and Codes for
   SimCity on the NES*, v1.7** (late December 2018). Reference only. Its
   "Miscellaneous" section says the unused-content list in it was put

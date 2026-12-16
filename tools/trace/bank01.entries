@@ -1,0 +1,5 @@
+# far-call targets
+A000
+A60B
+# not referenced anywhere; traced so it disassembles as code
+A4F1

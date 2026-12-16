@@ -312,6 +312,8 @@ def main():
     ap.add_argument("--vectors", action="store_true")
     ap.add_argument("--words", action="append", default=[],
                     help="ADDR:N - table of N little-endian code pointers")
+    ap.add_argument("--bewords", action="append", default=[],
+                    help="ADDR:N - table of N big-endian code pointers (high byte first)")
     ap.add_argument("--split", action="append", default=[],
                     help="LO:HI:N - N code pointers split into a low-byte and a high-byte table")
     ap.add_argument("--rts-words", action="append", default=[],
@@ -367,6 +369,11 @@ def main():
         a, n = hexaddr(a), int(n)
         for i in range(n):
             table_entry(tr.byte(a + 2 * i) | tr.byte(a + 2 * i + 1) << 8, (a + 2 * i, a + 2 * i + 1))
+    for spec in args.bewords:
+        a, n = spec.split(":")
+        a, n = hexaddr(a), int(n)
+        for i in range(n):
+            table_entry(tr.byte(a + 2 * i) << 8 | tr.byte(a + 2 * i + 1), (a + 2 * i, a + 2 * i + 1))
     for spec in args.rts_words:
         a, n = spec.split(":")
         a, n = hexaddr(a), int(n)

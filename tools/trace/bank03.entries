@@ -1,0 +1,17 @@
+# far-call targets
+A000
+A140
+ADBE
+AF52
+AFA0
+B0F8
+B143
+B196
+B1BA
+B31D
+BA63
+BBD0
+BBDC
+BBEA
+# called from bank $04
+A488

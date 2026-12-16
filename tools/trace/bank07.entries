@@ -1,0 +1,23 @@
+# far-call targets (callers in banks $09, $0C, $0D, $0F)
+8000
+80C1
+8183
+83A7
+8461
+849F
+89FB
+8A1A
+8E15
+8E1B
+91E0
+92A3
+9366
+939B
+94CD
+94E6
+956F
+962F
+966E
+96A1
+96C1
+97F8

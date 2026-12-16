@@ -45,6 +45,8 @@ sound effect below is the only specific example we have so far.
 | `AddYToTmp2` (`$FBED`) | Adds Y to the pointer in `$02`/`$03`. It's the unused twin of `AddYToTmp0` just before it. | Verified (no direct callers; a pointer to it hasn't been ruled out) | [bank0F.md](../docs/bank0F.md) |
 | Window position routine (`$8E36`, bank `$0C`) | 421 bytes of code that work out a nametable address for a window 10 tiles wide, from the scroll position. Nothing in the ROM refers to it. | Verified (no references) | [bank0C.md](../docs/bank0C.md) |
 | Small fragments in banks `$0C` and `$0D` | `$9D0B` (`lda #0` / `sta $53` / `rts`) and `$9D80` (`sec` / `rts`) in bank `$0C`; in bank `$0D`, a stub that sets the music request (`$A08C`), a table lookup routine (`$B07D`–`$B0B1`) and a palette-loading fragment (`$B32F`). None of them is referred to. | Verified (no references) | [bank0C.md](../docs/bank0C.md), [bank0D.md](../docs/bank0D.md) |
+| Small fragments in banks `$01` and `$06` | `UnusedIncTmp0` (`$A4F1`, bank `$01`): `inc tmp0` / `bne` / `inc tmp0+1` / `rts`. `Unused8097` (`$8097`–`$80AF`, bank `$06`): 25 bytes of code between two routines. No jump, call or pointer (either byte order, or minus one) reaches either. | Verified (no references) | [bank01.md](../docs/bank01.md), [bank06.md](../docs/bank06.md) |
+| Empty metasprite slots | 8 of the 169 metasprite pointers (`$0F` and `$89`–`$8F`) are `$0000`. | Verified (contents only; whether anything asks for them isn't checked) | [bank08.md](../docs/bank08.md) |
 | Mover code (`$8A46`, bank `$05`) | 56 bytes of code in the moving-sprite bank that compare a position with a table at `$9D36`. Nothing refers to it. A lone `rts` at `$8CFD` is also unreferenced. | Verified (no references) | [bank05.md](../docs/bank05.md) |
 
 ## Unfinished features
@@ -65,7 +67,7 @@ sound effect below is the only specific example we have so far.
 |------|-------------|--------|--------|
 | Debug mode | A two-controller button sequence entered while a message window is open turns on a debug mode. It shows "I AM GOD" alerts, makes building free, and turns off placement collision checks. Entering it again turns it off. | Reported | Guide §XII; BFS notes; TCRF |
 | Soft reset | Holding A+B+Select+Start on controller 1 resets the game. The NMI handler checks for it every frame (`$E3B2`), and the boot code waits for those buttons to be released (`$E053`). | Verified | Guide §XII; BFS notes; [bank0F.md](../docs/bank0F.md) |
-| Clear save data | Holding A+B+Up+Left on controller 2 at the title screen erases SRAM. | Reported | Guide §XII; BFS notes |
+| Clear save data | Holding A+B+Up+Left on controller 2 at the title screen erases the save. `TitleScreen` (bank `$07`) checks for it every frame and calls `EraseSaveAndReset` (bank `$03`, `$BBD0`). That routine doesn't clear anything itself: it spoils the stored checksum and resets, and the boot check (`CheckSaveRam`) then finds the mismatch and clears save RAM. | Verified | Guide §XII; BFS notes; BFS project README; [bank07.md](../docs/bank07.md), [bank03.md](../docs/bank03.md) |
 | Movable windows | The small menu windows can be dragged around by grabbing their top-left corner with A. | Reported | BFS notes |
 
 ## Related findings (not unused)
@@ -74,6 +76,8 @@ sound effect below is the only specific example we have so far.
 |------|-------------|--------|
 | Values before the vectors | `$FFE0`–`$FFF9` holds six 16-bit values (`$0849`, `$0600`, `$218D`, `$88D0`, `$A40B`, `$AEDD`), each after two zero bytes. They aren't simple checksums. Their purpose is unknown. | Verified (contents only) |
 | Leftover bytes in bank `$0A` | `$B7B4`–`$B7FF` (76 bytes, after the second packed nametable) aren't read by any code we've traced. They look like leftover data rather than `$FF` filler. | Verified (contents only) |
+| Leftover bytes in bank `$07` | `$9803`–`$9FFF` (2,045 bytes) is mostly `$FF` with stray bits set. No code reads it. | Verified (contents only) |
+| Leftover bytes in banks `$08` and `$0E` | Bank `$08`'s last 170 bytes (`$9F56`–`$9FFF`) aren't reached by any metasprite pointer. In bank `$0E`, `$DE81`–`$DFFF` comes after the last DMC sample, and `$DDF1`–`$DDFF` sits between two samples and isn't `$FF` filler. | Verified (contents only) |
 | Write to `$4083` | The sound driver's init writes `$80`, then `$00`, to `$4083`, which isn't an NES APU register. | Verified (contents only) |
 | Banner titles | Bank `$00` holds 36 large three-row titles, including "How To Loan", "Sister City" and the four "Practice" titles. Titles `$1D` and `$1E` belong to the practice-game check that can't be reached. We haven't yet checked which of the others are shown. See [bank00.md](../docs/bank00.md). | Verified (contents only) |
 | Odd filler byte | `$FFC0`–`$FFDF` is `$FF` filler except for one `$FE` at `$FFC4`. | Verified (contents only) |

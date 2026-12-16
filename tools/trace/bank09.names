@@ -1,0 +1,8 @@
+# Names used when importing bank $09 with da65 (tools/trace6502.py --names).
+# Format: ADDR NAME [SIZE] [; comment]
+# All names and comments here are this project's own.
+
+B503 JumpTableBigEndian ; A = index; jumps through the big-endian words after the JSR (never returns)
+A09A Bank09StateTable 32 ; 16 big-endian handler addresses, indexed by $0117
+A73D Bank09Table2 20 ; 10 big-endian handler addresses, indexed by $0113
+AEB6 WithRamBank0 ; Maps PRG RAM bank 0 at $6000 while calling banks $06 and $07, then bank 4 again

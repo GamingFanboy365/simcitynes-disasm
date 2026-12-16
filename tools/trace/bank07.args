@@ -1,0 +1,6 @@
+# title: Window and sprite helpers, far-called mostly from bank $09.
+--base 8000
+--noreturn B503    # bank $09's big-endian inline jump table
+--bewords 8546:4
+--bewords 8A3B:9
+--names tools/trace/bank09.names   # bank $09 is usually mapped beside this one

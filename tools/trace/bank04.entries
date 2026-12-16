@@ -1,0 +1,4 @@
+# called from bank $03 while ShowBannerScreen runs
+8000
+8017
+81C9

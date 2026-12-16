@@ -1,0 +1,5 @@
+# Names used when importing bank $06 with da65 (tools/trace6502.py --names).
+# Format: ADDR NAME [SIZE] [; comment]
+# All names and comments here are this project's own.
+
+8097 Unused8097 ; 25 bytes of code nothing refers to
