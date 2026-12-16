@@ -6,7 +6,8 @@
 .include "macros.inc"
 .export PlaySfx02, SetSfxRequest, SetMusicRequest, SetSfx2Request
 .export PlaySfx2_08, PlaySfx2_04, PlaySfx01, PlaySfx04, PlaySfx08
-.export PlaySfx2_20, PlaySfx2_40, UnusedB07D, UnusedPaletteFragment
+.export PlaySfx2_20, PlaySfx2_40, UnusedB07D, NibbleMasks
+.export UnusedPaletteFragment
 
 ; Addresses in other banks
 L871F = $871F
@@ -1643,63 +1644,179 @@ LAD97:  .byte   $00,$CE,$00,$CE,$00,$CE,$00,$CE
         .byte   $00,$DE,$00,$DE,$00,$DE,$00,$DE
 LADDF:  .byte   $EF,$AD,$2B,$AE,$67,$AE,$A3,$AE
         .byte   $DF,$AE,$1B,$AF,$57,$AF,$93,$AF
-        .byte   $AD,$35,$05,$29,$03,$0A,$85,$00
-        .byte   $8A,$0A,$0A,$0A,$05,$00,$AA,$BD
-        .byte   $0B,$AE,$85,$6D,$E8,$BD,$0B,$AE
-        .byte   $85,$6C,$38,$60,$87,$00,$87,$20
-        .byte   $87,$40,$87,$60,$47,$10,$47,$30
-        .byte   $47,$50,$47,$70,$87,$11,$87,$31
-        .byte   $87,$51,$87,$71,$47,$A1,$47,$A1
-        .byte   $47,$A1,$47,$A1,$AD,$35,$05,$29
-        .byte   $03,$0A,$85,$00,$8A,$0A,$0A,$0A
-        .byte   $05,$00,$AA,$BD,$47,$AE,$85,$6D
-        .byte   $E8,$BD,$47,$AE,$85,$6C,$38,$60
-        .byte   $47,$02,$47,$22,$47,$42,$47,$62
+LADEF:  lda     $0535
+        and     #$03
+        asl     a
+        sta     tmp0
+        txa
+        asl     a
+        asl     a
+        asl     a
+        ora     tmp0
+        tax
+        lda     LAE0B,x
+        sta     $6D
+        inx
+        lda     LAE0B,x
+        sta     $6C
+        sec
+        rts
+
+LAE0B:  .byte   $87,$00,$87,$20,$87,$40,$87,$60
+        .byte   $47,$10,$47,$30,$47,$50,$47,$70
+        .byte   $87,$11,$87,$31,$87,$51,$87,$71
+        .byte   $47,$A1,$47,$A1,$47,$A1,$47,$A1
+LAE2B:  lda     $0535
+        and     #$03
+        asl     a
+        sta     tmp0
+        txa
+        asl     a
+        asl     a
+        asl     a
+        ora     tmp0
+        tax
+        lda     LAE47,x
+        sta     $6D
+        inx
+        lda     LAE47,x
+        sta     $6C
+        sec
+        rts
+
+LAE47:  .byte   $47,$02,$47,$22,$47,$42,$47,$62
         .byte   $47,$12,$47,$32,$47,$52,$47,$72
         .byte   $87,$13,$87,$33,$87,$53,$87,$73
         .byte   $47,$03,$47,$23,$47,$43,$47,$63
-        .byte   $AD,$35,$05,$29,$03,$0A,$85,$00
-        .byte   $8A,$0A,$0A,$0A,$05,$00,$AA,$BD
-        .byte   $83,$AE,$85,$6D,$E8,$BD,$83,$AE
-        .byte   $85,$6C,$38,$60,$87,$A4,$87,$A4
-        .byte   $87,$A4,$87,$A4,$87,$B4,$87,$B4
-        .byte   $87,$B4,$87,$B4,$47,$15,$47,$35
-        .byte   $47,$55,$47,$75,$47,$05,$47,$25
-        .byte   $47,$45,$47,$65,$AD,$35,$05,$29
-        .byte   $03,$0A,$85,$00,$8A,$0A,$0A,$0A
-        .byte   $05,$00,$AA,$BD,$BF,$AE,$85,$6D
-        .byte   $E8,$BD,$BF,$AE,$85,$6C,$38,$60
-        .byte   $47,$06,$47,$26,$47,$46,$47,$66
+LAE67:  lda     $0535
+        and     #$03
+        asl     a
+        sta     tmp0
+        txa
+        asl     a
+        asl     a
+        asl     a
+        ora     tmp0
+        tax
+        lda     LAE83,x
+        sta     $6D
+        inx
+        lda     LAE83,x
+        sta     $6C
+        sec
+        rts
+
+LAE83:  .byte   $87,$A4,$87,$A4,$87,$A4,$87,$A4
+        .byte   $87,$B4,$87,$B4,$87,$B4,$87,$B4
+        .byte   $47,$15,$47,$35,$47,$55,$47,$75
+        .byte   $47,$05,$47,$25,$47,$45,$47,$65
+LAEA3:  lda     $0535
+        and     #$03
+        asl     a
+        sta     tmp0
+        txa
+        asl     a
+        asl     a
+        asl     a
+        ora     tmp0
+        tax
+        lda     LAEBF,x
+        sta     $6D
+        inx
+        lda     LAEBF,x
+        sta     $6C
+        sec
+        rts
+
+LAEBF:  .byte   $47,$06,$47,$26,$47,$46,$47,$66
         .byte   $87,$B6,$87,$B6,$87,$B6,$87,$B6
         .byte   $87,$B7,$87,$B7,$87,$B7,$87,$B7
         .byte   $47,$07,$47,$27,$47,$47,$47,$67
-        .byte   $AD,$35,$05,$29,$03,$0A,$85,$00
-        .byte   $8A,$0A,$0A,$0A,$05,$00,$AA,$BD
-        .byte   $FB,$AE,$85,$6D,$E8,$BD,$FB,$AE
-        .byte   $85,$6C,$38,$60,$47,$08,$47,$28
-        .byte   $47,$48,$47,$68,$47,$18,$47,$38
-        .byte   $47,$58,$47,$78,$47,$19,$47,$39
-        .byte   $47,$59,$47,$79,$47,$C1,$47,$C1
-        .byte   $47,$C1,$47,$C1,$AD,$35,$05,$29
-        .byte   $03,$0A,$85,$00,$8A,$0A,$0A,$0A
-        .byte   $05,$00,$AA,$BD,$37,$AF,$85,$6D
-        .byte   $E8,$BD,$37,$AF,$85,$6C,$38,$60
-        .byte   $47,$0A,$47,$C2,$47,$C2,$47,$C2
+LAEDF:  lda     $0535
+        and     #$03
+        asl     a
+        sta     tmp0
+        txa
+        asl     a
+        asl     a
+        asl     a
+        ora     tmp0
+        tax
+        lda     LAEFB,x
+        sta     $6D
+        inx
+        lda     LAEFB,x
+        sta     $6C
+        sec
+        rts
+
+LAEFB:  .byte   $47,$08,$47,$28,$47,$48,$47,$68
+        .byte   $47,$18,$47,$38,$47,$58,$47,$78
+        .byte   $47,$19,$47,$39,$47,$59,$47,$79
+        .byte   $47,$C1,$47,$C1,$47,$C1,$47,$C1
+LAF1B:  lda     $0535
+        and     #$03
+        asl     a
+        sta     tmp0
+        txa
+        asl     a
+        asl     a
+        asl     a
+        ora     tmp0
+        tax
+        lda     LAF37,x
+        sta     $6D
+        inx
+        lda     LAF37,x
+        sta     $6C
+        sec
+        rts
+
+LAF37:  .byte   $47,$0A,$47,$C2,$47,$C2,$47,$C2
         .byte   $47,$D2,$47,$D2,$47,$5A,$47,$7A
         .byte   $47,$D3,$47,$D3,$47,$5B,$47,$7B
         .byte   $47,$C3,$47,$2B,$47,$C3,$47,$C3
-        .byte   $AD,$35,$05,$29,$03,$0A,$85,$00
-        .byte   $8A,$0A,$0A,$0A,$05,$00,$AA,$BD
-        .byte   $73,$AF,$85,$6D,$E8,$BD,$73,$AF
-        .byte   $85,$6C,$38,$60,$47,$C4,$47,$C4
-        .byte   $47,$C4,$47,$C4,$47,$D4,$47,$D4
-        .byte   $47,$D4,$47,$D4,$47,$D5,$47,$D5
-        .byte   $47,$D5,$47,$D5,$47,$0D,$47,$2D
-        .byte   $47,$4D,$47,$6D,$AD,$35,$05,$29
-        .byte   $03,$0A,$85,$00,$8A,$0A,$0A,$0A
-        .byte   $05,$00,$AA,$BD,$AF,$AF,$85,$6D
-        .byte   $E8,$BD,$AF,$AF,$85,$6C,$38,$60
-        .byte   $47,$0E,$47,$2E,$47,$C6,$47,$C6
+LAF57:  lda     $0535
+        and     #$03
+        asl     a
+        sta     tmp0
+        txa
+        asl     a
+        asl     a
+        asl     a
+        ora     tmp0
+        tax
+        lda     LAF73,x
+        sta     $6D
+        inx
+        lda     LAF73,x
+        sta     $6C
+        sec
+        rts
+
+LAF73:  .byte   $47,$C4,$47,$C4,$47,$C4,$47,$C4
+        .byte   $47,$D4,$47,$D4,$47,$D4,$47,$D4
+        .byte   $47,$D5,$47,$D5,$47,$D5,$47,$D5
+        .byte   $47,$0D,$47,$2D,$47,$4D,$47,$6D
+LAF93:  lda     $0535
+        and     #$03
+        asl     a
+        sta     tmp0
+        txa
+        asl     a
+        asl     a
+        asl     a
+        ora     tmp0
+        tax
+        lda     LAFAF,x
+        sta     $6D
+        inx
+        lda     LAFAF,x
+        sta     $6C
+        sec
+        rts
+
+LAFAF:  .byte   $47,$0E,$47,$2E,$47,$C6,$47,$C6
         .byte   $47,$1E,$47,$3E,$47,$D6,$47,$D6
         .byte   $87,$1F,$87,$3F,$87,$5F,$87,$7F
         .byte   $47,$0F,$47,$2F,$47,$4F,$47,$6F
@@ -2017,7 +2134,7 @@ LB307:  clc
         sta     tmp0+1
         ldy     #$00
         lda     (tmp0),y
-        and     UnusedPaletteFragment,x
+        and     NibbleMasks,x
         cpx     #$01
         beq     LB320
         lsr     a
@@ -2036,9 +2153,11 @@ LB32B:  txa
 
 LB32E:  rts
 
-; Starts with a branch; loads palettes 0 and $80. Nothing refers to it
+; $F0, $0F: picks the high or low nibble (read by the $7962 map reader)
+NibbleMasks:
+        .byte   $F0,$0F
+; Loads palettes 0 and $80. Nothing refers to it
 UnusedPaletteFragment:
-        beq     LB340
         lda     #$00
         jsr     LoadPalette
         lda     #$80
@@ -2047,7 +2166,7 @@ UnusedPaletteFragment:
 
 LB33C:  lda     #$FF
         sta     $AC
-LB340:  rts
+        rts
 
 LB341:  ldx     $88
         lda     LB375,x

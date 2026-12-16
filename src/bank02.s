@@ -5,7 +5,7 @@
 .include "ram.inc"
 .include "macros.inc"
 .export SetBannerChrBanks, BannerChr0, BannerChr1, BannerChr2, BannerChr3
-.export DrawDisasterIcons
+.export DrawPresentIcons
 
 ; Addresses in other banks
 L8BF9 = $8BF9
@@ -50,8 +50,8 @@ BannerChr3:
         .byte   $57,$57,$57,$57,$57,$33,$57,$57
         .byte   $57,$57,$57,$33,$33,$33,$33,$33
         .byte   $33,$33,$33,$33
-; Copies an icon into work RAM for each active disaster ($0616-$0619)
-DrawDisasterIcons:
+; Copies the icon panel into work RAM, then one icon for each present waiting to be placed ($0616-$0619)
+DrawPresentIcons:
         jsr     WramWriteEnable
         ldx     #$F0
 LA0B0:  lda     LA142,x

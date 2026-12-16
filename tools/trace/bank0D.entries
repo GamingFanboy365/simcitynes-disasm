@@ -41,4 +41,4 @@ BF90
 # not referenced anywhere; traced so they disassemble as code
 A08C
 B07D
-B32F
+B331   # unreferenced code; $B32F-$B330 before it is a 2-byte table

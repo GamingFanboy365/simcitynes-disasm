@@ -36,7 +36,7 @@ contents aren't decoded yet. `$BFA2`–`$BFFF` is `$FF` fill.
 |---------|--------------|
 | `SetMusicRequest` (`$A08C`) | `sta music_request` / `rts`; no caller |
 | `UnusedB07D` (`$B07D`–`$B0B1`) | looks up two values from tables at `$B125`… by `$6C`/`$6D`; no caller |
-| `UnusedPaletteFragment` (`$B32F`) | starts with a branch, then loads palettes 0 and `$80`; no caller |
+| `UnusedPaletteFragment` (`$B331`) | loads palettes 0 and `$80`; no caller. The two bytes before it (`$B32F`) are `NibbleMasks`, read by the map code |
 
 ## Rebuilding
 

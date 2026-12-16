@@ -10,7 +10,7 @@ otherwise.
 | Address | Called from | What it does |
 |---------|-------------|--------------|
 | `SetBannerChrBanks` (`$A000`) | bank `$03` (`$A18E`) | Sets CHR banks 0–3 for `banner_number` from four 36-entry tables (`BannerChr0`–`BannerChr3`, `$A01B`–`$A0AA`) |
-| `DrawDisasterIcons` (`$A0AB`) | bank `$0C` (`$82B0`, `$82E7`) | Copies icon graphics into work RAM (`$7D2F`, `$7F0F`), then one icon for each active disaster slot `$0616`–`$0619` |
+| `DrawPresentIcons` (`$A0AB`) | bank `$0C` (`$82B0`, `$82E7`) | Copies icon graphics into work RAM (`$7D2F`, `$7F0F`), then one icon for each present waiting to be placed (`$0616`–`$0619`; see below) |
 | `$A63F` | bank `$0D` (`$A046`) | A screen loop that calls bank `$0C`'s `$8BF9` and moves sprites by the low bits of `$0527`. **Tentative:** a selection screen. |
 
 ## Data

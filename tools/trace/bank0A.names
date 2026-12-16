@@ -49,7 +49,7 @@ AEA1 CheckMessages ; Scenario end, practice-game messages, advisor demands and m
 AED9 RunMilestoneCheck ; Y = check number 0-26, jumps through MilestoneCheckLo/Hi
 B038 MilestoneReached ; Marks check Y done in $060C and queues its message
 B04E QueueMessage
-B05E CountActiveDisasters
+B05E PresentListFull ; Z clear if present slot 2 (slot 3 when $060C bit 2 is set) is taken; milestone checks then give no present
 B072 LogEvent ; Adds event Y with the current year to the 7-entry log at $061A
 B0A0 ComparePopulation ; Carry set if population >= threshold X
 B0B3 BitTable 8

@@ -7,4 +7,4 @@ A01B BannerChr0 36
 A03F BannerChr1 36
 A063 BannerChr2 36
 A087 BannerChr3 36
-A0AB DrawDisasterIcons ; Copies an icon into work RAM for each active disaster ($0616-$0619)
+A0AB DrawPresentIcons ; Copies the icon panel into work RAM, then one icon for each present waiting to be placed ($0616-$0619)

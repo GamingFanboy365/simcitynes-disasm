@@ -16,7 +16,7 @@
 .export ClassThresholdLo, SurveyProblems, CastProblemVotes
 .export ZoneBalanceProblem, Problem6Value, UpdateCityScore, ScaleScore85
 .export ScaleScoreByFunding, PollApproval, CheckMessages, RunMilestoneCheck
-.export MilestoneReached, QueueMessage, CountActiveDisasters, LogEvent
+.export MilestoneReached, QueueMessage, PresentListFull, LogEvent
 .export ComparePopulation, BitTable, MilestoneCheckLo, MilestoneCheckHi
 .export MilestonePopLo, MilestonePopMid, MilestonePopHi, AdvisorRequest
 .export CheckScenarioEnd, CheckPracticeMessages, PracticeGoalCheck
@@ -1929,7 +1929,7 @@ LAF1E:  lda     $05FB
 
 LAF2F:  rts
 
-LAF30:  jsr     CountActiveDisasters
+LAF30:  jsr     PresentListFull
         bne     LAF46
         lda     sim_year
         cmp     $0610
@@ -1945,49 +1945,49 @@ LAF47:  ldx     #$05
         bcc     LAF46
         jmp     MilestoneReached
 
-LAF51:  jsr     CountActiveDisasters
+LAF51:  jsr     PresentListFull
         bne     LAF46
         ldx     #$06
         jsr     ComparePopulation
         bcc     LAF46
         jmp     MilestoneReached
 
-LAF60:  jsr     CountActiveDisasters
+LAF60:  jsr     PresentListFull
         bne     LAF46
         ldx     #$07
         jsr     ComparePopulation
         bcc     LAF46
         jmp     MilestoneReached
 
-LAF6F:  jsr     CountActiveDisasters
+LAF6F:  jsr     PresentListFull
         bne     LAF46
         ldx     #$08
         jsr     ComparePopulation
         bcc     LAF46
         jmp     MilestoneReached
 
-LAF7E:  jsr     CountActiveDisasters
+LAF7E:  jsr     PresentListFull
         bne     LAF46
         lda     $0688
         cmp     #$02
         bcc     LAF46
         jmp     MilestoneReached
 
-LAF8D:  jsr     CountActiveDisasters
+LAF8D:  jsr     PresentListFull
         bne     LAF46
         lda     $0683
         cmp     #$0A
         bcc     LAF46
         jmp     MilestoneReached
 
-LAF9C:  jsr     CountActiveDisasters
+LAF9C:  jsr     PresentListFull
         bne     LAF46
         lda     $0684
         cmp     #$0A
         bcc     LAF46
         jmp     MilestoneReached
 
-LAFAB:  jsr     CountActiveDisasters
+LAFAB:  jsr     PresentListFull
         bne     LAF46
         lda     sim_year
         cmp     #$76
@@ -1996,7 +1996,7 @@ LAFAB:  jsr     CountActiveDisasters
         bcc     LAF46
         jmp     MilestoneReached
 
-LAFBF:  jsr     CountActiveDisasters
+LAFBF:  jsr     PresentListFull
         bne     LB037
         lda     sim_year
         cmp     #$D0
@@ -2012,7 +2012,7 @@ LAFD3:  lda     sim_year
         cmp     #$07
         bne     LB037
         beq     MilestoneReached
-LAFE3:  jsr     CountActiveDisasters
+LAFE3:  jsr     PresentListFull
         bne     LB037
         lda     sim_year
         cmp     $0612
@@ -2020,7 +2020,7 @@ LAFE3:  jsr     CountActiveDisasters
         sbc     $0613
         bcc     LB037
         bcs     MilestoneReached
-LAFF8:  jsr     CountActiveDisasters
+LAFF8:  jsr     PresentListFull
         bne     LB037
         lda     sim_year
         cmp     $0614
@@ -2028,19 +2028,19 @@ LAFF8:  jsr     CountActiveDisasters
         sbc     $0615
         bcc     LB037
         bcs     MilestoneReached
-LB00D:  jsr     CountActiveDisasters
+LB00D:  jsr     PresentListFull
         bne     LB037
         ldx     #$09
         jsr     ComparePopulation
         bcc     LB037
         bcs     MilestoneReached
-LB01B:  jsr     CountActiveDisasters
+LB01B:  jsr     PresentListFull
         bne     LB037
         lda     $0698
         cmp     #$C8
         bcc     LB037
         bcs     MilestoneReached
-LB029:  jsr     CountActiveDisasters
+LB029:  jsr     PresentListFull
         bne     LB037
         lda     $068C
         cmp     #$96
@@ -2075,7 +2075,8 @@ LB059:  pla
         pla
         rts
 
-CountActiveDisasters:
+; Z clear if present slot 2 (slot 3 when $060C bit 2 is set) is taken; milestone checks then give no present
+PresentListFull:
         ldx     #$02
         lda     $060C
         and     #$04

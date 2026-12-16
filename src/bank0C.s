@@ -370,7 +370,7 @@ L829F:  cpx     #$0C
 L82A9:  cpx     #$0D
         bne     L82BD
         sta     $0526
-        farcall DrawDisasterIcons, $FC, $F2
+        farcall DrawPresentIcons, $FC, $F2
         jmp     FinishModeStep
 
 L82BA:  jsr     PlaySfx02
@@ -395,7 +395,7 @@ L82DC:  cmp     #$0D
         lda     #$FF
         sta     $D6
         sta     $0526
-        farcall DrawDisasterIcons, $FC, $F2
+        farcall DrawPresentIcons, $FC, $F2
         jmp     FinishModeStep
 
 L82F1:  asl     a

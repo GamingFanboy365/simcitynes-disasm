@@ -14,4 +14,5 @@ A0A2 PlaySfx08
 A0A6 PlaySfx2_20
 A0AA PlaySfx2_40
 B07D UnusedB07D ; Nothing refers to this code
-B32F UnusedPaletteFragment ; Starts with a branch; loads palettes 0 and $80. Nothing refers to it
+B32F NibbleMasks 2 ; $F0, $0F: picks the high or low nibble (read by the $7962 map reader)
+B331 UnusedPaletteFragment ; Loads palettes 0 and $80. Nothing refers to it
