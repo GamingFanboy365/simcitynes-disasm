@@ -1452,7 +1452,7 @@ LeftPanelAddress:
         sta     panel_cols_rest
         rts
 
-; Queues the left panel's tiles column by column from bank $0D's $B75E template (7 x 21)
+; Queues the left panel's tiles column by column from bank $0D's LeftPanelTiles (7 x 21)
 QueueLeftPanelTiles:
         ldy     #$00
         ldx     ppu_queue_read
@@ -1479,7 +1479,7 @@ QueueLeftPanelTiles:
         lda     panel_rows_rest
         sta     tmp4+1
 @next_tile:
-        lda     $B75E,y
+        lda     LeftPanelTiles,y
         iny
         sta     ppu_queue,x
         inx
@@ -1520,7 +1520,7 @@ QueueLeftPanelTiles:
 @done:  stx     ppu_queue_write
         rts
 
-; Queues the left panel's ExRAM bytes column by column from bank $0D's $B7F1 template
+; Queues the left panel's ExRAM bytes column by column from bank $0D's LeftPanelExram
 QueueLeftPanelExram:
         ldy     #$00
         ldx     ram_queue_read
@@ -1549,7 +1549,7 @@ QueueLeftPanelExram:
         lda     panel_rows_rest
         sta     tmp4+1
 @next_byte:
-        lda     $B7F1,y
+        lda     LeftPanelExram,y
         iny
         sta     ram_queue,x
         inx
@@ -3667,7 +3667,7 @@ BuildDemandColumn:
         lda     #$00
 @top_tile:
         tay
-        lda     $B740,y
+        lda     DemandBarOuterUp,y
         clc
         adc     tmp0+1
         sta     tile_buffer,x
@@ -3678,7 +3678,7 @@ BuildDemandColumn:
         lda     #$08
 @upper_tile:
         tay
-        lda     $B746,y
+        lda     DemandBarInnerUp,y
         clc
         adc     tmp0+1
         sta     tile_buffer,x
@@ -3687,12 +3687,12 @@ BuildDemandColumn:
         sta     tile_buffer,x
         inx
         ldy     #$00
-        lda     $B74F,y
+        lda     DemandBarInnerDown,y
         clc
         adc     tmp0+1
         sta     tile_buffer,x
         inx
-        lda     $B758,y
+        lda     DemandBarOuterDown,y
         clc
         adc     tmp0+1
         sta     tile_buffer,x
@@ -3706,12 +3706,12 @@ BuildDemandColumn:
         pha
         pha
         ldy     #$00
-        lda     $B740,y
+        lda     DemandBarOuterUp,y
         clc
         adc     tmp0+1
         sta     tile_buffer,x
         inx
-        lda     $B746,y
+        lda     DemandBarInnerUp,y
         clc
         adc     tmp0+1
         sta     tile_buffer,x
@@ -3726,7 +3726,7 @@ BuildDemandColumn:
         lda     #$00
 @bottom_tile:
         tay
-        lda     $B758,y
+        lda     DemandBarOuterDown,y
         clc
         adc     tmp0+1
         sta     tile_buffer+1,x
@@ -3736,7 +3736,7 @@ BuildDemandColumn:
         lda     #$08
 @lower_tile:
         tay
-        lda     $B74F,y
+        lda     DemandBarInnerDown,y
         clc
         adc     tmp0+1
         sta     tile_buffer,x
@@ -4480,13 +4480,13 @@ LookupPartAnchorTile:
 PartAnchorOffsets:
         .byte   $B4,$B3,$FF,$68,$67,$66,$B2,$FE
         .byte   $1C,$1B,$1A,$19,$65,$B1,$FD
-; A = map tile, X = part: reads tile $6C and ExRAM byte $6D from the list bank $0D's pointers $B884/$B983 give for that tile
+; A = map tile, X = part: reads tile $6C and ExRAM byte $6D from the list TileGfxPtrLo/Hi (bank $0D) give for that tile
 LookupTileGfx:
         stx     tmp2
         tax
-        lda     $B884,x
+        lda     TileGfxPtrLo,x
         sta     tmp0
-        lda     $B983,x
+        lda     TileGfxPtrHi,x
         sta     tmp0+1
         lda     tmp2
         asl     a

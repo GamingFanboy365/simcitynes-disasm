@@ -303,6 +303,15 @@ B4A0 @row_done
 B4C7 @done
 B4CA MenuIconExram82 6 ; All $82, indexed by menu item $88
 B4D0 MenuIconExram83 6 ; All $83, indexed by menu item $88
+B740 DemandBarOuterUp 6 ; BuildDemandColumn (bank $0C): tile offset of the top cell for a positive demand, by value-8 (0-5)
+B746 DemandBarInnerUp 9 ; Tile offset of the cell just above the label, by value (0-8)
+B74F DemandBarInnerDown 9 ; Tile offset of the cell just below the label, by -value (0-8)
+B758 DemandBarOuterDown 6 ; Tile offset of the bottom cell, by -value-8 (0-5)
+B75E LeftPanelTiles 147 ; The 7x21 left panel's tiles, column by column (QueueLeftPanelTiles, bank $0C)
+B7F1 LeftPanelExram 147 ; Its ExRAM bytes (CHR page and palette), in the same order
+B884 TileGfxPtrLo 255 ; LookupTileGfx (bank $0C): low byte of each map tile's graphics list; 0 for tiles that have none
+B983 TileGfxPtrHi 255 ; High bytes
+BA82 TileGfxLists 1060 ; Per map tile, one pair per part: ExRAM byte (CHR page, palette), then CHR tile
 BEA6 DrawViewMarkerSprites ; Draws metasprite 7 at ($51/2+12, $52/2+83) and metasprite 6 at (8,$48). Tentative: the view box on a minimap
 BED0 DrawEdgeMarkerSprites ; Draws metasprites 8-11 at top, bottom, left and right of the view; a set bit in EdgeMarkerBlinkBits would make one blink
 BED5 @marker_loop

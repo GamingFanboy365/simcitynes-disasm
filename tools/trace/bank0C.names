@@ -163,12 +163,12 @@
 89F5 @no_bottom_split
 89FD @check_right_split
 8A10 @no_right_split
-8A19 QueueLeftPanelTiles ; Queues the left panel's tiles column by column from bank $0D's $B75E template (7 x 21)
+8A19 QueueLeftPanelTiles ; Queues the left panel's tiles column by column from bank $0D's LeftPanelTiles (7 x 21)
 8A2D @next_column
 8A47 @next_tile
 8A75 @column_done
 8A90 @done
-8A93 QueueLeftPanelExram ; Queues the left panel's ExRAM bytes column by column from bank $0D's $B7F1 template
+8A93 QueueLeftPanelExram ; Queues the left panel's ExRAM bytes column by column from bank $0D's LeftPanelExram
 8AAA @next_column
 8AC4 @next_byte
 8AF2 @column_done
@@ -448,7 +448,7 @@
 9ED9 @apply_animation
 9EDD LookupPartAnchorTile ; For a map tile $80-$8F: reads the tile at the offset PartAnchorOffsets gives (cells above/left), X = part number 1-15
 9EEC PartAnchorOffsets 15 ; Offsets minus 256 from a $80-$8F tile's cell to the cell it belongs to (e.g. $B4 = one row up, $FF = one cell left)
-9EFB LookupTileGfx ; A = map tile, X = part: reads tile $6C and ExRAM byte $6D from the list bank $0D's pointers $B884/$B983 give for that tile
+9EFB LookupTileGfx ; A = map tile, X = part: reads tile $6C and ExRAM byte $6D from the list TileGfxPtrLo/Hi (bank $0D) give for that tile
 9F16 NextMapRectRow ; Next row of the rectangle; carry set when this call's rows are done
 9F20 @rows_done
 9F22 FinishMapRect ; If no rows remain ($65 = 0), swaps in the waiting rectangle (bank $0D $A11A)

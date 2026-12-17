@@ -348,6 +348,58 @@ def schematic_colour(t):
     return (255, 0, 255)
 
 
+# How the main thread draws one map cell (GetCellGfx, bank $0C): a part of a
+# big building ($80-$8F) stands for the anchor tile PartAnchorOffsets points
+# back to, with X = part + 1; tiles $41-$48, $60 and $61 take their ExRAM byte
+# and CHR tile from a frame table (GetAnimatedBuildingTile, bank $0D) at
+# X * 8 + frame * 2; every other tile from its TileGfxPtrLo/Hi list at X * 2.
+# The ExRAM byte gives the 4 KiB CHR page (bits 0-5) and palette (bits 6-7).
+# This draws frame 0 and leaves out ApplyTileAnimation (traffic, the
+# flashing of unpowered buildings, fire, water), so it is a still picture.
+ANIMATED = {0x60: "AnimTiles60", 0x61: "AnimTiles61",
+            **{0x41 + i: f"AnimTiles{0x41 + i:02X}" for i in range(8)}}
+
+
+def cell_gfx(rom, cells, pos):
+    """(ExRAM byte, CHR tile) for the cell at pos, or None if it has none."""
+    t, part = cells[pos], 0
+    if 0x80 <= t < 0x90:
+        off = rom.table("PartAnchorOffsets")[t & 0x0F] - 256
+        if not 0 <= pos + off < len(cells):
+            return None
+        t, part = cells[pos + off], (t & 0x0F) + 1
+    if t in ANIMATED:
+        e, c = rom.table(ANIMATED[t])[part * 8:part * 8 + 2]
+        return e, c
+    if t >= 255:
+        return None
+    ptr = rom.table("TileGfxPtrLo")[t] | rom.table("TileGfxPtrHi")[t] << 8
+    if ptr == 0:
+        return None
+    e, c = rom.read(0x0D, ptr + part * 2, 2)
+    return e, c
+
+
+def render_map(rom, cells, palette):
+    """RGB rows of a whole map drawn with the game's tiles and one
+    background palette set."""
+    rgb = nespal.PALETTE
+    size = MAP_W * 8
+    rows = [[(255, 0, 255)] * size for _ in range(size)]
+    for pos in range(len(cells)):
+        g = cell_gfx(rom, cells, pos)
+        if g is None:
+            continue
+        exram, tile = g
+        pix = tile_pixels(rom.chr, (exram & 0x3F) * PAGE + tile * 16)
+        pal = exram >> 6
+        colours = [rgb[palette[0] & 0x3F]] + [rgb[palette[pal * 4 + i] & 0x3F] for i in (1, 2, 3)]
+        y0, x0 = (pos // MAP_W) * 8, (pos % MAP_W) * 8
+        for y in range(8):
+            rows[y0 + y][x0:x0 + 8] = [colours[c] for c in pix[y]]
+    return rows
+
+
 def extract_maps(rom, out):
     d = out / "maps"
     d.mkdir(parents=True, exist_ok=True)
@@ -361,6 +413,12 @@ def extract_maps(rom, out):
             row = [schematic_colour(cells[y * MAP_W + x]) + (255,) for x in range(MAP_W)]
             pixels += [[c for c in row for _ in range(4)]] * 4
         png.write_rgba(d / f"map_{n}_{name.lower().replace(' ', '_')}.png", pixels)
+        # As the game draws it, in January's colours (MonthPalettes[0])
+        bg, _ = palette_sets(rom)
+        jan = bg[rom.table("MonthPalettes")[0]]
+        rows = render_map(rom, cells, jan)
+        png.write_rgba(d / f"map_{n}_{name.lower().replace(' ', '_')}_tiles.png",
+                       [[c + (255,) for c in row] for row in rows])
         filled = sum(1 for c in cells if c != EMPTY)
         lines.append(f"map {n} {name}: CHR ${start:05X}, {used} packed bytes, "
                      f"{filled} of {len(cells)} cells set")

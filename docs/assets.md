@@ -183,5 +183,24 @@ packed data ends exactly where the next one begins.
 `map_N_NAME.png` is a schematic preview, four pixels per tile. Its colours
 group tile numbers by what the code does with them (zones, roads, rail, power
 lines, water, trees and so on, listed in `extract.py`); they are not the
-game's own colours. Drawing the maps with the game's real tiles would need
-the map-drawing code in bank `$0D` worked out first.
+game's own colours.
+
+`map_N_NAME_tiles.png` is the whole 76×76 map (608×608 pixels) drawn with the
+game's own tiles, the way `GetCellGfx` (bank `$0C`) picks them:
+
+- A part of a building (`$80`–`$8F`) stands for its anchor tile, found
+  through `PartAnchorOffsets`, as part number + 1.
+- Tiles `$41`–`$48`, `$60` and `$61` take their graphics from frame tables in
+  bank `$0D` (`AnimTiles41` … `AnimTiles61`, `GetAnimatedBuildingTile`).
+- Every other tile reads its list through `TileGfxPtrLo`/`Hi` (bank `$0D`):
+  one pair per part, an ExRAM byte, then a CHR tile.
+- The ExRAM byte's bits 0–5 choose the 4 KiB CHR page and bits 6–7 the
+  palette, as in MMC5 extended-attribute mode.
+
+The colours are January's background set (`MonthPalettes`, set `$0E`). It is a
+still picture: frame 0 of each animated building, and none of
+`ApplyTileAnimation`'s changes (traffic, the lightning bolt that flashes on
+unpowered buildings, fire and floods). Compared with an FCEUX screenshot of
+San Francisco at the start of the scenario, the tiles are the same; the land
+looks greener here only because our generated master palette draws colour
+`$28` greener than FCEUX's.

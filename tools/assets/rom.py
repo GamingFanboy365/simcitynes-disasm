@@ -15,7 +15,8 @@ PRG_SIZE = 0x20000
 CHR_SIZE = 0x20000
 
 # Where each PRG bank is mapped when the tables below are read.
-BANK_BASE = {0x01: 0xA000, 0x02: 0xA000, 0x05: 0x8000, 0x08: 0x8000, 0x0E: 0xC000, 0x0F: 0xE000}
+BANK_BASE = {0x01: 0xA000, 0x02: 0xA000, 0x05: 0x8000, 0x08: 0x8000, 0x0C: 0x8000, 0x0D: 0xA000,
+             0x0E: 0xC000, 0x0F: 0xE000}
 
 # name: (bank, address, size in bytes)
 TABLES = {
@@ -36,6 +37,20 @@ TABLES = {
     "Mover4ChrBanksAlt":   (0x05, 0x9D55, 4),
     "Mover4TurnChrBanks":  (0x05, 0x9D59, 8),
     "Mover4FramePtrs":     (0x05, 0x9DB4, 8 * 2),
+    "MonthPalettes":       (0x0C, 0x9FE2, 12),
+    "PartAnchorOffsets":   (0x0C, 0x9EEC, 15),
+    "TileGfxPtrLo":        (0x0D, 0xB884, 255),
+    "TileGfxPtrHi":        (0x0D, 0xB983, 255),
+    "AnimTiles60":         (0x0D, 0xACBF, 9 * 8),
+    "AnimTiles61":         (0x0D, 0xAD07, 9 * 8),
+    "AnimTiles41":         (0x0D, 0xAE0B, 4 * 8),
+    "AnimTiles42":         (0x0D, 0xAE47, 4 * 8),
+    "AnimTiles43":         (0x0D, 0xAE83, 4 * 8),
+    "AnimTiles44":         (0x0D, 0xAEBF, 4 * 8),
+    "AnimTiles45":         (0x0D, 0xAEFB, 4 * 8),
+    "AnimTiles46":         (0x0D, 0xAF37, 4 * 8),
+    "AnimTiles47":         (0x0D, 0xAF73, 4 * 8),
+    "AnimTiles48":         (0x0D, 0xAFAF, 4 * 8),
 }
 
 # CHR ROM: 4 KiB pages $00-$19 are tile graphics; $1A000 to the end holds the
