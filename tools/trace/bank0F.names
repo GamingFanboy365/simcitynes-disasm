@@ -143,7 +143,7 @@ EBE4 InitThreads ; Sets up the second thread to start at $A000 in bank $0B
 EC23 SoundSuspend
 EC37 SoundResume
 EC3E UnpackToVram ; X/Y = pointer to a packed VRAM data header
-EE63 DrawIndicator0634
+EE63 DrawEventIndicator
 EEC7 MetaspritePtrLo 169
 EF70 MetaspritePtrHi 169
 F019 MetaspriteData 2914

@@ -133,7 +133,7 @@ It's far-called from banks `$0B` and `$05` and from `MilestoneReached`.
 
 ## Sound-effect part
 
-Bank `$00` jumps to eight entry points here (`Sfx9800` … `Sfx98BB`) and
+Bank `$00` jumps to eight entry points here (`Sfx08Start` … `Sfx40Step`) and
 calls `SfxDispatch` (`$98E3`). They write the APU registers directly and
 call back into bank `$00` (`PlayNoteSq2`, `PlayNoteTri`). `SfxDispatch` looks at the
 request bits in `sfx2_request` (`$F2`) and the current effect in `sfx2_current` (`$F5`), and starts or
@@ -157,7 +157,7 @@ The tables that bank `$00`'s driver reads are here too:
 
 `$9BD3`–`$9BFF`, `$9E68`–`$9EFF` and `$9FFC`–`$9FFF` are `$FF` fill.
 
-`Sfx9840` and `Sfx9857` are the start and continue routines of an effect
+`SfxUnusedStart` and `SfxUnusedStep` are the start and continue routines of an effect
 that nothing reaches; see "Sound effects" in [bank00.md](bank00.md).
 
 ## Rebuilding the listing

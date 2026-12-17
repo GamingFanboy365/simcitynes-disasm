@@ -29,14 +29,14 @@ B23F ClearScanTotals ; Zeroes the counters filled in by a map scan
 B2FD AdvanceTileAnimation ; Steps tiles $E7-$EA towards $B4 until none are left
 B33D TileAnimationNext 4
 B35F UnusedBlockDistance ; Not referenced anywhere in the ROM
-B685 ReadMap19_816A
-B68B ReadMap19_82D4
-B691 ReadMap19_821F
-B697 ReadMap19_80B5
-B69D ReadMap19_8000
-B6A3 ReadMap19_83ED
+B685 ReadPollutionMap
+B68B ReadGrowthMap
+B691 ReadPopDensityMap
+B697 ReadCrimeMap
+B69D ReadLandValueMap
+B6A3 ReadScratch19
 B6A7 ReadMap19 ; X/Y = base of a 19x19 nibble map; reads the value for the cursor
-B6C6 ReadMap38_7962 ; 38x38 nibble map
+B6C6 ReadTrafficMap ; 38x38 nibble map
 B6E7 ReadMap10 ; 10x10 nibble map chosen by $06C4
 B71D ReadMapNibble
 B8C7 BlockDistance ; |dx|/8 + |dy|/8 between ($06BF,$06C0) and the cursor, at most 15; only reached from UnusedBlockDistance

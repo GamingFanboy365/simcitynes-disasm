@@ -160,8 +160,8 @@ each one ([NESdev wiki: APU DMC](https://www.nesdev.org/wiki/APU_DMC)).
 
 | File | Data | Rate | Played by |
 |------|------|------|-----------|
-| `sample_c000.wav` | `$C000`, 4,081 bytes | `$C` (16,884.6 Hz) | sound effect, `$F2` bit 1 |
-| `sample_d000.wav` | `$D000`, 3,569 bytes | `$D` (21,306.8 Hz) | sound effect, `$F2` bit 0 |
+| `sample_traffic.wav` | `$C000`, 4,081 bytes | `$C` (16,884.6 Hz) | `SampleTraffic`: `$F2` bit 1, requested on heavy traffic |
+| `sample_monster.wav` | `$D000`, 3,569 bytes | `$D` (21,306.8 Hz) | `SampleMonster`: `$F2` bit 0, requested by the monster |
 | `drum_short.wav` | `$DE00`, 49 bytes | `$6` (7,919.35 Hz) | music drum |
 | `drum_long.wav` | `$DE00`, 129 bytes | `$F` (33,143.9 Hz) | music drum |
 

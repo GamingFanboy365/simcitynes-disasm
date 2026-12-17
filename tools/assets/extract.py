@@ -205,8 +205,8 @@ DMC_HZ = (4181.71, 4709.93, 5264.04, 5593.04, 6257.95, 7046.35, 7919.35, 8363.42
 
 # name, $4012 value, $4013 value, $4010 rate, who plays it
 SAMPLES = (
-    ("sample_c000", 0x00, 0xFF, 0x0C, "sound effect, $F2 bit 1 (bank $0A)"),
-    ("sample_d000", 0x40, 0xDF, 0x0D, "sound effect, $F2 bit 0 (bank $0A)"),
+    ("sample_traffic", 0x00, 0xFF, 0x0C, "SampleTraffic: sfx2_request bit 1 (bank $0A), heavy traffic"),
+    ("sample_monster", 0x40, 0xDF, 0x0D, "SampleMonster: sfx2_request bit 0 (bank $0A), monster frames $10-$13"),
     ("drum_short", 0x78, 0x03, 0x06, "music drum, short form (bank $00)"),
     ("drum_long", 0x78, 0x08, 0x0F, "music drum, long form (bank $00)"),
 )

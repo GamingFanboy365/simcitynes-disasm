@@ -186,7 +186,7 @@ ModeScrollMap:
         bne     @b_held
         lda     #$00
         sta     display_mode
-        jsr     ResetState0539
+        jsr     StopTicker
         jmp     FinishModeStep
 
 @finish_half_step:
@@ -709,7 +709,7 @@ ModeMenuWindow:
         sta     menu_request
         jsr     SetDefaultChrBanks
         jsr     RebuildScreen
-        jsr     ResetState0539
+        jsr     StopTicker
         lda     #$00
         sta     display_mode
         sta     sprite_palette
@@ -729,7 +729,7 @@ RunBannerScreen:
         jsr     SetMenuIconExram83
         farcall ShowBannerScreen, $F4, $F3
         jsr     SetMenuIconExram82
-        jsr     ResetState0539
+        jsr     StopTicker
         lda     banner_pad_combo
         cmp     #$03
         bne     @clear_requests
@@ -803,7 +803,7 @@ ModeBank09Screen:
         sta     sprite_palette
         jsr     LoadMonthPalette
         jsr     FadeIn
-        jsr     ResetState0539
+        jsr     StopTicker
         lda     #$00
         sta     budget_due
         sta     cursor_on_map
@@ -4607,7 +4607,7 @@ InitMapScreen:
         jsr     RebuildScreen
         jsr     LoadMonthPalette
         jsr     FadeIn
-        jsr     ResetState0539
+        jsr     StopTicker
         rts
 
 ; Loads the background palette for sim_month from MonthPalettes (kept in $050C) and asks the NMI to upload it

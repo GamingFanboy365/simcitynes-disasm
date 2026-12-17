@@ -70,10 +70,10 @@ def bank08():
 
 # (start, length, label, comment); lengths are DMC_LEN * 16 + 1
 SAMPLES = [
-    (0xC000, 0xFF * 16 + 1, "SampleC000",
-     "Played by $F2 bit 1 (bank $0A, $9959). DMC_START $00, DMC_LEN $FF."),
-    (0xD000, 0xDF * 16 + 1, "SampleD000",
-     "Played by $F2 bit 0 (bank $0A, $998F). DMC_START $40, DMC_LEN $DF."),
+    (0xC000, 0xFF * 16 + 1, "SampleTraffic",
+     "Played by sfx2_request bit 1 (bank $0A, $9959), which bank $0B sets with ticker message $18 when the traffic value at the checked spot is 10 or more. DMC_START $00, DMC_LEN $FF."),
+    (0xD000, 0xDF * 16 + 1, "SampleMonster",
+     "Played by sfx2_request bit 0 (bank $0A, $998F), which bank $05 sets when the monster shows frames $10-$13. DMC_START $40, DMC_LEN $DF."),
     (0xDE00, 0x08 * 16 + 1, "DrumSample",
      "Music drum (bank $00, $A355 and $A366). DMC_START $78; DMC_LEN $03 plays the first\n"
      "; 49 bytes, DMC_LEN $08 plays all 129."),

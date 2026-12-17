@@ -42,7 +42,7 @@
 .export CalcMenuIconExramAddr, QueueMenuIconExram82, QueueMenuIconExram83
 .export MenuIconExram82, MenuIconExram83, DrawViewMarkerSprites
 .export DrawEdgeMarkerSprites, EdgeMarkerX, EdgeMarkerY, EdgeMarkerBlinkBits
-.export ResetState0539, RebuildScreen, FlushQueuesUntilEmpty
+.export StopTicker, RebuildScreen, FlushQueuesUntilEmpty
 .export CallB906Every256Frames
 
 ; Labels other banks may use (they are auto-imported there).
@@ -3159,8 +3159,8 @@ EdgeMarkerBlinkBits:
         lda     #$00
         rts
 
-; Clears $0539, $053A and $053C and sets $053B to $FF
-ResetState0539:
+; Stops the message ticker: clears ticker_active, ticker_count and ticker_scroll_x, sets ticker_message to $FF
+StopTicker:
         lda     #$00
         sta     ticker_active
         sta     ticker_count

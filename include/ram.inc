@@ -557,6 +557,14 @@ pop_density_map    = $821F      ; 19x19: layer 2, "Population Density"
 growth_map         = $82D4      ; 19x19: layer 3, "Population Rate of Growth"
 police_map         = $8389      ; 10x10: layer 9, "City Service Police Radius"
 fire_map           = $83BB      ; 10x10: layer 8, "City Service Fire Radius"
+; Scratch space after fire_map, used three ways (never at the same time):
+scratch_map        = $83ED      ; 181 bytes: 19x19 (or 10x10) nibble map the blur passes work in; ClearScratchMap zeroes it
+route_x_list       = $83ED      ; 28 bytes: x of each step of the traffic route being traced (count in menu_col)
+route_y_list       = $8409      ; 28 bytes: y of each step
+power_stack_x2     = $83ED      ; 256 bytes: SpreadPower's list of tiles to visit, x of entries 256-511
+power_stack_x      = $84ED      ; 256 bytes: x of entries 0-255
+power_stack_y      = $85ED      ; 256 bytes: y of entries 0-255
+power_stack_y2     = $86ED      ; 256 bytes: y of entries 256-511 (ends just before graph_history)
 ; Graph history (also PRG RAM bank 0). Six series of 10 one-byte values,
 ; oldest first: ShiftHistory10 (bank $0A) scrolls the 10-year series yearly
 ; and adds the new year's value as entry 9; ShiftHistory100 scrolls the

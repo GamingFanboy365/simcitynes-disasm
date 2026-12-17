@@ -2,21 +2,21 @@
 # Format: ADDR NAME [SIZE] [; comment]
 # All names and comments here are this project's own.
 
-9800 Sfx9800 ; Sound effect routine, jumped to from bank $00
-9818 Sfx9818
-9833 Sfx9800TriNotes ; The RTS before Sfx9800Sq2Notes; read with Y = 1-10, so the triangle notes are that table one byte earlier
-9834 Sfx9800Sq2Notes 12
-9840 Sfx9840 ; Never reached: its jump pair in bank $00 ($A4A9) is past the last request bit
+9800 Sfx08Start ; Sound effect routine, jumped to from bank $00
+9818 Sfx08Step
+9833 Sfx08TriNotes ; The RTS before Sfx08Sq2Notes; read with Y = 1-10, so the triangle notes are that table one byte earlier
+9834 Sfx08Sq2Notes 12
+9840 SfxUnusedStart ; Never reached: its jump pair in bank $00 ($A4A9) is past the last request bit
 984D @have_timer
-9857 Sfx9857 ; Never reached (see Sfx9840)
+9857 SfxUnusedStep ; Never reached (see SfxUnusedStart)
 9861 @no_flip
 9876 @still_playing
-9877 Sfx9877
-9880 Sfx9880
-9898 Sfx9877TriNotes ; The RTS before 20 triangle notes; read with Y = 1-20
-98AD Sfx98AD
-98BB Sfx98BB
-98CE Sfx98ADTriNotes ; The RTS before 20 triangle notes; read with Y = 1-20
+9877 Sfx20Start
+9880 Sfx20Step
+9898 Sfx20TriNotes ; The RTS before 20 triangle notes; read with Y = 1-20
+98AD Sfx40Start
+98BB Sfx40Step
+98CE Sfx40TriNotes ; The RTS before 20 triangle notes; read with Y = 1-20
 98E3 SfxDispatch ; Starts or continues the effect whose bit is set in $F2
 9929 @start_01
 992C @step_01

@@ -24,7 +24,7 @@
 .export UnpackToVram, UnpackStream, UnpackNextCommand, UnpackAdvance
 .export UnpackRepeatByte, UnpackAlternateBytes, UnpackCountUp
 .export UnpackVramCopy, VramCopyChunkSize, ReadVramChunk, WriteVramChunk
-.export ReverseChunkBits, ReadVramChunkBackward, DrawIndicator0634
+.export ReverseChunkBits, ReadVramChunkBackward, DrawEventIndicator
 .export MetaspritePtrLo, MetaspritePtrHi, MetaspriteData, NextRandom
 .export FillNametable, SetPpuIncrement, WriteOnePpuString, WritePpuStrings
 .export AddYToTmp0, AddYToTmp2, BgPalettes, SpritePalettes, RandomBelow
@@ -321,7 +321,7 @@ NmiScrollAndThreads:  jsr     UpdateScroll
         jsr     Bank05_8CC8
         pla
         bne     @check_movers
-        jsr     DrawIndicator0634
+        jsr     DrawEventIndicator
 @check_movers:  lda     movers_active
         beq     @after_movers
         jsr     Bank05_8000
@@ -1954,7 +1954,8 @@ ReadVramChunkBackward:  stx     unpack_tmp
         bne     @loop
         rts
 
-DrawIndicator0634:
+; While event_pending is set, adds a 2x2 sprite marker (tiles $1F $2F $3E $3F; attributes left as they are) at x $80-$88, y $28-$30 on the top panel
+DrawEventIndicator:
         lda     event_pending
         bne     @draw
         rts

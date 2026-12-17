@@ -312,7 +312,7 @@ BEE6 @draw_marker
 BF03 EdgeMarkerX 4 ; X of metasprites 8-11
 BF07 EdgeMarkerY 4 ; Y of metasprites 8-11
 BF0B EdgeMarkerBlinkBits ; lda #0 / rts: always 0, so no marker blinks
-BF0E ResetState0539 ; Clears $0539, $053A and $053C and sets $053B to $FF
+BF0E StopTicker ; Stops the message ticker: clears ticker_active, ticker_count and ticker_scroll_x, sets ticker_message to $FF
 BF1F RebuildScreen ; With rendering off and ExRAM in mode 2: redraws the view and panels through bank $0C and $07, flushing the queues until $AC and $53 are 0, then mode 1 and rendering on
 BF3B @recolor_loop
 BF6D @redraw_map_loop

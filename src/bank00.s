@@ -670,16 +670,16 @@ UpdateSfx:
         jmp     Sfx10Step
 
 @start_20:
-        jmp     Sfx9877
+        jmp     Sfx20Start
 
 @step_20:
-        jmp     Sfx9880
+        jmp     Sfx20Step
 
 @start_40:
-        jmp     Sfx98AD
+        jmp     Sfx40Start
 
 @step_40:
-        jmp     Sfx98BB
+        jmp     Sfx40Step
 
 @start_04:
         jmp     Sfx04Start
@@ -688,10 +688,10 @@ UpdateSfx:
         jmp     Sfx04Step
 
 @start_08:
-        jmp     Sfx9800
+        jmp     Sfx08Start
 
 @step_08:
-        jmp     Sfx9818
+        jmp     Sfx08Step
 
 @start_02:
         jmp     Sfx02Start

@@ -33,14 +33,14 @@
 .export UnusedBlockDistance, ReturnZero, GrowResZone, GrowComZone
 .export GrowIndZone, ShrinkResZone, ShrinkComZone, ShrinkIndZone, SetResTile
 .export SetComTile, SetIndTile, AddToGrowthMap, GetLandClass
-.export ReadMap19Selected, ReadMap19_816A, ReadMap19_82D4, ReadMap19_821F
-.export ReadMap19_80B5, ReadMap19_8000, ReadMap19_83ED, ReadMap19
-.export ReadMap38_7962, ReadMap10, ReadMap10_83ED, ReadMap10_8389
-.export ReadMap10_83BB, ReadMap10XY, ReadMapNibble, CountFlag4AroundBlock
-.export CountFlag4InBlock, WriteMap19Selected, WriteMap19_816A
-.export WriteMap19_82D4, WriteMap19_821F, WriteMap19_80B5, WriteMap19_8000
-.export WriteMap19_83ED, WriteMap19, WriteMap38_7962, WriteMap10
-.export WriteMap10_83ED, WriteMap10_8389, WriteMap10_83BB, WriteMap10XY
+.export ReadMap19Selected, ReadPollutionMap, ReadGrowthMap, ReadPopDensityMap
+.export ReadCrimeMap, ReadLandValueMap, ReadScratch19, ReadMap19
+.export ReadTrafficMap, ReadMap10, ReadScratch10, ReadPoliceMap
+.export ReadFireMap, ReadMap10XY, ReadMapNibble, CountFlag4AroundBlock
+.export CountFlag4InBlock, WriteMap19Selected, WritePollutionMap
+.export WriteGrowthMap, WritePopDensityMap, WriteCrimeMap, WriteLandValueMap
+.export WriteScratch19, WriteMap19, WriteTrafficMap, WriteMap10
+.export WriteScratch10, WritePoliceMap, WriteFireMap, WriteMap10XY
 .export WriteMapNibble, BlockDistance, BlockToCursor, CheckTrafficAt
 .export CanPowerNeighbour, TileTakesPower, BitMasksMsbFirst, TileFlags
 .export ResZonePop, ComZonePop, IndZonePop, HandleDisasters, DisasterFire
@@ -1001,10 +1001,10 @@ UpdateSpecialZone:  cmp     #$60
         bcs     AddPoliceCover
         lsr     sim_tmp+1
 ; Adds $E7 to the 10x10 police map ($8389, "Police Radius") for the cursor
-AddPoliceCover:  jsr     ReadMap10_8389
+AddPoliceCover:  jsr     ReadPoliceMap
         clc
         adc     sim_tmp+1
-        jmp     WriteMap10_8389
+        jmp     WritePoliceMap
 
 ; UpdateSpecialZone continued for tiles other than $50: tile $75 adds 15 to the police map, then fire stations ($51)
 SpecialZoneNotPolice:  cmp     #$75
@@ -1025,10 +1025,10 @@ SpecialZoneNotPolice:  cmp     #$75
         bcs     AddFireCover
         lsr     sim_tmp+1
 ; Adds $E7 to the 10x10 fire map ($83BB, "Fire Radius") for the cursor
-AddFireCover:  jsr     ReadMap10_83BB
+AddFireCover:  jsr     ReadFireMap
         clc
         adc     sim_tmp+1
-        jmp     WriteMap10_83BB
+        jmp     WriteFireMap
 
 ; UpdateSpecialZone continued: tile $76 adds 15 to the fire map, then stadium $63, airport $64, seaport $62, tile $70
 SpecialZoneNotFire:  cmp     #$76
@@ -1266,22 +1266,22 @@ PeekNeighbour:  pha
         sec
         rts
 
-; Appends the cursor to the route list at $83ED/$8409 (count in $06D2)
+; Appends the cursor to route_x_list/route_y_list (count in menu_col)
 PushTripStep:  jsr     WramWriteEnable
         ldy     menu_col
         iny
         lda     map_x
-        sta     $83EC,y
+        sta     route_x_list-1,y
         lda     map_y
-        sta     $8408,y
+        sta     route_y_list-1,y
         sty     menu_col
         jmp     WramWriteDisable
 
 ; Takes the last cursor position off the route list
 PopTripStep:  ldy     menu_col
-        lda     $83EC,y
+        lda     route_x_list-1,y
         sta     map_x
-        lda     $8408,y
+        lda     route_y_list-1,y
         sta     map_y
         dey
         sty     menu_col
@@ -1329,10 +1329,10 @@ AddTrafficOnRoute:  ldx     menu_col
         lda     TileFlags,y
         and     #$10
         bne     @next_step
-        jsr     ReadMap38_7962
+        jsr     ReadTrafficMap
         clc
         adc     #$02
-        jsr     WriteMap38_7962
+        jsr     WriteTrafficMap
 @next_step:  ldx     menu_cursor_timer
         dex
         bne     @step_loop
@@ -1397,7 +1397,7 @@ UpdateLandValue:  jsr     ClearScratchMap
         beq     @next_block
         jsr     BlockToCursor
         lda     sim_tmp+1
-        jsr     WriteMap19_83ED
+        jsr     WriteScratch19
         jsr     BlockDistToCentre
         sta     sim_tmp
         lda     #$0F
@@ -1410,7 +1410,7 @@ UpdateLandValue:  jsr     ClearScratchMap
         sta     sim_tmp+2
         jsr     CountFlag4AroundBlock
         jsr     BlockToCursor
-        jsr     ReadMap19_816A
+        jsr     ReadPollutionMap
         asl     a
         asl     a
         asl     a
@@ -1423,7 +1423,7 @@ UpdateLandValue:  jsr     ClearScratchMap
         lda     #$00
 @store_after_pollution:  sta     sim_tmp+2
         jsr     BlockToCursor
-        jsr     ReadMap19_80B5
+        jsr     ReadCrimeMap
         cmp     #$0B
         bcc     @add_flag4_bonus
         lda     sim_tmp+2
@@ -1457,7 +1457,7 @@ UpdateLandValue:  jsr     ClearScratchMap
         bne     @no_count_carry
         inc     shared_tmp_b+1
 @no_count_carry:  pla
-        jsr     WriteMap19_8000
+        jsr     WriteLandValueMap
 @next_block:  inc     block_x
         lda     block_x
         cmp     #$13
@@ -1505,7 +1505,7 @@ UpdateLandValue:  jsr     ClearScratchMap
 @copy_row:  sta     map_y
         lda     #$00
 @copy_col:  sta     map_x
-        jsr     ReadMap19_83ED
+        jsr     ReadScratch19
         pha
         cmp     #$00
         beq     @write_copy
@@ -1518,7 +1518,7 @@ UpdateLandValue:  jsr     ClearScratchMap
         bcc     @write_copy
         inc     menu_row
 @write_copy:  pla
-        jsr     WriteMap19_816A
+        jsr     WritePollutionMap
         lda     map_x
         clc
         adc     #$04
@@ -1608,10 +1608,10 @@ UpdateDensityMap:  jsr     ClearScratchMap
         beq     @next_tile
         jsr     ZoneDensityValue
         sta     sim_tmp+1
-        jsr     ReadMap19_83ED
+        jsr     ReadScratch19
         clc
         adc     sim_tmp+1
-        jsr     WriteMap19_83ED
+        jsr     WriteScratch19
         lda     shared_tmp_a
         clc
         adc     map_x
@@ -1729,7 +1729,7 @@ UpdateCrimeMap:  lda     #$00
 @row_loop:  sta     map_y
         lda     #$00
 @col_loop:  sta     map_x
-        jsr     ReadMap19_8000
+        jsr     ReadLandValueMap
         beq     @store_value
         sta     sim_tmp+1
         inc     menu_cursor_timer
@@ -1739,11 +1739,11 @@ UpdateCrimeMap:  lda     #$00
         sec
         sbc     sim_tmp+1
         sta     sim_tmp+1
-        jsr     ReadMap19_821F
+        jsr     ReadPopDensityMap
         clc
         adc     sim_tmp+1
         sta     sim_tmp+1
-        jsr     ReadMap10_8389
+        jsr     ReadPoliceMap
         asl     a
         asl     a
         sta     sim_tmp
@@ -1753,7 +1753,7 @@ UpdateCrimeMap:  lda     #$00
         bcs     @store_value
         lda     #$00
 @store_value:  pha
-        jsr     WriteMap19_80B5
+        jsr     WriteCrimeMap
         pla
         clc
         adc     shared_tmp_a
@@ -1793,7 +1793,7 @@ UpdateCrimeMap:  lda     #$00
         lda     #$40
         jmp     EndMapUpdate
 
-; Selected 19x19 map ($06C4) = (centre + 4 neighbours of $83ED) / 4, max 15
+; Selected 19x19 map ($06C4) = (centre + 4 neighbours of scratch_map) / 4, max 15
 BlurScratchToMap19:  lda     #$00
 @row_loop:  sta     map_y
         lda     #$00
@@ -1801,7 +1801,7 @@ BlurScratchToMap19:  lda     #$00
         lda     #$00
         sta     sim_tmp+1
         jsr     SumScratchNeighbours
-        jsr     ReadMap19_83ED
+        jsr     ReadScratch19
         clc
         adc     sim_tmp+1
         lsr     a
@@ -1822,7 +1822,7 @@ BlurScratchToMap19:  lda     #$00
         bcc     @row_loop
         rts
 
-; Adds the 4 neighbouring 19x19 values of $83ED to $E7
+; Adds the 4 neighbouring 19x19 values of scratch_map to $E7
 SumScratchNeighbours:  lda     map_x
         cmp     #$04
         bcc     @no_left
@@ -1865,14 +1865,14 @@ SumScratchNeighbours:  lda     map_x
         sta     map_y
 @no_down:  rts
 
-; $E7 += 19x19 value of $83ED at the cursor
-AddScratchToE7:  jsr     ReadMap19_83ED
+; $E7 += 19x19 value of scratch_map at the cursor
+AddScratchToE7:  jsr     ReadScratch19
         clc
         adc     sim_tmp+1
         sta     sim_tmp+1
         rts
 
-; $83ED = (4 neighbours of $83ED + selected map's centre) / 4, max 15
+; scratch_map = (4 neighbours of scratch_map + selected map's centre) / 4, max 15
 BlurIntoScratch19:  lda     #$00
 @row_loop:  sta     map_y
         lda     #$00
@@ -1888,7 +1888,7 @@ BlurIntoScratch19:  lda     #$00
         cmp     #$0F
         bcc     @store
         lda     #$0F
-@store:  jsr     WriteMap19_83ED
+@store:  jsr     WriteScratch19
         lda     map_x
         clc
         adc     #$04
@@ -1945,13 +1945,13 @@ SumScratchNeighbours2:  lda     map_x
 @no_down:  rts
 
 ; Copy of AddScratchToE7
-AddScratchToE7b:  jsr     ReadMap19_83ED
+AddScratchToE7b:  jsr     ReadScratch19
         clc
         adc     sim_tmp+1
         sta     sim_tmp+1
         rts
 
-; Selected 10x10 map ($06C4) = (centre + 4 neighbours of 10x10 $83ED) / 4, max 15
+; Selected 10x10 map ($06C4) = (centre + 4 neighbours of 10x10 scratch_map) / 4, max 15
 BlurScratchToMap10:  lda     #$00
 @row_loop:  sta     map_y
         lda     #$00
@@ -1959,7 +1959,7 @@ BlurScratchToMap10:  lda     #$00
         lda     #$00
         sta     sim_tmp+1
         jsr     SumScratch10Neighbours
-        jsr     ReadMap10_83ED
+        jsr     ReadScratch10
         clc
         adc     sim_tmp+1
         lsr     a
@@ -1980,7 +1980,7 @@ BlurScratchToMap10:  lda     #$00
         bcc     @row_loop
         rts
 
-; Adds the 4 neighbouring 10x10 values of $83ED to $E7
+; Adds the 4 neighbouring 10x10 values of scratch_map to $E7
 SumScratch10Neighbours:  lda     map_x
         cmp     #$08
         bcc     @no_left
@@ -2023,14 +2023,14 @@ SumScratch10Neighbours:  lda     map_x
         sta     map_y
 @no_down:  rts
 
-; $E7 += 10x10 value of $83ED at the cursor
-AddScratch10ToE7:  jsr     ReadMap10_83ED
+; $E7 += 10x10 value of scratch_map at the cursor
+AddScratch10ToE7:  jsr     ReadScratch10
         clc
         adc     sim_tmp+1
         sta     sim_tmp+1
         rts
 
-; 10x10 $83ED = (centre + 4 neighbours of the selected 10x10 map) / 2, max 15
+; 10x10 scratch_map = (centre + 4 neighbours of the selected 10x10 map) / 2, max 15
 SpreadMap10ToScratch:  lda     #$00
 @row_loop:  sta     map_y
         lda     #$00
@@ -2045,7 +2045,7 @@ SpreadMap10ToScratch:  lda     #$00
         cmp     #$0F
         bcc     @store
         lda     #$0F
-@store:  jsr     WriteMap10_83ED
+@store:  jsr     WriteScratch10
         lda     map_x
         clc
         adc     #$08
@@ -2108,11 +2108,11 @@ AddMap10ToE7:  jsr     ReadMap10
         sta     sim_tmp+1
         rts
 
-; Zeroes the 181 bytes at $83ED
+; Zeroes the 181 bytes of scratch_map
 ClearScratchMap:  jsr     WramWriteEnable
         ldy     #$00
         tya
-@loop:  sta     $83ED,y
+@loop:  sta     scratch_map,y
         iny
         cpy     #$B5
         bne     @loop
@@ -2355,7 +2355,7 @@ DecayGrowthMap:  lda     #$00
 @row_loop:  sta     map_y
         lda     #$00
 @col_loop:  sta     map_x
-        jsr     ReadMap19_82D4
+        jsr     ReadGrowthMap
         cmp     #$08
         beq     @next
         bcs     @above_8
@@ -2364,7 +2364,7 @@ DecayGrowthMap:  lda     #$00
         bne     @store
 @above_8:  sec
         sbc     #$01
-@store:  jsr     WriteMap19_82D4
+@store:  jsr     WriteGrowthMap
 @next:  lda     map_x
         clc
         adc     #$04
@@ -2382,7 +2382,7 @@ DecayTrafficMap:  lda     #$00
 @row_loop:  sta     map_y
         lda     #$00
 @col_loop:  sta     map_x
-        jsr     ReadMap38_7962
+        jsr     ReadTrafficMap
         cmp     #$03
         bcs     @at_least_3
         lda     #$00
@@ -2395,7 +2395,7 @@ DecayTrafficMap:  lda     #$00
 
 @at_least_10:  sec
         sbc     #$04
-@store:  jsr     WriteMap38_7962
+@store:  jsr     WriteTrafficMap
         lda     map_x
         clc
         adc     #$02
@@ -2459,9 +2459,9 @@ AdvanceTileAnimation:
 TileAnimationNext:
         .byte   $E8,$E9,$EA,$B4
 ; A = (map $8000 - map $816A, at least 0) x 7 - 52 at the cursor; added to residential demand
-LandMinusPollution:  jsr     ReadMap19_816A
+LandMinusPollution:  jsr     ReadPollutionMap
         sta     sim_tmp+1
-        jsr     ReadMap19_8000
+        jsr     ReadLandValueMap
         sec
         sbc     sim_tmp+1
         bcs     @no_underflow
@@ -2487,7 +2487,7 @@ ReturnZero:  lda     #$00
         rts
 
 ; Upgrades the residential tile (or joins two $14 zones into $15/$16 or $17/$18) and adds 1 to the growth map
-GrowResZone:  jsr     ReadMap19_816A
+GrowResZone:  jsr     ReadPollutionMap
         cmp     #$08
         bcs     @done
         jsr     GetMapTile
@@ -2501,7 +2501,7 @@ GrowResZone:  jsr     ReadMap19_816A
         tya
         jmp     SetMapTile
 
-@houses_full:  jsr     ReadMap19_821F
+@houses_full:  jsr     ReadPopDensityMap
         cmp     #$04
         bcc     @done
         lda     #$00
@@ -2621,7 +2621,7 @@ GrowComZone:  jsr     GetMapTile
         sta     map_x
         rts
 
-@upgrade_level:  jsr     ReadMap19_8000
+@upgrade_level:  jsr     ReadLandValueMap
         lsr     a
         cmp     zone_level
         bcc     @done
@@ -2864,15 +2864,15 @@ SetIndTile:  sta     sim_tmp
 
 ; Adds A (+1 or -1) to the 19x19 map $82D4 at the cursor
 AddToGrowthMap:  sta     sim_tmp+1
-        jsr     ReadMap19_82D4
+        jsr     ReadGrowthMap
         clc
         adc     sim_tmp+1
-        jmp     WriteMap19_82D4
+        jmp     WriteGrowthMap
 
 ; $06C3 = 0-3 from (map $8000 - map $816A) at the cursor (limits 2, 5, 9)
-GetLandClass:  jsr     ReadMap19_816A
+GetLandClass:  jsr     ReadPollutionMap
         sta     sim_tmp+1
-        jsr     ReadMap19_8000
+        jsr     ReadLandValueMap
         sec
         sbc     sim_tmp+1
         ldx     #$00
@@ -2888,41 +2888,41 @@ GetLandClass:  jsr     ReadMap19_816A
 @store:  stx     land_class
         rts
 
-; Reads the 19x19 map picked by $06C4 (0 $816A, 1 $82D4, 2 $821F, 3 $80B5, 4 $8000, 5 $83ED)
+; Reads the 19x19 map picked by $06C4 (0 pollution, 1 growth, 2 population density, 3 crime, 4 land value, 5 scratch)
 ReadMap19Selected:  ldy     map_select
-        beq     ReadMap19_816A
+        beq     ReadPollutionMap
         dey
-        beq     ReadMap19_82D4
+        beq     ReadGrowthMap
         dey
-        beq     ReadMap19_821F
+        beq     ReadPopDensityMap
         dey
-        beq     ReadMap19_80B5
+        beq     ReadCrimeMap
         dey
-        beq     ReadMap19_8000
-        bne     ReadMap19_83ED
-ReadMap19_816A:
-        ldx     #$6A
-        ldy     #$81
+        beq     ReadLandValueMap
+        bne     ReadScratch19
+ReadPollutionMap:
+        ldx     #<pollution_map
+        ldy     #>pollution_map
         bne     ReadMap19
-ReadMap19_82D4:
-        ldx     #$D4
-        ldy     #$82
+ReadGrowthMap:
+        ldx     #<growth_map
+        ldy     #>growth_map
         bne     ReadMap19
-ReadMap19_821F:
-        ldx     #$1F
-        ldy     #$82
+ReadPopDensityMap:
+        ldx     #<pop_density_map
+        ldy     #>pop_density_map
         bne     ReadMap19
-ReadMap19_80B5:
-        ldx     #$B5
-        ldy     #$80
+ReadCrimeMap:
+        ldx     #<crime_map
+        ldy     #>crime_map
         bne     ReadMap19
-ReadMap19_8000:
-        ldx     #$00
-        ldy     #$80
+ReadLandValueMap:
+        ldx     #<land_value_map
+        ldy     #>land_value_map
         bne     ReadMap19
-ReadMap19_83ED:
-        ldx     #$ED
-        ldy     #$83
+ReadScratch19:
+        ldx     #<scratch_map
+        ldy     #>scratch_map
 ; X/Y = base of a 19x19 nibble map; reads the value for the cursor
 ReadMap19:
         tya
@@ -2943,9 +2943,9 @@ ReadMap19:
         jmp     ReadMapNibble
 
 ; 38x38 nibble map
-ReadMap38_7962:
-        ldx     #$62
-        ldy     #$79
+ReadTrafficMap:
+        ldx     #<traffic_map
+        ldy     #>traffic_map
         tya
         pha
         txa
@@ -2964,17 +2964,17 @@ ReadMap38_7962:
 ; 10x10 nibble map chosen by $06C4
 ReadMap10:
         ldy     map_select
-        beq     ReadMap10_8389
+        beq     ReadPoliceMap
         dey
-        beq     ReadMap10_83BB
-ReadMap10_83ED:  ldx     #$ED
-        ldy     #$83
+        beq     ReadFireMap
+ReadScratch10:  ldx     #<scratch_map
+        ldy     #>scratch_map
         bne     ReadMap10XY
-ReadMap10_8389:  ldx     #$89
-        ldy     #$83
+ReadPoliceMap:  ldx     #<police_map
+        ldy     #>police_map
         bne     ReadMap10XY
-ReadMap10_83BB:  ldx     #$BB
-        ldy     #$83
+ReadFireMap:  ldx     #<fire_map
+        ldy     #>fire_map
 ; X/Y = base of a 10x10 nibble map; reads the value for the cursor (the 10x10 twin of ReadMap19)
 ReadMap10XY:  tya
         pha
@@ -3079,34 +3079,34 @@ CountFlag4InBlock:  lda     block_y
 
 ; Writes A (max 15) to the 19x19 map picked by $06C4, like ReadMap19Selected
 WriteMap19Selected:  ldy     map_select
-        beq     WriteMap19_816A
+        beq     WritePollutionMap
         dey
-        beq     WriteMap19_82D4
+        beq     WriteGrowthMap
         dey
-        beq     WriteMap19_821F
+        beq     WritePopDensityMap
         dey
-        beq     WriteMap19_80B5
+        beq     WriteCrimeMap
         dey
-        beq     WriteMap19_8000
-        bne     WriteMap19_83ED
-WriteMap19_816A:  ldx     #$6A
-        ldy     #$81
+        beq     WriteLandValueMap
+        bne     WriteScratch19
+WritePollutionMap:  ldx     #<pollution_map
+        ldy     #>pollution_map
         bne     WriteMap19
-WriteMap19_82D4:  ldx     #$D4
-        ldy     #$82
+WriteGrowthMap:  ldx     #<growth_map
+        ldy     #>growth_map
         bne     WriteMap19
 ; Not in the candidate list (reached only by a branch), named to match the others
-WriteMap19_821F:  ldx     #$1F
-        ldy     #$82
+WritePopDensityMap:  ldx     #<pop_density_map
+        ldy     #>pop_density_map
         bne     WriteMap19
-WriteMap19_80B5:  ldx     #$B5
-        ldy     #$80
+WriteCrimeMap:  ldx     #<crime_map
+        ldy     #>crime_map
         bne     WriteMap19
-WriteMap19_8000:  ldx     #$00
-        ldy     #$80
+WriteLandValueMap:  ldx     #<land_value_map
+        ldy     #>land_value_map
         bne     WriteMap19
-WriteMap19_83ED:  ldx     #$ED
-        ldy     #$83
+WriteScratch19:  ldx     #<scratch_map
+        ldy     #>scratch_map
 ; X/Y = base of a 19x19 nibble map; writes A (max 15) for the cursor
 WriteMap19:  cmp     #$10
         bcc     @clamped
@@ -3130,8 +3130,8 @@ WriteMap19:  cmp     #$10
         jmp     WriteMapNibble
 
 ; Writes A (max 15) to the 38x38 map at the cursor
-WriteMap38_7962:  ldx     #$62
-        ldy     #$79
+WriteTrafficMap:  ldx     #<traffic_map
+        ldy     #>traffic_map
         cmp     #$10
         bcc     @clamped
         lda     #$0F
@@ -3153,17 +3153,17 @@ WriteMap38_7962:  ldx     #$62
 
 ; Writes A (max 15) to the 10x10 map picked by $06C4, like ReadMap10
 WriteMap10:  ldy     map_select
-        beq     WriteMap10_8389
+        beq     WritePoliceMap
         dey
-        beq     WriteMap10_83BB
-WriteMap10_83ED:  ldx     #$ED
-        ldy     #$83
+        beq     WriteFireMap
+WriteScratch10:  ldx     #<scratch_map
+        ldy     #>scratch_map
         bne     WriteMap10XY
-WriteMap10_8389:  ldx     #$89
-        ldy     #$83
+WritePoliceMap:  ldx     #<police_map
+        ldy     #>police_map
         bne     WriteMap10XY
-WriteMap10_83BB:  ldx     #$BB
-        ldy     #$83
+WriteFireMap:  ldx     #<fire_map
+        ldy     #>fire_map
 ; X/Y = base of a 10x10 nibble map; writes A (max 15) for the cursor
 WriteMap10XY:  cmp     #$10
         bcc     @clamped
@@ -3279,7 +3279,7 @@ CheckTrafficAt:  lda     map_x
         pha
         stx     map_x
         sty     map_y
-        jsr     ReadMap38_7962
+        jsr     ReadTrafficMap
         cmp     #$0A
         bcc     @restore
         lda     #$18
@@ -3986,10 +3986,10 @@ MeasureTraffic:  ldy     #$00
 @row_loop:  sta     map_y
         lda     #$00
 @col_loop:  sta     map_x
-        jsr     ReadMap19_8000
+        jsr     ReadLandValueMap
         cmp     #$00
         beq     @next
-        jsr     ReadMap38_7962
+        jsr     ReadTrafficMap
         clc
         adc     shared_tmp_a
         sta     shared_tmp_a

@@ -18,7 +18,7 @@ bank 4 at `$6000`, so it has 16 KiB of work RAM:
 | Address | Contents |
 |---------|----------|
 | `$6000`–`$768F` | `city_map`: 76 × 76 tiles, one byte each, row by row |
-| `$7962`… | `traffic_map`: 38 × 38 values (one per 2 × 2 tiles), read by `ReadMap38_7962` |
+| `$7962`… | `traffic_map`: 38 × 38 values (one per 2 × 2 tiles), read by `ReadTrafficMap` |
 | `$8000`, `$80B5`, `$816A`, `$821F`, `$82D4` | five 19 × 19 maps (one per 4 × 4 tiles), 181 bytes each: `land_value_map`, `crime_map`, `pollution_map`, `pop_density_map`, `growth_map` |
 | `$8389`, `$83BB` | `police_map`, `fire_map`: 10 × 10 (one per 8 × 8 tiles), chosen by `$06C4` |
 | `$83ED`… | `SpreadPower`'s list of tiles to visit |

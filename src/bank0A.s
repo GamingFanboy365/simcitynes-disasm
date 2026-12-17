@@ -37,11 +37,11 @@
 .export AdvisorNeedFireDept, AdvisorNeedPolice, AdvisorNoCheck11
 .export AdvisorHighTax, AdvisorLowRoadFunding, AdvisorLowFireFunding
 .export AdvisorLowPoliceFunding, AdvisorNoRequest2, PackedScreenA
-.export PackedScreenB, Bank0A_Filler, Sfx9800, Sfx9818, Sfx9800TriNotes
-.export Sfx9800Sq2Notes, Sfx9840, Sfx9857, Sfx9877, Sfx9880, Sfx9877TriNotes
-.export Sfx98AD, Sfx98BB, Sfx98ADTriNotes, SfxDispatch, Sfx2_02Start
-.export Sfx2_02Step, Sfx2_01Start, Sfx2_01Step, Sfx2_04Start, Sfx2_04Step
-.export Sfx2_04Periods, Sfx2_30Noise, Sfx2_30Start, Sfx2_30Step
+.export PackedScreenB, Bank0A_Filler, Sfx08Start, Sfx08Step, Sfx08TriNotes
+.export Sfx08Sq2Notes, SfxUnusedStart, SfxUnusedStep, Sfx20Start, Sfx20Step
+.export Sfx20TriNotes, Sfx40Start, Sfx40Step, Sfx40TriNotes, SfxDispatch
+.export Sfx2_02Start, Sfx2_02Step, Sfx2_01Start, Sfx2_01Step, Sfx2_04Start
+.export Sfx2_04Step, Sfx2_04Periods, Sfx2_30Noise, Sfx2_30Start, Sfx2_30Step
 .export Sfx2_08Start, Sfx2_08Step, Sfx2_08Vols, Sfx2_08Periods, Sfx2_10Start
 .export Sfx2_10Step, Sfx2_10TriLinear, Sfx2_10Sq2Vol, Sfx2_20Start
 .export Sfx2_20Step, Sfx2_40Start, Sfx2_40Step, Sfx2_80Start, Sfx2_80Step
@@ -395,13 +395,13 @@ SpreadPower:
         ldy     power_stack_count
         lda     power_stack_count+1
         beq     @low_half
-        ldx     $83ED,y
-        lda     $86ED,y
+        ldx     power_stack_x2,y
+        lda     power_stack_y2,y
         jmp     @have_tile
 
 @low_half:
-        ldx     $84ED,y
-        lda     $85ED,y
+        ldx     power_stack_x,y
+        lda     power_stack_y,y
 @have_tile:
         stx     map_x
         sta     map_y
@@ -508,16 +508,16 @@ PushPowerTile:
         cpx     #$00
         beq     @low_half
         lda     map_x
-        sta     $83ED,y
+        sta     power_stack_x2,y
         lda     map_y
-        sta     $86ED,y
+        sta     power_stack_y2,y
         jmp     @done
 
 @low_half:
         lda     map_x
-        sta     $84ED,y
+        sta     power_stack_x,y
         lda     map_y
-        sta     $85ED,y
+        sta     power_stack_y,y
 @done:  jmp     WramWriteDisable
 
 ; Sets the cursor tile's bit in the power bitmap
@@ -2881,7 +2881,7 @@ Bank0A_Filler:
 
 .segment "BANK0A_SOUND"
 
-Sfx9800:
+Sfx08Start:
         sty     sfx_current
         lda     #$0A
         sta     sfx_timer
@@ -2892,27 +2892,27 @@ Sfx9800:
         sta     SQ2_VOL
         lda     #$D7
         sta     SQ2_SWEEP
-Sfx9818:
+Sfx08Step:
         ldy     sfx_timer
-        lda     Sfx9800TriNotes,y
+        lda     Sfx08TriNotes,y
         jsr     PlayNoteTri
         ldy     sfx_timer
-        lda     Sfx9800Sq2Notes,y
+        lda     Sfx08Sq2Notes,y
         jsr     PlayNoteSq2
         dec     sfx_timer
-        bne     Sfx9800TriNotes
+        bne     Sfx08TriNotes
         lda     #$00
         sta     sfx_current
         jsr     SfxDone
-; The RTS before Sfx9800Sq2Notes; read with Y = 1-10, so the triangle notes are that table one byte earlier
-Sfx9800TriNotes:
+; The RTS before Sfx08Sq2Notes; read with Y = 1-10, so the triangle notes are that table one byte earlier
+Sfx08TriNotes:
         rts
 
-Sfx9800Sq2Notes:
+Sfx08Sq2Notes:
         .byte   $02,$3E,$3A,$36,$46,$3C,$02,$46
         .byte   $46,$3C,$34,$34
 ; Never reached: its jump pair in bank $00 ($A4A9) is past the last request bit
-Sfx9840:
+SfxUnusedStart:
         jsr     SfxDone
         sty     sfx_current
         lda     unused_sfx_timer
@@ -2924,8 +2924,8 @@ Sfx9840:
         sta     SQ2_VOL
         lda     #$7F
         sta     SQ2_SWEEP
-; Never reached (see Sfx9840)
-Sfx9857:
+; Never reached (see SfxUnusedStart)
+SfxUnusedStep:
         lda     unused_sfx_timer
         asl     a
         asl     a
@@ -2946,47 +2946,47 @@ Sfx9857:
 @still_playing:
         rts
 
-Sfx9877:
+Sfx20Start:
         jsr     SilenceForSfx
         sty     sfx_current
         lda     #$14
         sta     sfx_timer
-Sfx9880:
+Sfx20Step:
         lda     #$07
         sta     TRI_LINEAR
         ldy     sfx_timer
-        lda     Sfx9877TriNotes,y
+        lda     Sfx20TriNotes,y
         jsr     PlayNoteTri
         dec     sfx_timer
-        bne     Sfx9877TriNotes
+        bne     Sfx20TriNotes
         lda     #$00
         sta     sfx_current
         jsr     SfxDone
 ; The RTS before 20 triangle notes; read with Y = 1-20
-Sfx9877TriNotes:
+Sfx20TriNotes:
         rts
 
         .byte   $02,$68,$68,$68,$02,$18,$18,$18
         .byte   $02,$0E,$0E,$0E,$02,$08,$08,$08
         .byte   $02,$04,$04,$04
-Sfx98AD:
+Sfx40Start:
         jsr     SilenceForSfx
         sty     sfx_current
         lda     #$14
         sta     sfx_timer
         lda     #$07
         sta     TRI_LINEAR
-Sfx98BB:
+Sfx40Step:
         ldy     sfx_timer
-        lda     Sfx98ADTriNotes,y
+        lda     Sfx40TriNotes,y
         jsr     PlayNoteTri
         dec     sfx_timer
-        bne     Sfx98ADTriNotes
+        bne     Sfx40TriNotes
         lda     #$00
         sta     sfx_current
         jsr     SfxDone
 ; The RTS before 20 triangle notes; read with Y = 1-20
-Sfx98ADTriNotes:
+Sfx40TriNotes:
         rts
 
         .byte   $02,$16,$16,$16,$02,$1A,$1A,$1A

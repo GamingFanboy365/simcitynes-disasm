@@ -12,3 +12,8 @@ symbol hist100_ind
 symbol hist100_crime
 symbol hist100_funds
 symbol hist100_cashflow
+# SpreadPower's list of tiles to visit (PRG RAM bank 0)
+symbol power_stack_x
+symbol power_stack_y
+symbol power_stack_x2
+symbol power_stack_y2

@@ -39,7 +39,7 @@ No dead address ran in any run.
 | `$06` | `$8097` | `Unused8097` | — |
 | `$09` | `$A635` | `ldx #$C0` in `MapScreenWhileDrawing` | `MapScreenWhileDrawing` (1,880) |
 | `$09` | `$A6E1` | second sequence in `NextMapDrawRow` | `NextMapDrawRow` (418) |
-| `$0A` | `$9840`, `$9857` | `Sfx9840` / `Sfx9857`, the unreferenced sound effect | — |
+| `$0A` | `$9840`, `$9857` | `SfxUnusedStart` / `SfxUnusedStep`, the unreferenced sound effect | — |
 | `$0A` | `$B1D9` | `PracticeGoalCheck` | `CheckPracticeMessages` (9,875) |
 | `$0B` | `$B35F` | `UnusedBlockDistance` | — |
 | `$0B` | `$BB48` | second way into the fire disaster | `HandleDisasters` (9,856) |
