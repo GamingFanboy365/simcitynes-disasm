@@ -26,6 +26,10 @@ confirmed it moves to the bank page or to
 
 ## Dead code inside routines
 
+None of these ran in about 5.9 million frames of random play in FCEUX (see
+[dead-code-check.md](dead-code-check.md)). The two bank `$09` spots were
+only partly covered there.
+
 - Bank `$03`: `$A75C`–`$A75F` (after a `jmp`) and `$BA01`–`$BA06` (after an
   always-taken branch).
 - Bank `$09`, `NextMapDrawRow`: after `sta main_thread_busy` / `bne @done`,
@@ -86,7 +90,9 @@ reasoning stays visible.
   can wrap funds* in the wiki), but then the 3-byte value looks huge to
   `BudgetFits`, which reads it unsigned, so `TrimBudget` is never called.
   When one row is raised, the budget fitted before, so the overspend is at
-  most that row's own increase, which the first step covers.
+  most that row's own increase, which the first step covers. In random play
+  in FCEUX, `TrimBudget` ran 12 times in 4 runs and returned each time
+  ([dead-code-check.md](dead-code-check.md)).
 - **`$15` during earthquakes:** no clash seen. In FCEUX, San Francisco with
   earthquakes forced through `disaster_request` (`$33`) and the monster
   running: the scanline-38 IRQ wrote `$15` 512 times, and the code it
