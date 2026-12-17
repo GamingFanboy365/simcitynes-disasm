@@ -5,19 +5,19 @@
 A000 SoundInitEntry ; Far-called by Reset
 A003 SoundFrame ; Called by Nmi every frame: music, then both sets of effects; clears the request bytes
 A014 @dmc_allowed
-A026 SoundInit
-A043 MusicStop
+A026 SoundInit ; Called through SoundInitEntry: frame counter mode $40, DMC rate and level 0, music_fade_timer 0, enables the four tone channels in APUSTATUS
+A043 MusicStop ; Request bit 7, or a 0 in SongOrder: clears song_position, current_song and the fade timer, silences the triangle, then ApuRestart
 A050 ApuRestart ; Writes 0, then $0F, to APUSTATUS
 A05B UpdateMusic ; Reacts to a request in $F0, or keeps the current song going
 A066 @continue_song
 A069 @new_request
-A089 StartSong
+A089 StartSong ; Restarts the APU channels and starts current_song from the beginning (falls into FindSongStart)
 A08F FindSongStart ; Turns the request bits into an index into SongStarts
 A09D @group_40
 A0A1 @no_group
 A0A3 @scan_bits
 A0A4 @scan_loop
-A0AE NextPattern
+A0AE NextPattern ; Y = song position: reads SongOrder; 0 stops the music, $FF repeats the song, $FE changes the request bits and restarts, else loads that pattern header
 A0BE @not_repeat
 A0CC @not_bit6
 A0D7 @keep_bits
@@ -66,22 +66,22 @@ A3AE @long_note
 A3B3 @long_base_loop
 A3CB @upper_half
 A3CE @done
-A3CF PitchWobble
+A3CF PitchWobble ; Called by MusicStep: A = note age, X = low period byte; from age $19 on returns X+1 or X-1, switching every 8 frames (bit 3 of the age)
 A3DD @raise
 A3DE @done
-A3DF PitchSlide
+A3DF PitchSlide ; MusicStep, slide notes: A = note age, X = low period byte, Y = channel offset; adds 2 (age bit 3 clear) or subtracts 2, into sq1_period_lo,y
 A3ED @slide_down
 A3F5 @store
 A3F9 ApplyFade ; Lowers the volume while $07FB counts down between songs
 A417 @store_vol
 A41E @done
 A41F UnusedSweepWrite 5 ; ldy #$7F / sty SQ1_SWEEP; nothing reaches it
-A424 PlayNoteSq1
+A424 PlayNoteSq1 ; A = note: plays it on pulse 1 (X = 0, falls into PlayNote)
 A426 PlayNote ; A = note, X = channel register offset
 A435 WriteNoteHi ; tail of PlayNote: ORs $08 into A and writes the channel's HI register (X = offset); PlayRest jumps here with A = 0
-A43B PlayNoteSq2
-A43F PlayNoteTri
-A443 PlayRest
+A43B PlayNoteSq2 ; A = note: plays it on pulse 2 through PlayNote (X = 4)
+A43F PlayNoteTri ; A = note: plays it on the triangle through PlayNote (X = 8)
+A443 PlayRest ; X = channel offset: writes $50 to its VOL register and a zero period; PlayNote goes here when the note's low period byte is 0
 A44F UpdateSfx ; Starts the effect whose bit is set in $F1, or continues the one in $F4
 A485 @start_10
 A488 @step_10
@@ -96,33 +96,33 @@ A4A0 @step_08
 A4A3 @start_02
 A4A6 @step_02
 A4A9 UnusedSfxJumps 6 ; jmp $9840 / jmp $9857: an eighth effect that no request bit reaches
-A4AF Sfx01Start
-A4C7 Sfx01Step
+A4AF Sfx01Start ; sfx_request bit 0: 2-frame effect on pulse 2 and the triangle (falls into Sfx01Step)
+A4C7 Sfx01Step ; Each frame of effect $01: plays note $6E on the triangle and pulse 2; SfxDone when sfx_timer runs out
 A4DC @done
-A4DD Sfx02Start
-A4F5 Sfx02Step
+A4DD Sfx02Start ; sfx_request bit 1: 24-frame effect on pulse 2 and the triangle (falls into Sfx02Step)
+A4F5 Sfx02Step ; Each frame of effect $02: triangle low period from Sfx02Pitches by sfx_timer; a 0 entry also zeroes pulse 2's low period; SfxDone at the end
 A505 @gap
 A507 @write_regs
 A51B @done
-A51C Sfx02Pitches 24
-A534 Sfx10Start
-A547 Sfx10Step
+A51C Sfx02Pitches 24 ; Triangle low periods for effect $02 ($D4 = tone, 0 = gap), read with Y = sfx_timer, 24 down to 1
+A534 Sfx10Start ; sfx_request bit 4: 63-frame effect on pulse 2 and the triangle (falls into Sfx10Step)
+A547 Sfx10Step ; Each frame of effect $10: pulse 2 and triangle low periods = low nibble of sfx_timer x 16 (inverted when timer bit 4 is clear); timer drops by 2
 A556 @no_invert
 A573 @done
-A574 Sfx04Start
-A587 Sfx04Step
+A574 Sfx04Start ; sfx_request bit 2: 3-frame effect on pulse 2 and the triangle (falls into Sfx04Step)
+A587 Sfx04Step ; Each frame of effect $04: triangle note from Sfx04TriNotes and pulse 2 note from Sfx04Notes, both by sfx_timer (3 down to 1)
 A5A2 Sfx04TriNotes ; The RTS before Sfx04Notes; read with Y = 1-3, so the triangle notes are that table one byte earlier
-A5A3 Sfx04Notes 4
-A5A7 SoundFiller1 89
+A5A3 Sfx04Notes 4 ; Pulse 2 notes for effect $04, read with Y = sfx_timer 1-3
+A5A7 SoundFiller1 89 ; Unused: 89 bytes of $FF
 A600 SongStarts 15 ; Index into SongOrder for each song
 A60F SongOrder 50 ; Pattern header offsets; 0 = stop, $FF = repeat, $FE = next variant
-A641 SoundFiller2 15
+A641 SoundFiller2 15 ; Unused: 15 bytes of $FF
 A650 PatternHeaders 246 ; 35 headers of 7 bytes from $A651: length offset, data pointer, channel offsets, instrument
-A746 PatternData 5096
-BB2E SoundFiller3 82
+A746 PatternData 5096 ; The note streams of every pattern, one per channel; PatternHeaders point into it (format in docs/bank00.md)
+BB2E SoundFiller3 82 ; Unused: 82 bytes of $FF
 BB80 DrawBanner ; Draws the 3-row title for message $D8 next to the scroll position
 BB84 @row_loop
-BBAE BannerPosition
+BBAE BannerPosition ; Called by DrawBanner: nametable offset of row tmp0+1 in tmp4 (from the scroll, wrapping), and the row length split at the right edge in tmp6/tmp6+1
 BBBC @row_ok
 BBCA @col_ok
 BBE0 @fits
@@ -130,9 +130,9 @@ BBE8 @calc_addr
 BC03 QueueBannerRow ; Adds one row to the PPU queue, split in two if it wraps
 BC1B @copy_loop
 BC49 @done
-BC4C BannerColumn 36
-BC70 BannerLength 36
-BC94 BannerRowLo 108
-BD00 BannerRowHi 108
+BC4C BannerColumn 36 ; Starting column of each title (added to scroll_x / 2), indexed by banner_number
+BC70 BannerLength 36 ; Width in tiles of each title, indexed by banner_number
+BC94 BannerRowLo 108 ; Low bytes of the pointers into BannerText, indexed by banner_number x 3 + row
+BD00 BannerRowHi 108 ; High bytes of the pointers into BannerText, indexed by banner_number x 3 + row
 BD6C BannerText 438 ; Three rows per title; the middle row is ASCII
-BF22 Bank00Filler 222
+BF22 Bank00Filler 222 ; Unused: 222 bytes of $FF to the end of the bank

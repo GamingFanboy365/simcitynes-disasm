@@ -15,6 +15,7 @@
 
 .segment "BANK04"
 
+; Picks a palette for banner_number
 BannerPalette:
         lda     banner_number
         cmp     #$08

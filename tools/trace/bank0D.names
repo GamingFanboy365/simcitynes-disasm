@@ -12,16 +12,16 @@ A058 Mode15SwapCursorArea ; Mode $15 handler: if the cursor is off the map, move
 A06C @on_map
 A084 @done
 A087 PlaySfx02 ; Sets sfx_request bit 1
-A089 SetSfxRequest
+A089 SetSfxRequest ; Stores A in sfx_request; shared tail of the PlaySfx routines
 A08C SetMusicRequest ; sta music_request / rts. Nothing calls it
-A08F SetSfx2Request
-A092 PlaySfx2_08
-A096 PlaySfx2_04
-A09A PlaySfx01
-A09E PlaySfx04
-A0A2 PlaySfx08
-A0A6 PlaySfx2_20
-A0AA PlaySfx2_40
+A08F SetSfx2Request ; Stores A in sfx2_request; shared tail of the PlaySfx2_ routines
+A092 PlaySfx2_08 ; Sets sfx2_request bit 3 (10-frame noise burst); UseToolZero plays it for a one-tile tool
+A096 PlaySfx2_04 ; Sets sfx2_request bit 2 (122-frame falling noise); UseToolZero plays it for a tool larger than one tile
+A09A PlaySfx01 ; Sets sfx_request bit 0 (2-frame effect); played by PickMenuItem
+A09E PlaySfx04 ; Sets sfx_request bit 2 (3-frame effect); played by ModeUseTool after placing tiles
+A0A2 PlaySfx08 ; Sets sfx_request bit 3 (10-frame effect in bank $0A); played by ModeUseTool after placing tiles
+A0A6 PlaySfx2_20 ; Sets sfx2_request bit 5 (20-frame sweep); played by ModeSelectIcon when a new tool is chosen
+A0AA PlaySfx2_40 ; Sets sfx2_request bit 6 (10-frame sweep); played by ChooseTool0BVariant and ChooseTool0CVariant
 A0AE QueueTileRowDF ; Queues 32 tiles of $DF to the nametable row ($3E/2+27) mod 30. Tentative: blanks the row just below the visible screen
 A0BA @have_row
 A0E7 @fill_loop

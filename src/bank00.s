@@ -20,6 +20,7 @@
 
 .segment "BANK00"
 
+; Far-called by Reset
 SoundInitEntry:
         jmp     SoundInit
 
@@ -42,6 +43,7 @@ SoundFrame:
         sta     sfx2_request
         rts
 
+; Called through SoundInitEntry: frame counter mode $40, DMC rate and level 0, music_fade_timer 0, enables the four tone channels in APUSTATUS
 SoundInit:
         lda     #$40
         sta     JOY2_FRAMECTR
@@ -56,6 +58,7 @@ SoundInit:
         sta     APUSTATUS
         rts
 
+; Request bit 7, or a 0 in SongOrder: clears song_position, current_song and the fade timer, silences the triangle, then ApuRestart
 MusicStop:
         lda     #$00
         sta     song_position
@@ -98,6 +101,7 @@ UpdateMusic:
         lda     #$C0
         sta     music_fade_timer
         bne     @continue_song
+; Restarts the APU channels and starts current_song from the beginning (falls into FindSongStart)
 StartSong:
         lda     current_song
         jsr     ApuRestart
@@ -126,6 +130,7 @@ FindSongStart:
         lda     SongStarts,y
         sta     song_position
         tay
+; Y = song position: reads SongOrder; 0 stops the music, $FF repeats the song, $FE changes the request bits and restarts, else loads that pattern header
 NextPattern:
         lda     SongStarts,y
         beq     MusicStop
@@ -538,6 +543,7 @@ GetEnvelope:
         lda     EnvelopesLong+256,y
 @done:  rts
 
+; Called by MusicStep: A = note age, X = low period byte; from age $19 on returns X+1 or X-1, switching every 8 frames (bit 3 of the age)
 PitchWobble:
         sec
         cmp     #$19
@@ -552,6 +558,7 @@ PitchWobble:
 @raise: inx
 @done:  rts
 
+; MusicStep, slide notes: A = note age, X = low period byte, Y = channel offset; adds 2 (age bit 3 clear) or subtracts 2, into sq1_period_lo,y
 PitchSlide:
         and     #$08
         bne     @slide_down
@@ -601,6 +608,7 @@ ApplyFade:
 ; ldy #$7F / sty SQ1_SWEEP; nothing reaches it
 UnusedSweepWrite:
         .byte   $A0,$7F,$8C,$01,$40
+; A = note: plays it on pulse 1 (X = 0, falls into PlayNote)
 PlayNoteSq1:
         ldx     #$00
 ; A = note, X = channel register offset
@@ -617,12 +625,15 @@ WriteNoteHi:
         sta     SQ1_HI,x
         rts
 
+; A = note: plays it on pulse 2 through PlayNote (X = 4)
 PlayNoteSq2:
         ldx     #$04
         bne     PlayNote
+; A = note: plays it on the triangle through PlayNote (X = 8)
 PlayNoteTri:
         ldx     #$08
         bne     PlayNote
+; X = channel offset: writes $50 to its VOL register and a zero period; PlayNote goes here when the note's low period byte is 0
 PlayRest:
         lda     #$50
         sta     SQ1_VOL,x
@@ -702,6 +713,7 @@ UpdateSfx:
 ; jmp $9840 / jmp $9857: an eighth effect that no request bit reaches
 UnusedSfxJumps:
         .byte   $4C,$40,$98,$4C,$57,$98
+; sfx_request bit 0: 2-frame effect on pulse 2 and the triangle (falls into Sfx01Step)
 Sfx01Start:
         sty     sfx_current
         lda     #$02
@@ -713,6 +725,7 @@ Sfx01Start:
         sta     SQ2_VOL
         lda     #$7F
         sta     SQ2_SWEEP
+; Each frame of effect $01: plays note $6E on the triangle and pulse 2; SfxDone when sfx_timer runs out
 Sfx01Step:
         lda     #$6E
         jsr     PlayNoteTri
@@ -725,6 +738,7 @@ Sfx01Step:
         sta     sfx_current
 @done:  rts
 
+; sfx_request bit 1: 24-frame effect on pulse 2 and the triangle (falls into Sfx02Step)
 Sfx02Start:
         sty     sfx_current
         lda     #$18
@@ -736,6 +750,7 @@ Sfx02Start:
         sta     SQ2_SWEEP
         lda     #$96
         sta     SQ2_VOL
+; Each frame of effect $02: triangle low period from Sfx02Pitches by sfx_timer; a 0 entry also zeroes pulse 2's low period; SfxDone at the end
 Sfx02Step:
         ldy     sfx_timer
         lda     Sfx02Pitches,y
@@ -756,10 +771,12 @@ Sfx02Step:
         jsr     SfxDone
 @done:  rts
 
+; Triangle low periods for effect $02 ($D4 = tone, 0 = gap), read with Y = sfx_timer, 24 down to 1
 Sfx02Pitches:
         .byte   $D4,$D4,$D4,$D4,$D4,$D4,$D4,$D4
         .byte   $D4,$D4,$D4,$D4,$00,$00,$00,$00
         .byte   $00,$00,$D4,$D4,$D4,$D4,$D4,$D4
+; sfx_request bit 4: 63-frame effect on pulse 2 and the triangle (falls into Sfx10Step)
 Sfx10Start:
         jsr     SilenceForSfx
         sty     sfx_current
@@ -769,6 +786,7 @@ Sfx10Start:
         sta     SQ2_VOL
         lda     #$7F
         sta     SQ2_SWEEP
+; Each frame of effect $10: pulse 2 and triangle low periods = low nibble of sfx_timer x 16 (inverted when timer bit 4 is clear); timer drops by 2
 Sfx10Step:
         lda     #$01
         sta     TRI_LINEAR
@@ -794,6 +812,7 @@ Sfx10Step:
         jsr     SfxDone
 @done:  rts
 
+; sfx_request bit 2: 3-frame effect on pulse 2 and the triangle (falls into Sfx04Step)
 Sfx04Start:
         sty     sfx_current
         lda     #$03
@@ -803,6 +822,7 @@ Sfx04Start:
         sta     TRI_LINEAR
         lda     #$83
         sta     SQ2_VOL
+; Each frame of effect $04: triangle note from Sfx04TriNotes and pulse 2 note from Sfx04Notes, both by sfx_timer (3 down to 1)
 Sfx04Step:
         ldy     sfx_timer
         lda     Sfx04TriNotes,y
@@ -819,8 +839,10 @@ Sfx04Step:
 Sfx04TriNotes:
         rts
 
+; Pulse 2 notes for effect $04, read with Y = sfx_timer 1-3
 Sfx04Notes:
         .byte   $30,$32,$30,$2E
+; Unused: 89 bytes of $FF
 SoundFiller1:
         .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
         .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
@@ -847,6 +869,7 @@ SongOrder:
         .byte   $A2,$A9,$FF,$B0,$FE,$B7,$BE,$C5
         .byte   $CC,$D3,$FF,$DA,$FE,$E1,$FF,$E8
         .byte   $FE,$EF
+; Unused: 15 bytes of $FF
 SoundFiller2:
         .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
         .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF
@@ -883,6 +906,7 @@ PatternHeaders:
         .byte   $00,$12,$BC,$BA,$2F,$41,$40,$00
         .byte   $24,$26,$AB,$05,$09,$00,$0D,$24
         .byte   $35,$AB,$1E,$3B,$22,$49
+; The note streams of every pattern, one per channel; PatternHeaders point into it (format in docs/bank00.md)
 PatternData:
         .byte   $81,$0A,$30,$08,$2A,$0A,$30,$08
         .byte   $2A,$0A,$30,$08,$2A,$0A,$30,$08
@@ -1521,6 +1545,7 @@ PatternData:
         .byte   $3E,$02,$02,$26,$02,$3E,$3C,$02
         .byte   $02,$24,$02,$3C,$38,$02,$3C,$3E
         .byte   $02,$42,$02,$02,$38,$42,$02,$02
+; Unused: 82 bytes of $FF
 SoundFiller3:
         .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
         .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
@@ -1559,6 +1584,7 @@ DrawBanner:
         bpl     @row_loop
         rts
 
+; Called by DrawBanner: nametable offset of row tmp0+1 in tmp4 (from the scroll, wrapping), and the row length split at the right edge in tmp6/tmp6+1
 BannerPosition:
         lda     scroll_y
         lsr     a
@@ -1649,18 +1675,21 @@ QueueBannerRow:
 @done:  stx     ppu_queue_write
         rts
 
+; Starting column of each title (added to scroll_x / 2), indexed by banner_number
 BannerColumn:
         .byte   $10,$11,$11,$10,$0E,$0E,$0E,$0E
         .byte   $11,$0C,$0E,$10,$0E,$10,$10,$10
         .byte   $10,$10,$10,$10,$10,$10,$10,$10
         .byte   $10,$10,$10,$0F,$0F,$0F,$0F,$0E
         .byte   $11,$11,$0F,$10
+; Width in tiles of each title, indexed by banner_number
 BannerLength:
         .byte   $08,$04,$04,$07,$0A,$0B,$0B,$0B
         .byte   $05,$0E,$0A,$07,$0B,$07,$07,$07
         .byte   $07,$07,$07,$07,$07,$07,$07,$07
         .byte   $07,$07,$07,$08,$08,$08,$08,$0B
         .byte   $04,$05,$09,$07
+; Low bytes of the pointers into BannerText, indexed by banner_number x 3 + row
 BannerRowLo:
         .byte   $6C,$FE,$90,$74,$06,$98,$78,$0A
         .byte   $9C,$7C,$0E,$A0,$83,$15,$A7,$8D
@@ -1676,6 +1705,7 @@ BannerRowLo:
         .byte   $64,$F6,$D2,$64,$F6,$DA,$6C,$FE
         .byte   $E5,$77,$09,$E9,$7B,$0D,$EE,$80
         .byte   $12,$F7,$89,$1B
+; High bytes of the pointers into BannerText, indexed by banner_number x 3 + row
 BannerRowHi:
         .byte   $BD,$BD,$BE,$BD,$BE,$BE,$BD,$BE
         .byte   $BE,$BD,$BE,$BE,$BD,$BE,$BE,$BD
@@ -1748,6 +1778,7 @@ BannerText:
         .byte   $A5,$86,$AC,$AF,$AF,$A4,$81,$A9
         .byte   $B2,$81,$A3,$B2,$A1,$B3,$A8,$94
         .byte   $AF,$B2,$AE,$A1,$A4,$A5
+; Unused: 222 bytes of $FF to the end of the bank
 Bank00Filler:
         .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
         .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF

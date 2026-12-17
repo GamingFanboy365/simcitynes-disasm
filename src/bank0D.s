@@ -51,6 +51,7 @@
 
 .segment "BANK0D"
 
+; Mode $01 handler: queues a redraw of the whole map view (bank $0C $871F); once that succeeds sets CHR bank 2 to $3A, $D6=$FF, bit 1 of $3C and $0501=$FF
 Mode01QueueViewRedraw:
         jsr     DrawLeftPanel
         bcs     @not_done
@@ -123,6 +124,7 @@ Mode15SwapCursorArea:
 ; Sets sfx_request bit 1
 PlaySfx02:
         lda     #$02
+; Stores A in sfx_request; shared tail of the PlaySfx routines
 SetSfxRequest:
         sta     sfx_request
         rts
@@ -132,28 +134,36 @@ SetMusicRequest:
         sta     music_request
         rts
 
+; Stores A in sfx2_request; shared tail of the PlaySfx2_ routines
 SetSfx2Request:
         sta     sfx2_request
         rts
 
+; Sets sfx2_request bit 3 (10-frame noise burst); UseToolZero plays it for a one-tile tool
 PlaySfx2_08:
         lda     #$08
         bne     SetSfx2Request
+; Sets sfx2_request bit 2 (122-frame falling noise); UseToolZero plays it for a tool larger than one tile
 PlaySfx2_04:
         lda     #$04
         bne     SetSfx2Request
+; Sets sfx_request bit 0 (2-frame effect); played by PickMenuItem
 PlaySfx01:
         lda     #$01
         bne     SetSfxRequest
+; Sets sfx_request bit 2 (3-frame effect); played by ModeUseTool after placing tiles
 PlaySfx04:
         lda     #$04
         bne     SetSfxRequest
+; Sets sfx_request bit 3 (10-frame effect in bank $0A); played by ModeUseTool after placing tiles
 PlaySfx08:
         lda     #$08
         bne     SetSfxRequest
+; Sets sfx2_request bit 5 (20-frame sweep); played by ModeSelectIcon when a new tool is chosen
 PlaySfx2_20:
         lda     #$20
         bne     SetSfx2Request
+; Sets sfx2_request bit 6 (10-frame sweep); played by ChooseTool0BVariant and ChooseTool0CVariant
 PlaySfx2_40:
         lda     #$40
         bne     SetSfx2Request

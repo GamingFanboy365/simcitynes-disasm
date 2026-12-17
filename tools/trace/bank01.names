@@ -7,8 +7,8 @@ A024 @set_start_state
 A02A @state_loop
 A038 FrontEndStartState 4 ; First $059C state for each start_type: load 3, new city 0, scenario 5, practice 9
 A03C RunFrontEndState ; Jumps to the handler for state $059C
-A04C FrontEndStateLo 17
-A05D FrontEndStateHi 17
+A04C FrontEndStateLo 17 ; Low bytes of the handler for each front-end state 0-16 (front_end_state), used by RunFrontEndState
+A05D FrontEndStateHi 17 ; High bytes of the handler for each front-end state 0-16 (front_end_state), used by RunFrontEndState
 A06E StateScenarioSelectInit ; State 5: draws the scenario-select screen (bonus layout when $05EC is set), marks won scenarios, then state 6
 A0A5 @bonus_screen
 A0B2 @set_columns

@@ -3,19 +3,19 @@
 # All names and comments here are this project's own.
 
 9800 Sfx08Start ; Sound effect routine, jumped to from bank $00
-9818 Sfx08Step
+9818 Sfx08Step ; Each frame of effect $08: triangle note from Sfx08TriNotes and pulse 2 note from Sfx08Sq2Notes, both by sfx_timer (10 down to 1)
 9833 Sfx08TriNotes ; The RTS before Sfx08Sq2Notes; read with Y = 1-10, so the triangle notes are that table one byte earlier
-9834 Sfx08Sq2Notes 12
+9834 Sfx08Sq2Notes 12 ; Pulse 2 notes for effect $08, read with Y = sfx_timer 1-10 (note 2 is a rest)
 9840 SfxUnusedStart ; Never reached: its jump pair in bank $00 ($A4A9) is past the last request bit
 984D @have_timer
 9857 SfxUnusedStep ; Never reached (see SfxUnusedStart)
 9861 @no_flip
 9876 @still_playing
-9877 Sfx20Start
-9880 Sfx20Step
+9877 Sfx20Start ; sfx_request bit 5: 20-frame triangle effect (falls into Sfx20Step)
+9880 Sfx20Step ; Each frame of effect $20: triangle note from Sfx20TriNotes by sfx_timer (20 down to 1); SfxDone at the end
 9898 Sfx20TriNotes ; The RTS before 20 triangle notes; read with Y = 1-20
-98AD Sfx40Start
-98BB Sfx40Step
+98AD Sfx40Start ; sfx_request bit 6: 20-frame triangle effect (falls into Sfx40Step)
+98BB Sfx40Step ; Each frame of effect $40: triangle note from Sfx40TriNotes by sfx_timer (20 down to 1); SfxDone at the end
 98CE Sfx40TriNotes ; The RTS before 20 triangle notes; read with Y = 1-20
 98E3 SfxDispatch ; Starts or continues the effect whose bit is set in $F2
 9929 @start_01
@@ -43,14 +43,14 @@
 99B1 Sfx2_01Step ; Waits for the sample to end, then restores the channels
 99C4 @still_playing
 99C5 Sfx2_04Start ; sfx2 bit 2: falling noise, 122 frames
-99CE Sfx2_04Step
+99CE Sfx2_04Step ; Each frame of sfx2 effect $04: noise period from Sfx2_04Periods by sfx2_timer, volume falling with the timer
 99F9 Sfx2_04Periods ; The RTS before Sfx2_30Noise; read with Y = 1-122, so it runs on into Sfx2_30Start's code
 99FA Sfx2_30Noise 41 ; Per 4 frames: high nibble = noise period, low nibble = volume
 9A23 Sfx2_30Start ; Request exactly $30 (bits 4 and 5): 160-frame noise effect (tornado)
-9A29 Sfx2_30Step
+9A29 Sfx2_30Step ; Each frame of the $30 effect: noise volume and period from Sfx2_30Noise, entry sfx2_timer / 4
 9A4A @still_playing
 9A4B Sfx2_08Start ; sfx2 bit 3: 10-frame noise burst
-9A54 Sfx2_08Step
+9A54 Sfx2_08Step ; Each frame of sfx2 effect $08: noise volume and period from Sfx2_08Vols and Sfx2_08Periods by sfx2_timer; SfxDone at the end
 9A72 Sfx2_08Vols ; The RTS before the noise volumes; read with Y = 1-10
 9A7C Sfx2_08Periods 11 ; Noise periods, read with Y = 1-10
 9A87 Sfx2_10Start ; sfx2 bit 4: 64-frame triangle and pulse 2 tone
@@ -59,21 +59,21 @@
 9ABC Sfx2_10TriLinear ; The RTS before the TRI_LINEAR values; read with Y = 1-64
 9AFC Sfx2_10Sq2Vol 65 ; SQ2_VOL values, read with Y = 1-64
 9B3D Sfx2_20Start ; sfx2 bit 5: 20-frame pulse 2 and triangle sweep
-9B65 Sfx2_20Step
+9B65 Sfx2_20Step ; Counts down the 20 frames of sfx2 effect $20, then SfxDone
 9B70 @still_playing
 9B71 Sfx2_40Start ; sfx2 bit 6: like Sfx2_20Start, 10 frames, lower pitch
-9B99 Sfx2_40Step
+9B99 Sfx2_40Step ; Counts down the 10 frames of sfx2 effect $40, then SfxDone
 9BA4 @still_playing
 9BA5 Sfx2_80Start ; sfx2 bit 7: 21-frame pulse 2 and triangle note
-9BC7 Sfx2_80Step
+9BC7 Sfx2_80Step ; Counts down the 21 frames of sfx2 effect $80, then SfxDone
 9BD2 @still_playing
-9BD3 SoundFiller 45
+9BD3 SoundFiller 45 ; Unused: 45 bytes of $FF
 9C00 EnvelopesShort 168 ; Seven 24-step volume envelopes for short notes (bank $00, GetEnvelope)
 9CA8 EnvelopesLong 448 ; Seven 64-step volume envelopes for long notes
-9E68 EnvelopeFiller 152
+9E68 EnvelopeFiller 152 ; Unused: 152 bytes of $FF
 9F00 NotePeriods 120 ; Pulse/triangle timer values: high byte, low byte; 60 notes
 9F78 NoteLengths 63 ; Frames per note, indexed by length code + pattern offset
 9FB7 SilenceForSfx ; Stops the triangle and DMC channels before an effect
-9FD4 SilenceForSample
+9FD4 SilenceForSample ; Called at the start and end of the sample effects: stops the DMC, enables the four tone channels and silences the triangle
 9FEE SfxDone ; Re-enables the channels after an effect
-9FFC SoundEndFiller 4
+9FFC SoundEndFiller 4 ; Unused: 4 bytes of $FF at the end of the bank

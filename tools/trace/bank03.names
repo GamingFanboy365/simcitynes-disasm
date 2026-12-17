@@ -383,7 +383,7 @@ BBCF @done
 BBD0 EraseSaveAndReset ; Bumps the stored checksum so the next boot fails the check and clears save RAM, then jumps to Reset
 BBDC StoreSaveChecksum ; Computes SaveChecksum and stores it in save_checksum (PRG RAM bank 0 at $8000)
 BBEA CheckSaveRam ; Called by Reset: if the checksum doesn't match, clears $8000-$9FFF and bumps save_checksum
-BC0E ClearSaveRam
+BC0E ClearSaveRam ; CheckSaveRam when the checksum fails: zeroes PRG RAM $8000-$9FFF and save_exists, then increments save_checksum
 BC1A @clear_loop
 BC2B SaveChecksum ; 16-bit CRC-style value (shift right, XOR $C005) over save_history to $9FFF and two zero bytes
 BC3F @byte_loop

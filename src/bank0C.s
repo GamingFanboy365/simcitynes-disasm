@@ -49,6 +49,7 @@
 
 .segment "BANK0C"
 
+; Far-called by RunModeStep: runs the handler for the current mode ($38)
 MainModeStep:
         jsr     InitMapScreen
 ; Loop top of MainModeStep (FinishModeStep jumps back here): while $0583 is 2, waits for NMI, picks a mode with ChooseMode and runs its handler; returns when $0583 changes

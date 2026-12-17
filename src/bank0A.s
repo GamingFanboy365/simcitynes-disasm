@@ -51,6 +51,7 @@
 
 .segment "BANK0A"
 
+; Returns sim_year mod 10 in $E6 (subtracts 1000s, 100s, then 10s)
 YearLastDigit:
         lda     sim_year
         sta     sim_tmp
@@ -79,6 +80,7 @@ YearLastDigit:
 ; 10, 100, 1000
 PowersOfTenLo:
         .byte   $0A,$64,$E8
+; High bytes of 10, 100, 1000 for YearLastDigit
 PowersOfTenHi:
         .byte   $00,$00,$03
 ; Recomputes the residential, commercial and industrial demand values ($05F3-$05F5)
@@ -559,6 +561,7 @@ MarkPowered:
         sta     (sim_tmp),y
         jmp     WramWriteDisable
 
+; $80 down to $01: MarkPowered's bit for map_x and 7 in power_bitmap
 BitMaskTable:
         .byte   $80,$40,$20,$10,$08,$04,$02,$01
 ; Sets up a city for the start type in $05A1 (called from bank $0F)
@@ -728,13 +731,16 @@ ClassSoundTable:
 ; New city funds by difficulty: 20000, 10000, 5000
 StartFundsLo:
         .byte   $20,$10,$88
+; High bytes of the new-city funds, by difficulty
 StartFundsHi:
         .byte   $4E,$27,$13
 ; Scenario start years: 1906, 1965, 1972, 1961, 2010, 2047, 2100
 ScenarioYearLo:
         .byte   $72,$AD,$B4,$A9,$DA,$FF,$34
+; High bytes of the scenario start years, by scenario
 ScenarioYearHi:
         .byte   $07,$07,$07,$07,$07,$07,$08
+; Starting scenario_timer for each scenario, which RunScenarioDisaster counts down before starting the scenario's disaster
 ScenarioValue:
         .byte   $0A,$14,$05,$03,$05,$F0,$03
 ; Years until the scenario is judged
@@ -746,6 +752,7 @@ ScenarioNoticeMask:
         .byte   $0E,$1F,$FF,$FF,$1E,$1F,$FF,$FF
         .byte   $0E,$1F,$FF,$FF,$0E,$1F,$FF,$FF
         .byte   $0E,$1F,$FF,$FF
+; city_class each scenario starts with (3, or 4 for scenario 3)
 ScenarioCityClass:
         .byte   $03,$03,$03,$04,$03,$03,$03
 ; Yearly: scrolls the six 10-year graph series and adds this year's values
@@ -1261,12 +1268,16 @@ YearlyBudget:
         sta     fire_funding
         rts
 
+; By difficulty: $00B3, $00E6, $0133 (low bytes); YearlyBudget multiplies roads + 2 x rails by it for road_request
 DifficultyTaxLo:
         .byte   $B3,$E6,$33
+; High bytes of DifficultyTaxLo, by difficulty
 DifficultyTaxHi:
         .byte   $00,$00,$01
+; By difficulty: $0166, $0133, $00CC (low bytes); one factor of the tax income (budget_income) in YearlyBudget
 DifficultyCostLo:
         .byte   $66,$33,$CC
+; High bytes of DifficultyCostLo, by difficulty
 DifficultyCostHi:
         .byte   $01,$01,$00
 ; Yearly evaluation: assessed value, population, problems, score and poll
@@ -1286,6 +1297,7 @@ EvaluateCity:
 @done:  lda     #$01
         rts
 
+; EvaluateCity with no population: zeroes the poll, population, its change, assessed value and score change; city_score = 500
 ClearEvaluation:
         lda     #$00
         sta     poll_yes
@@ -1499,8 +1511,10 @@ UpdatePopulationClass:
 ; Populations 0, 2000, 10000, 50000, 100000, 500000 (24-bit)
 ClassThresholdHi:
         .byte   $00,$00,$00,$00,$01,$07
+; Middle bytes of the six city-class population thresholds
 ClassThresholdMid:
         .byte   $00,$07,$27,$C3,$86,$A1
+; Low bytes of the six city-class population thresholds
 ClassThresholdLo:
         .byte   $00,$D0,$10,$50,$A0,$20
 ; Ranks seven problems by a random survey; top four go to $066A/$066E
@@ -1587,6 +1601,7 @@ SurveyProblems:
         bne     @pick_next_rank
         rts
 
+; Called by SurveyProblems: problem i gets a vote when a random 0-399 is below its level, cycling the 7 problems; stops at 100 votes or 512 tries
 CastProblemVotes:
         ldy     #$00
         tya
@@ -1939,6 +1954,7 @@ ScaleScore85:
         sta     sim_tmp+1
         rts
 
+; UpdateCityScore when police or fire funding (A) is under 15: sim_tmp = sim_tmp x (A + $F1) / 256
 ScaleScoreByFunding:
         clc
         adc     #$F1
@@ -2258,6 +2274,7 @@ MilestoneReached:
         ora     BitTable,y
         sta     milestones_done,x
         bne     RequestBannerIfNew
+; Y = message: shows it like MilestoneReached but marks no check done, so it can come again
 QueueMessage:
         sty     banner_number
 ; shared tail of MilestoneReached/QueueMessage: sets banner_request unless Y = $D9, then returns from CheckMessages
@@ -2326,24 +2343,30 @@ ComparePopulation:
         sbc     MilestonePopHi,x
         rts
 
+; $01 up to $80: MilestoneReached's bit for check Y and 7 in milestones_done
 BitTable:
         .byte   $01,$02,$04,$08,$10,$20,$40,$80
+; Low bytes of milestone checks 0-26, used by RunMilestoneCheck
 MilestoneCheckLo:
         .byte   $E6,$E7,$E7,$E7,$E7,$E7,$FC,$0D
         .byte   $1E,$2F,$2F,$30,$47,$51,$60,$6F
         .byte   $7E,$8D,$9C,$AB,$BF,$D3,$E3,$F8
         .byte   $0D,$1B,$29
+; High bytes of milestone checks 0-26, used by RunMilestoneCheck
 MilestoneCheckHi:
         .byte   $AE,$AE,$AE,$AE,$AE,$AE,$AE,$AF
         .byte   $AF,$AF,$AF,$AF,$AF,$AF,$AF,$AF
         .byte   $AF,$AF,$AF,$AF,$AF,$AF,$AF,$AF
         .byte   $B0,$B0,$B0
+; Low bytes of 10 populations for ComparePopulation (X): 2000, 10000, 50000, 100000, 500000, 150000, 120000, 250000, 200000, 70000
 MilestonePopLo:
         .byte   $D0,$10,$50,$A0,$20,$F0,$C0,$90
         .byte   $40,$70
+; Middle bytes of the MilestonePopLo populations
 MilestonePopMid:
         .byte   $07,$27,$C3,$86,$A1,$49,$D4,$D0
         .byte   $0D,$11
+; High bytes of the MilestonePopLo populations
 MilestonePopHi:
         .byte   $00,$00,$00,$01,$07,$02,$01,$03
         .byte   $03,$01
@@ -2517,6 +2540,7 @@ RunAdvisorCheck:
         sta     sim_tmp+1
         jmp     (sim_tmp+2)
 
+; 16 addresses: advisor checks 0-15, jumped to by RunAdvisorCheck
 AdvisorCheckTable:
         .byte   $52,$B2,$6B,$B2,$87,$B2,$A3,$B2
         .byte   $C1,$B2,$DE,$B2,$F2,$B2,$10,$B3
@@ -2881,6 +2905,7 @@ Bank0A_Filler:
 
 .segment "BANK0A_SOUND"
 
+; Sound effect routine, jumped to from bank $00
 Sfx08Start:
         sty     sfx_current
         lda     #$0A
@@ -2892,6 +2917,7 @@ Sfx08Start:
         sta     SQ2_VOL
         lda     #$D7
         sta     SQ2_SWEEP
+; Each frame of effect $08: triangle note from Sfx08TriNotes and pulse 2 note from Sfx08Sq2Notes, both by sfx_timer (10 down to 1)
 Sfx08Step:
         ldy     sfx_timer
         lda     Sfx08TriNotes,y
@@ -2908,6 +2934,7 @@ Sfx08Step:
 Sfx08TriNotes:
         rts
 
+; Pulse 2 notes for effect $08, read with Y = sfx_timer 1-10 (note 2 is a rest)
 Sfx08Sq2Notes:
         .byte   $02,$3E,$3A,$36,$46,$3C,$02,$46
         .byte   $46,$3C,$34,$34
@@ -2946,11 +2973,13 @@ SfxUnusedStep:
 @still_playing:
         rts
 
+; sfx_request bit 5: 20-frame triangle effect (falls into Sfx20Step)
 Sfx20Start:
         jsr     SilenceForSfx
         sty     sfx_current
         lda     #$14
         sta     sfx_timer
+; Each frame of effect $20: triangle note from Sfx20TriNotes by sfx_timer (20 down to 1); SfxDone at the end
 Sfx20Step:
         lda     #$07
         sta     TRI_LINEAR
@@ -2969,6 +2998,7 @@ Sfx20TriNotes:
         .byte   $02,$68,$68,$68,$02,$18,$18,$18
         .byte   $02,$0E,$0E,$0E,$02,$08,$08,$08
         .byte   $02,$04,$04,$04
+; sfx_request bit 6: 20-frame triangle effect (falls into Sfx40Step)
 Sfx40Start:
         jsr     SilenceForSfx
         sty     sfx_current
@@ -2976,6 +3006,7 @@ Sfx40Start:
         sta     sfx_timer
         lda     #$07
         sta     TRI_LINEAR
+; Each frame of effect $40: triangle note from Sfx40TriNotes by sfx_timer (20 down to 1); SfxDone at the end
 Sfx40Step:
         ldy     sfx_timer
         lda     Sfx40TriNotes,y
@@ -3149,6 +3180,7 @@ Sfx2_04Start:
         lda     #$7A
         sta     sfx2_timer
         jsr     SilenceForSfx
+; Each frame of sfx2 effect $04: noise period from Sfx2_04Periods by sfx2_timer, volume falling with the timer
 Sfx2_04Step:
         ldy     sfx2_timer
         lda     Sfx2_04Periods,y
@@ -3187,6 +3219,7 @@ Sfx2_30Start:
         sty     sfx2_current
         lda     #$A0
         sta     sfx2_timer
+; Each frame of the $30 effect: noise volume and period from Sfx2_30Noise, entry sfx2_timer / 4
 Sfx2_30Step:
         lda     sfx2_timer
         lsr     a
@@ -3215,6 +3248,7 @@ Sfx2_08Start:
         lda     #$0A
         sta     sfx2_timer
         jsr     SilenceForSfx
+; Each frame of sfx2 effect $08: noise volume and period from Sfx2_08Vols and Sfx2_08Periods by sfx2_timer; SfxDone at the end
 Sfx2_08Step:
         ldy     sfx2_timer
         lda     Sfx2_08Vols,y
@@ -3305,6 +3339,7 @@ Sfx2_20Start:
         lda     #$08
         sta     SQ2_HI
         sta     TRI_HI
+; Counts down the 20 frames of sfx2 effect $20, then SfxDone
 Sfx2_20Step:
         dec     sfx2_timer
         bne     @still_playing
@@ -3332,6 +3367,7 @@ Sfx2_40Start:
         lda     #$09
         sta     SQ2_HI
         sta     TRI_HI
+; Counts down the 10 frames of sfx2 effect $40, then SfxDone
 Sfx2_40Step:
         dec     sfx2_timer
         bne     @still_playing
@@ -3357,6 +3393,7 @@ Sfx2_80Start:
         jsr     PlayNoteTri
         lda     #$64
         jsr     PlayNoteSq2
+; Counts down the 21 frames of sfx2 effect $80, then SfxDone
 Sfx2_80Step:
         dec     sfx2_timer
         bne     @still_playing
@@ -3366,6 +3403,7 @@ Sfx2_80Step:
 @still_playing:
         rts
 
+; Unused: 45 bytes of $FF
 SoundFiller:
         .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
         .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
@@ -3454,6 +3492,7 @@ EnvelopesLong:
         .byte   $91,$91,$91,$91,$91,$91,$91,$91
         .byte   $91,$91,$91,$91,$91,$91,$91,$91
         .byte   $91,$91,$91,$91,$91,$91,$90,$90
+; Unused: 152 bytes of $FF
 EnvelopeFiller:
         .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
         .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
@@ -3516,6 +3555,7 @@ SilenceForSfx:
         sta     TRI_HI
         rts
 
+; Called at the start and end of the sample effects: stops the DMC, enables the four tone channels and silences the triangle
 SilenceForSample:
         lda     APUSTATUS
         and     #$0F
@@ -3538,5 +3578,6 @@ SfxDone:
         sta     APUSTATUS
         rts
 
+; Unused: 4 bytes of $FF at the end of the bank
 SoundEndFiller:
         .byte   $FF,$FF,$FF,$FF

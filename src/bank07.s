@@ -40,6 +40,7 @@
 
 .segment "BANK07"
 
+; Far-called from banks $0C and $0D with bank $03 at $A000
 Bank07Start:
         jsr     SetNameTextPtr
         jsr     CalcWindowRowAddr

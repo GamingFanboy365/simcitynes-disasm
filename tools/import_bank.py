@@ -22,6 +22,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 EQU_RE = re.compile(r"^(\w+)\s*:=\s*\$([0-9A-Fa-f]+)\s*(;.*)?$")
 DEF_RE = re.compile(r"^\s*(\w+)\s*=\s*\$([0-9A-Fa-f]+)")
 BYTES_RE = re.compile(r"^\s+\.byte\s+(.*)$")
+DA65_HEADER_RE = re.compile(r"^; (da65 V|Created:|Input file:|Page:)")
 LABEL_RE = re.compile(r"^(\w+):")
 
 
@@ -87,7 +88,10 @@ def main():
             labels[value] = name
             continue
         if not started:
-            if line.startswith(";") or not line.strip() or ".setcpu" in line:
+            # Skip da65's own header, but keep a comment written for the
+            # bank's first label
+            if (DA65_HEADER_RE.match(line) or not line.strip()
+                    or ".setcpu" in line):
                 continue
             started = True
         body.append(line)

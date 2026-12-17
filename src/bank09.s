@@ -57,6 +57,7 @@
 
 .segment "BANK09"
 
+; Far-call entry: InitMenuScreen doubles screen $0117 into a state, the setup routines draw it, then runs its state handler once a frame until the handler sets bit 6 of $0116; $0116 = $10 runs the setup again
 RunMenuScreen:
         jsr     PostLayerRequest
         jsr     RenderingOff

@@ -6,7 +6,7 @@ A000 YearLastDigit ; Returns sim_year mod 10 in $E6 (subtracts 1000s, 100s, then
 A00C @subtract_loop
 A028 @next_power
 A02E PowersOfTenLo 3 ; 10, 100, 1000
-A031 PowersOfTenHi 3
+A031 PowersOfTenHi 3 ; High bytes of 10, 100, 1000 for YearLastDigit
 A034 UpdateDemand ; Recomputes the residential, commercial and industrial demand values ($05F3-$05F5)
 A09D @res_ratio_ok
 A0A8 @adjust_res
@@ -52,7 +52,7 @@ A33C @no_carry
 A35C @low_half
 A368 @done
 A36B MarkPowered ; Sets the cursor tile's bit in the power bitmap
-A3B6 BitMaskTable 8
+A3B6 BitMaskTable 8 ; $80 down to $01: MarkPowered's bit for map_x and 7 in power_bitmap
 A3BE InitNewGame ; Sets up a city for the start type in $05A1 (called from bank $0F)
 A3C4 @clear_history
 A3D1 @clear_stats ; Clears $05ED-$06CB, which includes difficulty ($05FE): the choice is wiped before it is read below
@@ -68,13 +68,13 @@ A4EE @clear_prg_ram_pages
 A4F8 @clear_prg_ram_tail
 A505 ClassSoundTable 6 ; Value for $F0 (sound driver), by city class
 A50B StartFundsLo 3 ; New city funds by difficulty: 20000, 10000, 5000
-A50E StartFundsHi 3
+A50E StartFundsHi 3 ; High bytes of the new-city funds, by difficulty
 A511 ScenarioYearLo 7 ; Scenario start years: 1906, 1965, 1972, 1961, 2010, 2047, 2100
-A518 ScenarioYearHi 7
-A51F ScenarioValue 7
+A518 ScenarioYearHi 7 ; High bytes of the scenario start years, by scenario
+A51F ScenarioValue 7 ; Starting scenario_timer for each scenario, which RunScenarioDisaster counts down before starting the scenario's disaster
 A526 ScenarioLength 7 ; Years until the scenario is judged
 A52D ScenarioNoticeMask 28 ; Four bytes per scenario, copied to $060C
-A549 ScenarioCityClass 7
+A549 ScenarioCityClass 7 ; city_class each scenario starts with (3, or 4 for scenario 3)
 A550 ShiftHistory10 ; Yearly: scrolls the six 10-year graph series and adds this year's values
 A559 @scroll_loop
 A565 @res_not_max
@@ -114,28 +114,28 @@ A914 @store_police_funding
 A923 @fire_cost_nonzero
 A948 @fire_ratio_ok
 A951 @store_fire_funding
-A955 DifficultyTaxLo 3
-A958 DifficultyTaxHi 3
-A95B DifficultyCostLo 3
-A95E DifficultyCostHi 3
+A955 DifficultyTaxLo 3 ; By difficulty: $00B3, $00E6, $0133 (low bytes); YearlyBudget multiplies roads + 2 x rails by it for road_request
+A958 DifficultyTaxHi 3 ; High bytes of DifficultyTaxLo, by difficulty
+A95B DifficultyCostLo 3 ; By difficulty: $0166, $0133, $00CC (low bytes); one factor of the tax income (budget_income) in YearlyBudget
+A95E DifficultyCostHi 3 ; High bytes of DifficultyCostLo, by difficulty
 A961 EvaluateCity ; Yearly evaluation: assessed value, population, problems, score and poll
 A97B @no_population
 A97E @done
-A981 ClearEvaluation
+A981 ClearEvaluation ; EvaluateCity with no population: zeroes the poll, population, its change, assessed value and score change; city_score = 500
 A9B8 AssessCityValue ; Weighted sum of roads, rails and buildings into $0663-$0665
 AAC0 UpdatePopulationClass ; Population change and city class ($05FF)
 AAF0 @find_class
 AB07 @store_class
 AB0B ClassThresholdHi 6 ; Populations 0, 2000, 10000, 50000, 100000, 500000 (24-bit)
-AB11 ClassThresholdMid 6
-AB17 ClassThresholdLo 6
+AB11 ClassThresholdMid 6 ; Middle bytes of the six city-class population thresholds
+AB17 ClassThresholdLo 6 ; Low bytes of the six city-class population thresholds
 AB1D SurveyProblems ; Ranks seven problems by a random survey; top four go to $066A/$066E
 AB8F @clear_picked
 AB99 @pick_next_rank
 AB9D @scan_problem
 ABB7 @not_better
 ABC8 @next_rank
-ABCE CastProblemVotes
+ABCE CastProblemVotes ; Called by SurveyProblems: problem i gets a vote when a random 0-399 is below its level, cycling the 7 problems; stops at 100 votes or 512 tries
 ABD1 @clear_votes
 ABE1 @vote_loop
 AC0C @no_vote
@@ -168,7 +168,7 @@ ADF9 @clamp
 AE05 @not_negative
 AE17 @average_with_last
 AE40 ScaleScore85 ; tmp = tmp x $D9 / 256 (about 85%)
-AE54 ScaleScoreByFunding
+AE54 ScaleScoreByFunding ; UpdateCityScore when police or fire funding (A) is under 15: sim_tmp = sim_tmp x (A + $F1) / 256
 AE6B PollApproval ; 100 random votes against the score: yes in $065B, no in $065C
 AE75 @vote_loop
 AE9A @vote_no
@@ -204,7 +204,7 @@ B01B MilestoneTileB2Count ; check 25: present slot free and $0698 (count of tile
 B029 MilestoneRails150 ; check 26: present slot free and rail_count low byte >= 150
 B037 MilestoneNotMet2 ; shared rts for checks 20-26
 B038 MilestoneReached ; Marks check Y done in $060C and queues its message
-B04E QueueMessage
+B04E QueueMessage ; Y = message: shows it like MilestoneReached but marks no check done, so it can come again
 B050 RequestBannerIfNew ; shared tail of MilestoneReached/QueueMessage: sets banner_request unless Y = $D9, then returns from CheckMessages
 B059 @same_banner
 B05E PresentListFull ; Z clear if present slot 2 (slot 3 when $060C bit 2 is set) is taken; milestone checks then give no present
@@ -215,12 +215,12 @@ B076 @find_free
 B084 @drop_oldest
 B08F @store_event
 B0A0 ComparePopulation ; Carry set if population >= threshold X
-B0B3 BitTable 8
-B0BB MilestoneCheckLo 27
-B0D6 MilestoneCheckHi 27
-B0F1 MilestonePopLo 10
-B0FB MilestonePopMid 10
-B105 MilestonePopHi 10
+B0B3 BitTable 8 ; $01 up to $80: MilestoneReached's bit for check Y and 7 in milestones_done
+B0BB MilestoneCheckLo 27 ; Low bytes of milestone checks 0-26, used by RunMilestoneCheck
+B0D6 MilestoneCheckHi 27 ; High bytes of milestone checks 0-26, used by RunMilestoneCheck
+B0F1 MilestonePopLo 10 ; Low bytes of 10 populations for ComparePopulation (X): 2000, 10000, 50000, 100000, 500000, 150000, 120000, 250000, 200000, 70000
+B0FB MilestonePopMid 10 ; Middle bytes of the MilestonePopLo populations
+B105 MilestonePopHi 10 ; High bytes of the MilestonePopLo populations
 B10F AdvisorRequest ; Drops the caller's return address and asks for message $EA
 B118 QueueAdvisorMessage ; A = advisor message: stores it in $053B, clears $053C, sets $0539 to $FF (no repeat check)
 B124 AdvisorRequestDone ; shared rts: AdvisorRequest's "already showing" exit and QueueAdvisorMessage's end
@@ -243,7 +243,7 @@ B1FC CheckAdvisors ; Runs the 16 advisor checks, starting from a random one
 B204 @check_loop
 B212 @no_wrap
 B217 RunAdvisorCheck ; $EA = check number 0-15
-B232 AdvisorCheckTable 32
+B232 AdvisorCheckTable 32 ; 16 addresses: advisor checks 0-15, jumped to by RunAdvisorCheck
 B252 AdvisorFewResZones ; advisor check 0: res_zones <= zone total / 4
 B26B AdvisorFewComZones ; advisor check 1: com_zones <= zone total / 8
 B287 AdvisorFewIndZones ; advisor check 2: ind_zones <= zone total / 8

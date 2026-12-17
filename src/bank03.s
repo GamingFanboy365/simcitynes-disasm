@@ -43,6 +43,7 @@
 
 .segment "BANK03"
 
+; Far-called by bank $0C/$0D when the status line is redrawn: formats funds into tile_buffer and queues it at screen row 28, column 22 (relative to the scroll)
 DrawFunds:
         jsr     FundsToDigits
         jsr     FundsDisplayAddress
@@ -3630,6 +3631,7 @@ CheckSaveRam:
         sta     save_exists
         rts
 
+; CheckSaveRam when the checksum fails: zeroes PRG RAM $8000-$9FFF and save_exists, then increments save_checksum
 ClearSaveRam:
         lda     #$80
         sta     tmp0+1

@@ -40,6 +40,7 @@ Bank03_ACD6 = $ACD6
 
 .segment "BANK0F"
 
+; Power-on and soft reset entry: clears RAM (WRAM too on a cold boot), sets up the MMC5, sound, threads and save RAM, then MainThreadLoop
 Reset:  sei
         cld
         ldx     #$00
@@ -171,6 +172,7 @@ MainThreadLoop:
         jsr     WaitForNmi
         jmp     MainThreadLoop
 
+; Called by MainThreadLoop: game_phase 0 runs TitleScreen, 1 runs FrontEndLoop, else InitNewGame, InitThreads and MainModeStep
 RunModeStep:
         ldx     game_phase
         bne     @not_title
@@ -196,6 +198,7 @@ RunModeStep:
 ; 'ISHI' + $FF; compared with boot_tag to tell a warm boot from a cold one
 BootTagText:
         .byte   $49,$53,$48,$49,$FF
+; NMI: sprite DMA, palette upload or colour cycle, window line save, PPU queue, then NmiScrollAndThreads; nested or mid-far-call NMIs do less
 Nmi:    pha
         txa
         pha
@@ -477,12 +480,14 @@ NmiTail:  lda     #$FA
         pla
         rti
 
+; Colour Nmi writes to palette entry $3F11 when display_mode is 0, indexed by color_cycle_index 0-39
 ColorCycleTable:
         .byte   $36,$36,$36,$36,$36,$36,$26,$26
         .byte   $26,$26,$26,$26,$16,$16,$16,$16
         .byte   $16,$16,$16,$16,$06,$06,$06,$06
         .byte   $06,$06,$16,$16,$16,$16,$16,$16
         .byte   $16,$16,$26,$26,$26,$26,$26,$26
+; $01 up to $80, then $01, $02, $04 again, so Nmi can index bits 0-10 of a 2-byte flag word
 BitMasks:
         .byte   $01,$02,$04,$08,$10,$20,$40,$80
         .byte   $01,$02,$04
@@ -542,6 +547,7 @@ ApplyPpuShadows:
         sta     PPUMASK
         rts
 
+; Called by Nmi: IRQ at scanline 30 (ticker split) in display mode 0, at 222 in others; none in mode 3 or on a fixed screen with menu_screen 2 or more
 SetupScanlineIrq:
         lda     fixed_screen
         beq     @check_display_mode
@@ -564,6 +570,7 @@ SetupScanlineIrq:
         sta     irq_state
         lda     #$DE
         sta     MMC5_IRQ_SCANLINE
+; Tail of SetupScanlineIrq: writes $80 to MMC5_IRQ_STATUS to enable the scanline IRQ
 ArmScanlineIrq:
         lda     #$80
         sta     MMC5_IRQ_STATUS
@@ -647,6 +654,7 @@ IrqBottomSplit:  lda     #$00
         jsr     CopyExramToWram
 @done:  jmp     IrqReturn
 
+; Clears frame_done and spins until NmiTail sets it
 WaitForNmi:
         lda     #$00
         sta     frame_done
@@ -666,10 +674,12 @@ WaitForFlag13:
         lda     wait_flag
         beq     WaitForFlag13
         lda     #$00
+; Stores A in wait_flag; tail of WaitForFlag13
 StoreFlag13:
         sta     wait_flag
         rts
 
+; Called by Nmi: reads both pads until two reads agree; sets pad1_held, pad1_pressed, pad1_repeat; pad 1 is 0 while input_lock_timer runs or in a quake
 ReadControllers:
         lda     display_mode
         bne     @check_input_lock
@@ -963,6 +973,7 @@ FlushRamQueue:
 @done:  stx     ram_queue_read
         rts
 
+; Empties the PPU and RAM update queues (all four indexes to 0)
 ResetUpdateQueues:
         lda     #$00
         sta     ppu_queue_read
@@ -971,9 +982,11 @@ ResetUpdateQueues:
         sta     ram_queue_write
         rts
 
+; Moves the OAM entries from oam_used on off screen
 HideUnusedSprites:
         ldx     oam_used
         bne     HideSpritesFromX
+; Moves all 64 OAM entries off screen (Y = $F4)
 HideAllSprites:
         ldx     #$00
 ; moves OAM entries from X to the end off screen (Y=$F4); shared tail of HideUnusedSprites/HideAllSprites
@@ -986,10 +999,12 @@ HideSpritesFromX:  lda     #$F4
         bne     @loop
         rts
 
+; Called by Nmi when it switches threads: PRG RAM writes on or off to match wram_write_enabled
 ApplyWramWriteState:
         lda     wram_write_enabled
         bne     WramWriteEnable
         beq     WramWriteDisable
+; Allows PRG RAM writes (MMC5 protect registers 2, 1) and sets wram_write_enabled to $FF; keeps A
 WramWriteEnable:
         pha
         lda     #$02
@@ -1001,6 +1016,7 @@ WramWriteEnable:
         pla
         rts
 
+; Blocks PRG RAM writes (MMC5 protect registers 1, 2) and clears wram_write_enabled; keeps A
 WramWriteDisable:
         pha
         lda     #$01
@@ -1073,6 +1089,7 @@ FarCall:
         inc     bankswitch_lock
         rts
 
+; jmp (tmp0): FarCall JSRs here to call its target
 JumpToTmp0:
         jmp     (tmp0)
 
@@ -1130,10 +1147,12 @@ FarCallXYBody:  pla
         inc     bankswitch_lock
         rts
 
+; Re-enables bank switching and jumps to farcall_ptr; FarCallXYBody JSRs here
 JumpToFarcallPtr:
         inc     bankswitch_lock
         jmp     (farcall_ptr)
 
+; FlushRamQueue: moves nmi_ptr on by 1, or by 32 when nmi_tmp+2 is set
 AdvanceRamQueuePtr:
         lda     nmi_tmp+2
         bne     @step_32
@@ -1166,6 +1185,7 @@ UploadPalettes:
         jsr     UploadPaletteHalf
 @done:  rts
 
+; Y = 0 (background) or $10 (sprites): writes those 16 bytes of palette_buffer to $3F00+Y, then sets the PPU address to 0
 UploadPaletteHalf:
         ldx     #$3F
         stx     PPUADDR
@@ -1225,6 +1245,7 @@ LoadPalette:
         bne     @loop
         rts
 
+; Loads palettes bg_palette and sprite_palette darkened, then brightens them in 4 steps of 5 frames; holds main_thread_busy meanwhile
 FadeIn: lda     main_thread_busy
         pha
         lda     #$01
@@ -1253,6 +1274,7 @@ FadeInLoopEnd:  dec     tmp0
         sta     main_thread_busy
         rts
 
+; Keeps only the low nibble of all 32 palette_buffer colours (the darkest shade of each)
 DarkenPaletteBuffer:
         ldx     #$1F
 @loop:  lda     palette_buffer,x
@@ -1262,6 +1284,7 @@ DarkenPaletteBuffer:
         bpl     @loop
         rts
 
+; One FadeIn step: brightens both halves of palette_buffer by $10 toward palettes bg_palette and sprite_palette
 FadeInStep:
         lda     #$00
         sta     tmp2+1
@@ -1299,6 +1322,7 @@ FadeInStep:
         sta     tmp4+1
         jmp     BrightenTowards
 
+; Adds $10 to each of 16 colours at (tmp4) that differs from the colour at (tmp2)
 BrightenTowards:
         ldx     #$10
         ldy     #$00
@@ -1313,6 +1337,7 @@ BrightenTowards:
         bne     @loop
         rts
 
+; Darkens palette_buffer to black in 5 steps, 5 frames apart; holds main_thread_busy meanwhile
 FadeOut:
         lda     main_thread_busy
         pha
@@ -1335,6 +1360,7 @@ FadeOut:
         sta     main_thread_busy
         rts
 
+; Subtracts $10 from all 32 palette_buffer colours; one that goes below 0 becomes black ($0F)
 FadeOutStep:
         ldx     #$1F
 @loop:  lda     palette_buffer,x
@@ -1349,6 +1375,7 @@ FadeOutStep:
         bpl     @loop
         rts
 
+; Clears PPUMASK bits 1-4 (background and sprites) in ppumask_shadow, waits for NMI, then writes PPUMASK; keeps A
 RenderingOff:
         pha
         lda     ppumask_shadow
@@ -1360,6 +1387,7 @@ RenderingOff:
         pla
         rts
 
+; Sets PPUMASK bits 1-4 (background and sprites) in ppumask_shadow and waits for NMI to apply it; keeps A
 RenderingOn:
         pha
         lda     ppumask_shadow
@@ -1369,6 +1397,7 @@ RenderingOn:
         pla
         rts
 
+; Writes ppuctrl_shadow with bit 2 clear to PPUCTRL (VRAM address step 1); keeps A
 PpuIncrementBy1:
         pha
         lda     ppuctrl_shadow
@@ -1377,6 +1406,7 @@ PpuIncrementBy1:
         pla
         rts
 
+; Writes ppuctrl_shadow with bit 2 set to PPUCTRL (VRAM address step 32); keeps A
 PpuIncrementBy32:
         pha
         lda     ppuctrl_shadow
@@ -1409,6 +1439,7 @@ ClearWram:
         bpl     @loop
         jmp     WramWriteDisable
 
+; Reads PPUSTATUS to reset the address latch, then writes scroll 0, 0
 ResetScroll:
         lda     PPUSTATUS
         lda     #$00
@@ -1416,6 +1447,7 @@ ResetScroll:
         sta     PPUSCROLL
         rts
 
+; Nmi while window_save_request is set: saves the nametable line under a window to window_save_tiles (slot 1: $7D40)
 CopyNametableToWram:
         jsr     WramWriteEnable
         lda     window_line_run
@@ -1519,6 +1551,7 @@ CopyNametableToWram:
         lda     PPUDATA
         jmp     @col_loop
 
+; IrqBottomSplit while window_save_request is set: saves the ExRAM line under a window to window_save_exram (slot 1: $7F20)
 CopyExramToWram:
         jsr     WramWriteEnable
         lda     #$02
@@ -1602,6 +1635,7 @@ CopyExramToWram:
         sta     window_exram_ptr+1
         jmp     @col_loop
 
+; Called by Reset: copies DefaultWindowPositions to window_positions
 InitWindowPositions:
         ldx     #$0B
 @loop:  lda     DefaultWindowPositions,x
@@ -1610,9 +1644,11 @@ InitWindowPositions:
         bpl     @loop
         rts
 
+; Starting tile x, y of menu windows 0-5: (2,7), (4,7), (6,7), (8,7), (10,7), (12,7)
 DefaultWindowPositions:
         .byte   $02,$07,$04,$07,$06,$07,$08,$07
         .byte   $0A,$07,$0C,$07
+; Sets CHR banks 0, 2 and 3 (and chr_bank_copy) to $34, $3A and $37; bank 1 is left as it is
 SetDefaultChrBanks:
         lda     #$34
         sta     chr_bank_copy
@@ -1654,6 +1690,7 @@ InitThreads:
         sta     chr_bank_copy+3
         rts
 
+; Stops the DMC (APUSTATUS bit 4) and sets sound_flags bit 7 so no sample starts; UnpackToVram calls it
 SoundSuspend:
         lda     APUSTATUS
         cmp     APUSTATUS
@@ -1665,6 +1702,7 @@ SoundSuspend:
         sta     sound_flags
         rts
 
+; Clears sound_flags bit 7 so samples may play again
 SoundResume:
         lda     sound_flags
         and     #$7F
@@ -2000,6 +2038,7 @@ DrawEventIndicator:
         sta     oam_used
         rts
 
+; Low bytes of the address of metasprites 0-168 (format in docs/bank08.md)
 MetaspritePtrLo:
         .byte   $19,$2A,$3B,$4C,$5D,$6E,$77,$18
         .byte   $29,$36,$43,$50,$1E,$3F,$60,$00
@@ -2023,6 +2062,7 @@ MetaspritePtrLo:
         .byte   $69,$8E,$B3,$C4,$D5,$E6,$EB,$FC
         .byte   $6A,$0D,$A1,$C2,$C7,$D0,$D9,$E2
         .byte   $E7
+; High bytes of the address of metasprites 0-168; 0 for the 8 unused entries
 MetaspritePtrHi:
         .byte   $F0,$F0,$F0,$F0,$F0,$F0,$F0,$F1
         .byte   $F1,$F1,$F1,$F1,$BD,$BD,$BD,$00
@@ -2046,6 +2086,7 @@ MetaspritePtrHi:
         .byte   $BC,$BC,$BC,$BC,$BC,$BC,$BC,$BC
         .byte   $FB,$BD,$BD,$BD,$BD,$BD,$BD,$BD
         .byte   $BD
+; The metasprites kept in this bank: 4-byte sprites (Y, tile, attributes, X), each list ended by $80
 MetaspriteData:
         .byte   $00,$00,$01,$00,$00,$01,$01,$08
         .byte   $08,$02,$01,$00,$08,$03,$01,$08
@@ -2478,6 +2519,7 @@ WritePpuStrings:
         bne     WriteOnePpuString
         jmp     ResetScroll
 
+; tmp0 = tmp0 + Y; WriteOnePpuString uses it to step past the string it wrote
 AddYToTmp0:
         tya
         clc
@@ -2497,6 +2539,7 @@ AddYToTmp2:
         inc     tmp2+1
 @done:  rts
 
+; 20 background palette sets of 16 colours; LoadPalette copies set A to palette_buffer
 BgPalettes:
         .byte   $0F,$36,$10,$12,$0F,$30,$10,$27
         .byte   $0F,$36,$00,$16,$0F,$12,$28,$2A
@@ -2538,6 +2581,7 @@ BgPalettes:
         .byte   $0F,$30,$26,$0F,$0F,$30,$16,$2C
         .byte   $0F,$30,$30,$30,$0F,$30,$30,$30
         .byte   $0F,$30,$30,$30,$0F,$30,$30,$30
+; 12 sprite palette sets of 16 colours; LoadPalette copies set A - $80 to palette_buffer + $10
 SpritePalettes:
         .byte   $0F,$16,$00,$0F,$0F,$30,$35,$0F
         .byte   $0F,$26,$18,$0F,$0F,$3C,$12,$0F
@@ -2757,6 +2801,7 @@ Multiply16x16:
         ldx     mul_saved_x
         rts
 
+; Unused: 30 zero bytes, then $FF filler to $FFDF with one $FE at $FFC4
 Unused_FFA2:
         .byte   $00,$00,$00,$00,$00,$00,$00,$00
         .byte   $00,$00,$00,$00,$00,$00,$00,$00
@@ -2766,11 +2811,13 @@ Unused_FFA2:
         .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
         .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
         .byte   $FF,$FF,$FF,$FF,$FF,$FF
+; Unknown: six 16-bit values, each after two zero bytes ($0849, $0600, $218D, $88D0, $A40B, $AEDD read little-endian)
 UnknownWords_FFE0:
         .byte   $00,$00,$49,$08,$00,$00,$00,$06
         .byte   $00,$00,$8D,$21,$00,$00,$D0,$88
         .byte   $00,$00,$0B,$A4,$00,$00,$DD,$AE
         .byte   $00,$00
+; CPU vectors at $FFFA: NMI, reset and IRQ
 Vectors:
         .word   Nmi
         .word   Reset

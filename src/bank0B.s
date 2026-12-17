@@ -52,6 +52,7 @@
 
 .segment "BANK0B"
 
+; Second thread starts here (see InitThreads): runs every map update once and EvaluateCity, then falls into SimLoop
 SimThreadStart:
         farcall_xy UpdateDemand, $00, $FA
         jsr     ClearScanTotals
@@ -185,12 +186,16 @@ SimLoop:
 ; Indexed by game speed ($060B)
 SpeedSkipMask:
         .byte   $03,$00,$00,$00
+; By game_speed: SimLoop ANDs sim_pass with it and compares with SpeedPhaseA/B/C to choose the passes for each map update
 SpeedPhaseMask:
         .byte   $0F,$07,$03,$00
+; By game_speed: masked sim_pass on which SimLoop runs UpdateLandValue
 SpeedPhaseA:
         .byte   $00,$00,$00,$00
+; By game_speed: masked sim_pass on which SimLoop runs UpdateCrimeMap
 SpeedPhaseB:
         .byte   $04,$02,$01,$00
+; By game_speed: masked sim_pass on which SimLoop runs UpdateDensityMap
 SpeedPhaseC:
         .byte   $08,$04,$02,$00
 ; Sets $0101/$0106, then waits until the main thread clears $0101
@@ -907,6 +912,7 @@ CheckResPair:  lda     sim_cursor_tile
 
 ; X offset of the partner zone, by tile - $15 or - $35
 ZonePairDX:  .byte   $00,$00,$02,$FE
+; Y offset of the partner zone, same index as ZonePairDX
 ZonePairDY:  .byte   $02,$FE,$00,$00
 ; Tile the partner of $35-$38 must hold
 ComPairTile:  .byte   $36,$35,$38,$37
@@ -1381,6 +1387,7 @@ ZoneTouchesTransport:  ldx     #$02
 
 ; Offsets of the 8 tiles around a 2x2 zone
 ZoneEdgeDX:  .byte   $FF,$FF,$00,$00,$01,$01,$02,$02
+; Y offsets of the 8 tiles around a 2x2 zone, paired with ZoneEdgeDX
 ZoneEdgeDY:  .byte   $00,$01,$FF,$02,$FF,$02,$00,$01
 ; Builds the 19x19 maps $8000 (land value) and $816A (pollution, smoothed); averages in $05F8 and $05FC
 UpdateLandValue:  jsr     ClearScratchMap
@@ -2202,9 +2209,11 @@ SnapToBuildingCorner:
         jsr     RestoreCursor
 @done:  rts
 
+; By the low nibble of a $80-$8F building tile: tiles SnapToBuildingCorner moves left to reach the building's corner
 BuildingCornerDX:
         .byte   $00,$01,$01,$00,$01,$02,$02,$02
         .byte   $00,$01,$02,$03,$03,$03,$03
+; By the low nibble of a $80-$8F building tile: tiles SnapToBuildingCorner moves up to reach the building's corner
 BuildingCornerDY:
         .byte   $01,$01,$00,$02,$02,$02,$01,$00
         .byte   $03,$03,$03,$03,$02,$01,$00
@@ -2273,6 +2282,7 @@ StepCursorOpposite:
         clc
         rts
 
+; StepCursor direction 2: map_y - 1, carry clear; carry set at the top edge
 CursorUp:
         lda     map_y
         beq     CursorBlocked
@@ -2280,6 +2290,7 @@ CursorUp:
         clc
         rts
 
+; StepCursor direction 3: map_x + 1, carry clear; carry set at the right edge (75)
 CursorRight:
         lda     map_x
         cmp     #$4B
@@ -2288,6 +2299,7 @@ CursorRight:
         clc
         rts
 
+; StepCursor direction 0: map_y + 1, carry clear; carry set at the bottom edge (75)
 CursorDown:
         lda     map_y
         cmp     #$4B
@@ -2296,6 +2308,7 @@ CursorDown:
         clc
         rts
 
+; StepCursor direction 1: map_x - 1, carry clear; carry set at the left edge
 CursorLeft:
         lda     map_x
         beq     CursorBlocked
@@ -2303,6 +2316,7 @@ CursorLeft:
         clc
         rts
 
+; Shared exit of CursorUp/Right/Down/Left: carry set, the map edge stopped the move
 CursorBlocked:
         sec
         rts
@@ -2456,6 +2470,7 @@ AdvanceTileAnimation:
 
 @none_left:  jmp     WramWriteDisable
 
+; Next tile for $E7, $E8, $E9, $EA in AdvanceTileAnimation; $EA becomes $B4
 TileAnimationNext:
         .byte   $E8,$E9,$EA,$B4
 ; A = (map $8000 - map $816A, at least 0) x 7 - 52 at the cursor; added to residential demand
@@ -2900,26 +2915,32 @@ ReadMap19Selected:  ldy     map_select
         dey
         beq     ReadLandValueMap
         bne     ReadScratch19
+; A = the cursor's value in pollution_map ($816A, 19x19 nibbles), via ReadMap19
 ReadPollutionMap:
         ldx     #<pollution_map
         ldy     #>pollution_map
         bne     ReadMap19
+; A = the cursor's value in growth_map ($82D4, 19x19 nibbles), via ReadMap19
 ReadGrowthMap:
         ldx     #<growth_map
         ldy     #>growth_map
         bne     ReadMap19
+; A = the cursor's value in pop_density_map ($821F, 19x19 nibbles), via ReadMap19
 ReadPopDensityMap:
         ldx     #<pop_density_map
         ldy     #>pop_density_map
         bne     ReadMap19
+; A = the cursor's value in crime_map ($80B5, 19x19 nibbles), via ReadMap19
 ReadCrimeMap:
         ldx     #<crime_map
         ldy     #>crime_map
         bne     ReadMap19
+; A = the cursor's value in land_value_map ($8000, 19x19 nibbles), via ReadMap19
 ReadLandValueMap:
         ldx     #<land_value_map
         ldy     #>land_value_map
         bne     ReadMap19
+; A = the cursor's value in scratch_map read as a 19x19 nibble map (falls into ReadMap19)
 ReadScratch19:
         ldx     #<scratch_map
         ldy     #>scratch_map
@@ -2967,12 +2988,15 @@ ReadMap10:
         beq     ReadPoliceMap
         dey
         beq     ReadFireMap
+; A = the cursor's value in scratch_map read as a 10x10 nibble map, via ReadMap10XY
 ReadScratch10:  ldx     #<scratch_map
         ldy     #>scratch_map
         bne     ReadMap10XY
+; A = the cursor's value in police_map ($8389, 10x10 nibbles), via ReadMap10XY
 ReadPoliceMap:  ldx     #<police_map
         ldy     #>police_map
         bne     ReadMap10XY
+; A = the cursor's value in fire_map ($83BB, 10x10 nibbles; falls into ReadMap10XY)
 ReadFireMap:  ldx     #<fire_map
         ldy     #>fire_map
 ; X/Y = base of a 10x10 nibble map; reads the value for the cursor (the 10x10 twin of ReadMap19)
@@ -2993,6 +3017,7 @@ ReadMap10XY:  tya
         lsr     a
         lsr     a
         lsr     a
+; Shared tail of the map reads: A = column, MMC5 product = row x width, map base on the stack; even index = high nibble, odd = low
 ReadMapNibble:
         clc
         adc     MMC5_MUL_A
@@ -3089,9 +3114,11 @@ WriteMap19Selected:  ldy     map_select
         dey
         beq     WriteLandValueMap
         bne     WriteScratch19
+; Writes A (max 15) for the cursor to pollution_map ($816A, 19x19), via WriteMap19
 WritePollutionMap:  ldx     #<pollution_map
         ldy     #>pollution_map
         bne     WriteMap19
+; Writes A (max 15) for the cursor to growth_map ($82D4, 19x19), via WriteMap19
 WriteGrowthMap:  ldx     #<growth_map
         ldy     #>growth_map
         bne     WriteMap19
@@ -3099,12 +3126,15 @@ WriteGrowthMap:  ldx     #<growth_map
 WritePopDensityMap:  ldx     #<pop_density_map
         ldy     #>pop_density_map
         bne     WriteMap19
+; Writes A (max 15) for the cursor to crime_map ($80B5, 19x19), via WriteMap19
 WriteCrimeMap:  ldx     #<crime_map
         ldy     #>crime_map
         bne     WriteMap19
+; Writes A (max 15) for the cursor to land_value_map ($8000, 19x19), via WriteMap19
 WriteLandValueMap:  ldx     #<land_value_map
         ldy     #>land_value_map
         bne     WriteMap19
+; Writes A (max 15) for the cursor to scratch_map as a 19x19 map (falls into WriteMap19)
 WriteScratch19:  ldx     #<scratch_map
         ldy     #>scratch_map
 ; X/Y = base of a 19x19 nibble map; writes A (max 15) for the cursor
@@ -3156,12 +3186,15 @@ WriteMap10:  ldy     map_select
         beq     WritePoliceMap
         dey
         beq     WriteFireMap
+; Writes A (max 15) for the cursor to scratch_map as a 10x10 map, via WriteMap10XY
 WriteScratch10:  ldx     #<scratch_map
         ldy     #>scratch_map
         bne     WriteMap10XY
+; Writes A (max 15) for the cursor to police_map ($8389, 10x10), via WriteMap10XY
 WritePoliceMap:  ldx     #<police_map
         ldy     #>police_map
         bne     WriteMap10XY
+; Writes A (max 15) for the cursor to fire_map ($83BB, 10x10; falls into WriteMap10XY)
 WriteFireMap:  ldx     #<fire_map
         ldy     #>fire_map
 ; X/Y = base of a 10x10 nibble map; writes A (max 15) for the cursor
@@ -3380,8 +3413,10 @@ TileTakesPower:  jsr     GetMapTile
 @no:  sec
         rts
 
+; $80 down to $01: TileTakesPower's bit for map_x and 7 in power_bitmap
 BitMasksMsbFirst:
         .byte   $80,$40,$20,$10,$08,$04,$02,$01
+; One byte per tile value: bit 7 conducts power; bits 5, 4, 3 send the tile to UpdateRoadTile, UpdateRailTile, UpdateZone; bit 2 to CountFlag4Tile
 TileFlags:
         .byte   $CA,$CA,$CA,$CA,$CA,$CA,$CA,$CA
         .byte   $CA,$CA,$CA,$CA,$CA,$CA,$CA,$CA
@@ -3561,6 +3596,7 @@ DisasterFlood:  lda     #$00
 
 ; Up, right, down, left
 Dir4DX:  .byte   $00,$01,$00,$FF
+; Y steps for up, right, down, left (with Dir4DX)
 Dir4DY:  .byte   $FF,$00,$01,$00
 ; Tries 100-255 random tiles: buildings explode ($E7) or, 1 in 4, burn; sets $0674 and waits for it to reach 0; event $0A, banner $0A
 DisasterEarthquake:  jsr     NextRandom

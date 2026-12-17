@@ -22,6 +22,7 @@
 
 .segment "BANK06"
 
+; Doubles $0117 into a state index, maps nametables, sets CHR banks from MenuChrBanks, clears menu variables, sets the tax limit $0133 to 20, then SetMenuSpritePalette
 InitMenuScreen:
         lda     ppuctrl_shadow
         ora     #$01

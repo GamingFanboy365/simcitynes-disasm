@@ -32,6 +32,7 @@
 
 .segment "BANK01"
 
+; Far-called by Reset: runs the front-end screens until $0583 changes
 FrontEndLoop:
         lda     #$80
         sta     music_request
@@ -71,10 +72,12 @@ RunFrontEndState:
         sta     tmp0+1
         jmp     (tmp0)
 
+; Low bytes of the handler for each front-end state 0-16 (front_end_state), used by RunFrontEndState
 FrontEndStateLo:
         .byte   $CA,$F8,$8A,$BC,$C0,$6E,$FA,$85
         .byte   $D6,$6F,$D2,$0E,$A0,$C3,$EB,$C2
         .byte   $31
+; High bytes of the handler for each front-end state 0-16 (front_end_state), used by RunFrontEndState
 FrontEndStateHi:
         .byte   $A9,$A4,$A5,$A9,$A9,$A0,$A1,$A2
         .byte   $A2,$AA,$AA,$AB,$AB,$A8,$A8,$AB

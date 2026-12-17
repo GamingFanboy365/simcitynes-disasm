@@ -15,6 +15,7 @@
 
 .segment "BANK02"
 
+; CHR banks 0-3 for banner_number
 SetBannerChrBanks:
         ldx     banner_number
         lda     BannerChr0,x
@@ -27,24 +28,28 @@ SetBannerChrBanks:
         sta     MMC5_CHR_BANK3
         rts
 
+; CHR bank 0 for each title (all $30), indexed by banner_number
 BannerChr0:
         .byte   $30,$30,$30,$30,$30,$30,$30,$30
         .byte   $30,$30,$30,$30,$30,$30,$30,$30
         .byte   $30,$30,$30,$30,$30,$30,$30,$30
         .byte   $30,$30,$30,$30,$30,$30,$30,$30
         .byte   $30,$30,$30,$30
+; CHR bank 1 for each title (all $31), indexed by banner_number
 BannerChr1:
         .byte   $31,$31,$31,$31,$31,$31,$31,$31
         .byte   $31,$31,$31,$31,$31,$31,$31,$31
         .byte   $31,$31,$31,$31,$31,$31,$31,$31
         .byte   $31,$31,$31,$31,$31,$31,$31,$31
         .byte   $31,$31,$31,$31
+; CHR bank 2 for each title (all $32), indexed by banner_number
 BannerChr2:
         .byte   $32,$32,$32,$32,$32,$32,$32,$32
         .byte   $32,$32,$32,$32,$32,$32,$32,$32
         .byte   $32,$32,$32,$32,$32,$32,$32,$32
         .byte   $32,$32,$32,$32,$32,$32,$32,$32
         .byte   $32,$32,$32,$32
+; CHR bank 3 for each title, indexed by banner_number: $33 for 18 titles, $57 for 15, and $3B, $35, $3D for titles 4, 8 and 9
 BannerChr3:
         .byte   $33,$33,$57,$33,$3B,$33,$33,$33
         .byte   $35,$3D,$33,$57,$33,$57,$57,$57
@@ -208,24 +213,28 @@ IconPanelExram:
 PresentIconTilesLo:
         .byte   $51,$6A,$83,$9C,$B5,$CE,$E7,$00
         .byte   $19,$32,$4B,$64,$7D,$96,$AF
+; High bytes ($A3-$A4) of the 25-byte tile image for slot types 1-15
 PresentIconTilesHi:
         .byte   $A3,$A3,$A3,$A3,$A3,$A3,$A3,$A4
         .byte   $A4,$A4,$A4,$A4,$A4,$A4,$A4
 ; Low bytes of the WRAM tile address ($7D52...) for slots 0-3
 PresentIconDestLo:
         .byte   $52,$AC,$57,$B1
+; High bytes (all $7D) of the WRAM tile address for slots 0-3
 PresentIconDestHi:
         .byte   $7D,$7D,$7D,$7D
 ; Low bytes of the 25-byte ExRAM image for slot types 1-15
 PresentIconExramLo:
         .byte   $C8,$E1,$FA,$13,$2C,$45,$5E,$77
         .byte   $90,$A9,$C2,$DB,$F4,$0D,$26
+; High bytes ($A4-$A6) of the 25-byte ExRAM image for slot types 1-15
 PresentIconExramHi:
         .byte   $A4,$A4,$A4,$A5,$A5,$A5,$A5,$A5
         .byte   $A5,$A5,$A5,$A5,$A5,$A6,$A6
 ; Low bytes of the WRAM ExRAM address ($7F32...) for slots 0-3
 PresentIconExramDestLo:
         .byte   $32,$8C,$37,$91
+; High bytes (all $7F) of the WRAM ExRAM address for slots 0-3
 PresentIconExramDestHi:
         .byte   $7F,$7F,$7F,$7F,$DC,$DC,$DC,$DC
         .byte   $DC,$03,$13,$23,$66,$DC,$04,$14

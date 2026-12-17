@@ -3,10 +3,10 @@
 # All names and comments here are this project's own.
 
 A000 SetBannerChrBanks ; CHR banks 0-3 for banner_number
-A01B BannerChr0 36
-A03F BannerChr1 36
-A063 BannerChr2 36
-A087 BannerChr3 36
+A01B BannerChr0 36 ; CHR bank 0 for each title (all $30), indexed by banner_number
+A03F BannerChr1 36 ; CHR bank 1 for each title (all $31), indexed by banner_number
+A063 BannerChr2 36 ; CHR bank 2 for each title (all $32), indexed by banner_number
+A087 BannerChr3 36 ; CHR bank 3 for each title, indexed by banner_number: $33 for 18 titles, $57 for 15, and $3B, $35, $3D for titles 4, 8 and 9
 A0AB DrawPresentIcons ; Copies the icon panel into work RAM, then one icon for each present waiting to be placed ($0616-$0619)
 A0B0 @copy_panel
 A0C1 @slot_loop
@@ -21,13 +21,13 @@ A137 @dest_exram
 A142 IconPanelTiles ; The rts before the table: DrawPresentIcons copies +1..+240 to $7D30; the 15x15 tile grid is $A143-$A223
 A223 IconPanelExram ; Last byte of the tile grid; DrawPresentIcons copies +1..+240 to $7F10; the 15x15 ExRAM grid is $A224-$A304
 A305 PresentIconTilesLo 15 ; Low bytes of the 25-byte tile image for slot types 1-15
-A314 PresentIconTilesHi 15
+A314 PresentIconTilesHi 15 ; High bytes ($A3-$A4) of the 25-byte tile image for slot types 1-15
 A323 PresentIconDestLo 4 ; Low bytes of the WRAM tile address ($7D52...) for slots 0-3
-A327 PresentIconDestHi 4
+A327 PresentIconDestHi 4 ; High bytes (all $7D) of the WRAM tile address for slots 0-3
 A32B PresentIconExramLo 15 ; Low bytes of the 25-byte ExRAM image for slot types 1-15
-A33A PresentIconExramHi 15
+A33A PresentIconExramHi 15 ; High bytes ($A4-$A6) of the 25-byte ExRAM image for slot types 1-15
 A349 PresentIconExramDestLo 4 ; Low bytes of the WRAM ExRAM address ($7F32...) for slots 0-3
-A34D PresentIconExramDestHi 4
+A34D PresentIconExramDestHi 4 ; High bytes (all $7F) of the WRAM ExRAM address for slots 0-3
 A63F ChoosePresentLoop ; Moves a cursor (metasprite 0) over the 2x2 slots with the d-pad, skipping empty ones, until A or B; leaves the slot in $0527 and tool_size = 3
 A64B @input_loop
 A68B @dpad

@@ -31,6 +31,7 @@
 
 .segment "BANK05"
 
+; Called by Nmi: runs the handler for each object whose bit is set in $013E
 UpdateMovers:
         lda     menu_request
         beq     @not_in_menu
@@ -137,6 +138,7 @@ QueueAirCrash:
         sta     tmp0
         rts
 
+; Called by UpdateMovers for bit 1 (the plane): runs its timed sequence if on, else on frame_mod8 = 1 turns or heads for its target; then draws
 MoverBit1:
         lda     #$01
         sta     mover_index
@@ -300,6 +302,7 @@ CheckMover1AtBase:
         sta     mover_dir+1
 @done:  rts
 
+; Called by UpdateMovers for bit 0 (the helicopter): on frame_mod8 = 0 turns or steps toward its target, picking a random new one on arrival; then draws
 MoverBit0:
         lda     #$00
         sta     mover_index
@@ -335,6 +338,7 @@ TurnMoverTowardGoal:
         sta     mover_turn_step,y
 @draw:  jmp     DrawCurrentMover
 
+; Called by UpdateMovers for bit 2 (the boat, never started): turns it, or loops on Mover2AtTarget then Mover2FollowPath; then draws
 MoverBit2:
         lda     #$02
         sta     mover_index
@@ -456,6 +460,7 @@ FindPathDir:
 ; city_map offsets to the neighbour tile for directions 0-7 (N clockwise); values $80 and up are negative (high byte decremented)
 DirMapOffsets:
         .byte   $B4,$B5,$01,$4D,$4C,$4B,$FF,$B3
+; Called by UpdateMovers for bit 3 (the train): on frame_mod8 = 3 turns, steps, or at its target picks a new way (Mover3ChooseDir); then draws
 MoverBit3:
         lda     #$03
         sta     mover_index
@@ -806,6 +811,7 @@ Mover3CanEnter:
 ; city_map offsets subtracted from a $80-$87 tile's address (by its low nibble) to reach the corner tile of its block
 BlockCornerOffsets:
         .byte   $4C,$4D,$01,$98,$99,$9A,$4E,$02
+; Called by UpdateMovers for bit 4 (the monster): after a delay loop, starts it on the first call, else on frame_mod8 = 4 animates and steps it
 MoverBit4:
         ldx     #$00
 @spin:  dex
@@ -1071,6 +1077,7 @@ StartMover4:
 @done:  rts
 
         .byte   $02,$04,$02,$00,$06,$04,$06,$00
+; Called by UpdateMovers for bit 5 (the tornado): CHR bank 1 = $4C; on frame_mod8 = 5 moves it (StepMover5) and starts a blast on its tile
 MoverBit5:
         lda     #$4C
         sta     MMC5_CHR_BANK1
