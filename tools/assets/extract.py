@@ -92,6 +92,18 @@ def extract_palettes(rom, out):
             png.write_indexed(d / f"{kind}_{n:02X}.png", pixels, rgb)
             lines.append(f"{kind} {n:02X}: " + " ".join(f"{c:02X}" for c in s))
             lines.append("        " + " ".join("%02X%02X%02X" % rgb[c & 0x3F] for c in s))
+    # Which screen loads which set: these tables hold set numbers, not colours
+    months = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+    lines += ["", "# Which set each screen loads (the tables hold set numbers)",
+              "# MonthPalettes (bank $0C), city view by sim_month: "
+              + " ".join(f"{m}={s:02X}" for m, s in zip(months, rom.table("MonthPalettes"))),
+              "# MenuBgPalettes (bank $06), bank $09 screens 1-7 by screen: "
+              + " ".join(f"{i}={s:02X}" for i, s in enumerate(rom.table("MenuBgPalettes")) if i),
+              "# MapBgPalettes (bank $06), map screen (screen 0) by menu_item: "
+              + " ".join(f"{i}={s:02X}" for i, s in enumerate(rom.table("MapBgPalettes"))),
+              "# MenuSpritePalettes (bank $06), sprite set by screen: "
+              + " ".join(f"{i}={s:02X}" for i, s in enumerate(rom.table("MenuSpritePalettes"))),
+              "# BannerPalette (bank $04): sprite set 01, 09 for banner 8, 0A for banner 9"]
     # the full master palette too
     pixels = [[(y // 16) * 16 + x // 16 for x in range(256)] for y in range(64)]
     png.write_indexed(d / "nes_master_palette.png", pixels, rgb)

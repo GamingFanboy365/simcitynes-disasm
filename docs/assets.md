@@ -55,9 +55,14 @@ switch them every frame.
 `assets/palettes/` has a swatch for each of the 20 background and 12 sprite
 palette sets in bank `$0F` (`BgPalettes`, `SpritePalettes`; `LoadPalette`
 loads background set *n* for *n* and sprite set *n* for `$80` + *n*), and
-`palettes.txt` with each set's NES colour numbers and RGB values. Other
-palette tables (the menu, month and banner palettes in banks `$04`, `$06`,
-`$07` and `$0C`) aren't extracted yet.
+`palettes.txt` with each set's NES colour numbers and RGB values.
+
+These are the game's only palettes. The other tables
+(`MonthPalettes` in bank `$0C`; `MenuBgPalettes`, `MapBgPalettes` and
+`MenuSpritePalettes` in bank `$06`; the numbers in `BannerPalette`, bank
+`$04`) hold set numbers, not colours. The end of `palettes.txt` lists which set
+each of them chooses: the city view uses background set `$0E` in winter,
+`$00` in spring, `$0C` in summer and `$0D` in autumn.
 
 NES colour numbers are turned into RGB by `nespal.py`, which generates the
 64 colours from the NTSC signal the console outputs, following the method on
