@@ -62,8 +62,9 @@ See [docs/building.md](docs/building.md) for details.
 in `tools/assets/` to extract the graphics as PNG pages, the palettes, every
 metasprite built from its tiles in its own colours, the moving objects
 (helicopter, plane, boat, train, monster, tornado), the DMC samples as WAV,
-and the scenario maps from your ROM into `assets/`. CHR ROM is built back
-from those pages, so edited graphics end up in the ROM. The extracted files
+the scenario maps (still and animated) and every animated map tile from your
+ROM into `assets/`. CHR ROM is built back from those pages, so edited
+graphics end up in the ROM. The extracted files
 are the game's own artwork and are never committed. See
 [docs/assets.md](docs/assets.md).
 

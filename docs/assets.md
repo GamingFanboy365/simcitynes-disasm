@@ -1,4 +1,4 @@
-# Assets: graphics, palettes, metasprites, moving objects, samples and maps
+# Assets: graphics, palettes, metasprites, moving objects, samples, maps and animations
 
 The game's graphics and sound are not in this repository. They are the
 original artwork, so like the ROM itself they stay out of a CC0 project.
@@ -18,7 +18,7 @@ built from the extracted pages (see [Graphics](#graphics-chr-rom)).
 |------|--------------|
 | `tools/assets/extract.py` | Extracts every kind of asset below |
 | `tools/assets/build_chr.py` | Builds CHR ROM from `assets/chr/` |
-| `tools/assets/png.py` | Reads and writes PNG files |
+| `tools/assets/png.py` | Reads and writes PNG files, and writes animated PNG (APNG) |
 | `tools/assets/nespal.py` | Generates the NES colour palette |
 | `tools/assets/rom.py` | Reads the base ROM; addresses of the tables used |
 | `tools/assets/metasprite_context.txt` | CHR banks and palette of each metasprite, recorded in an emulator |
@@ -195,17 +195,71 @@ game's own tiles, the way `GetCellGfx` (bank `$0C`) picks them:
 
 - A part of a building (`$80`–`$8F`) stands for its anchor tile, found
   through `PartAnchorOffsets`, as part number + 1.
-- Tiles `$41`–`$48`, `$60` and `$61` take their graphics from frame tables in
-  bank `$0D` (`AnimTiles41` … `AnimTiles61`, `GetAnimatedBuildingTile`).
+- Tiles `$41`–`$48`, `$60`, `$61`, `$63`, `$71` and `$72` take their
+  graphics from frame tables in bank `$0D` (`AnimTiles41` … `AnimTiles72`,
+  `GetAnimatedBuildingTile`).
 - Every other tile reads its list through `TileGfxPtrLo`/`Hi` (bank `$0D`):
   one pair per part, an ExRAM byte, then a CHR tile.
+- `ApplyTileAnimation` (bank `$0D`) may then put a different frame in its
+  place; see [Tile animations](#tile-animations).
 - The ExRAM byte's bits 0–5 choose the 4 KiB CHR page and bits 6–7 the
   palette, as in MMC5 extended-attribute mode.
 
-The colours are January's background set (`MonthPalettes`, set `$0E`). It is a
-still picture: frame 0 of each animated building, and none of
-`ApplyTileAnimation`'s changes (traffic, the lightning bolt that flashes on
-unpowered buildings, fire and floods). Compared with an FCEUX screenshot of
-San Francisco at the start of the scenario, the tiles are the same; the land
-looks greener here only because our generated master palette draws colour
-`$28` greener than FCEUX's.
+The colours are January's background set (`MonthPalettes`, set `$0E`).
+`map_N_NAME_tiles.png` is frame 0; `map_N_NAME_anim.png` is the same map
+animated (an APNG, four frames; see below). Traffic and the bolts on unpowered
+buildings depend on the simulation, which a starting map hasn't run, so these
+two leave them out. The stadium (`$63`) is also drawn still, because it moves
+only while residential demand is not negative. Compared with an FCEUX
+screenshot of San Francisco at the start of the scenario, the tiles are the
+same; the land looks greener here only because our generated master palette
+draws colour `$28` greener than FCEUX's.
+
+### A city from a RAM dump
+
+```bash
+tools/assets/extract.py --ram city.bin [--month N]
+```
+
+draws the city in an 8 KiB dump of PRG RAM `$6000`–`$7FFF`, taken with an
+emulator's memory viewer or a Lua script while the city screen is up. The
+dump holds `city_map`, `power_bitmap` and `traffic_map`, so this drawing
+includes traffic and the bolts. It writes `assets/maps/NAME_tiles.png` and
+`NAME_anim.png`, with month N's palette (default 0, January).
+
+## Tile animations
+
+`assets/animations/tile_animations.png` shows every animated map tile, one row
+each, with its frames from left to right; `tile_animations_anim.png` shows each
+row once, moving. `tile_animations.txt` says what each row is. Big buildings
+are put together from their parts the way `PartAnchorOffsets` places them.
+How the game picks each frame:
+
+| Tiles | Routine (bank `$0D`) | Frame |
+|-------|----------------------|-------|
+| `$41`–`$48`, `$60`, `$61` | `GetAnimatedBuildingTile` | `anim_frame & 3`, from that tile's `AnimTiles` table, 4 frames per part |
+| `$63` (stadium) | the same | as above, but only while `stadium_animating` is set |
+| `$71`, `$72` | the same | `anim_frame & 1`, 2 frames per part |
+| roads `$91`–`$9B`, crossings `$B7`–`$BA`, `$E0`, `$E1` | `AnimateRoadTile` | Only where the traffic map (`$7962`) reads 5 or more: `RoadAnimTiles` by piece, level (5–10 or 11–15) and `anim_frame & 3`. `$E0`/`$E1` are pieces 15 and 16 and read past the table's end into `AnimTilesBE`. |
+| coast `$BE`–`$CD` | `AnimateTileBE` | `AnimTilesBE` by `anim_frame & 1` |
+| `$B3`, fire `$E6` | `AnimateTileB3` | `AnimTilesB3` by `anim_frame & 3`; `$B3` adds the cell's `x xor y`, so neighbouring cells are out of step |
+| any building tile below `$90` | `ApplyTileAnimation` | On odd frames, if the cell's `power_bitmap` bit is clear, tile `$87` of CHR page `$02` (a lightning bolt) over the anchor cell |
+
+`anim_frame` steps when the main thread redraws the view, which the NMI asks
+for every 32 video frames at speeds 1 and 2 and every 128 at speed 0, and not
+at all while the game is stopped. Every animation repeats after four steps,
+so the APNGs have four frames of 32/60 s each.
+
+**Checked in FCEUX.** San Francisco was captured at eight steps in a row, with
+a dump of `$6000`–`$7FFF` beside each screenshot. Each visible map cell was
+drawn from that dump with the rules above, at every frame, and compared with
+the screenshot by pixel pattern (so palette differences don't count):
+
+- In two of the eight shots every cell matches, traffic and bolts included.
+  This leaves out the bottom row and the right-hand column, which the
+  screenshot cuts short.
+- In the others, the cells that don't match are explained by timing. The
+  view is redrawn a few rows at a time, so in some shots a redraw had passed
+  a step change, and its upper and lower rows show neighbouring frames. In
+  one shot, the power map was rebuilt between the redraw and the dump. The
+  rest are a few cells under sprites.

@@ -46,6 +46,9 @@ TABLES = {
     "TileGfxPtrHi":        (0x0D, 0xB983, 255),
     "AnimTiles60":         (0x0D, 0xACBF, 9 * 8),
     "AnimTiles61":         (0x0D, 0xAD07, 9 * 8),
+    "AnimTiles71":         (0x0D, 0xAD4F, 9 * 4),
+    "AnimTiles72":         (0x0D, 0xAD73, 9 * 4),
+    "AnimTiles63":         (0x0D, 0xAD97, 9 * 8),
     "AnimTiles41":         (0x0D, 0xAE0B, 4 * 8),
     "AnimTiles42":         (0x0D, 0xAE47, 4 * 8),
     "AnimTiles43":         (0x0D, 0xAE83, 4 * 8),
@@ -54,6 +57,9 @@ TABLES = {
     "AnimTiles46":         (0x0D, 0xAF37, 4 * 8),
     "AnimTiles47":         (0x0D, 0xAF73, 4 * 8),
     "AnimTiles48":         (0x0D, 0xAFAF, 4 * 8),
+    "RoadAnimTiles":       (0x0D, 0xB15F, 15 * 2 * 4 * 2),
+    "AnimTilesBE":         (0x0D, 0xB24F, 16 * 2 * 2),
+    "AnimTilesB3":         (0x0D, 0xB28F, 2 * 4 * 2),
 }
 
 # CHR ROM: 4 KiB pages $00-$19 are tile graphics; $1A000 to the end holds the

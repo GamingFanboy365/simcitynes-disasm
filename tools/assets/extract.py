@@ -3,8 +3,8 @@
 
     tools/assets/extract.py [--rom FILE] [--out DIR] [what ...]
 
-`what` is any of: chr, palettes, metasprites, movers, samples, maps
-(default: all).
+`what` is any of: chr, palettes, metasprites, movers, samples, maps,
+animations (default: all).
 
   chr          CHR ROM as 4 KiB pages (256 tiles each, 128x128 PNG, 4 greys),
                which tools/assets/build_chr.py turns back into CHR ROM; the
@@ -19,14 +19,25 @@
                lists, with the CHR banks bank $05 sets; vehicles once per era.
   samples      The three DMC samples (four ways the game plays them) as WAV.
   maps         The nine packed scenario maps decoded as the game decodes them:
-               raw 76x76 tile numbers (.bin), and a schematic preview PNG.
+               raw 76x76 tile numbers (.bin), a schematic preview PNG, the
+               map drawn with the game's tiles, and that drawing animated
+               (APNG; buildings, coast, fire).
+  animations   Every animated map tile, frame by frame (PNG) and moving
+               (APNG): buildings, roads at both traffic levels, coast, fire,
+               tile $B3 and the bolt on unpowered buildings.
 
 The output is the game's own artwork and sound, so it stays out of the
 repository (assets/ is in .gitignore). Only these tools are committed.
 
     tools/assets/extract.py --check-labels build/simcity.lbl
 
-checks the table addresses in rom.py against the linker's labels.
+checks the table addresses in rom.py against the linker's labels, and
+
+    tools/assets/extract.py --ram DUMP [--month N]
+
+draws the city in an 8 KiB dump of PRG RAM $6000-$7FFF (from an emulator's
+memory viewer or a Lua script) as the game would: still and animated, with
+traffic and the bolts on unpowered buildings, which a starting map lacks.
 """
 
 import argparse
@@ -362,27 +373,91 @@ def schematic_colour(t):
 
 # How the main thread draws one map cell (GetCellGfx, bank $0C): a part of a
 # big building ($80-$8F) stands for the anchor tile PartAnchorOffsets points
-# back to, with X = part + 1; tiles $41-$48, $60 and $61 take their ExRAM byte
-# and CHR tile from a frame table (GetAnimatedBuildingTile, bank $0D) at
-# X * 8 + frame * 2; every other tile from its TileGfxPtrLo/Hi list at X * 2.
-# The ExRAM byte gives the 4 KiB CHR page (bits 0-5) and palette (bits 6-7).
-# This draws frame 0 and leaves out ApplyTileAnimation (traffic, the
-# flashing of unpowered buildings, fire, water), so it is a still picture.
-ANIMATED = {0x60: "AnimTiles60", 0x61: "AnimTiles61",
-            **{0x41 + i: f"AnimTiles{0x41 + i:02X}" for i in range(8)}}
+# back to, with X = part + 1. Tiles $41-$48, $60, $61, $63, $71 and $72 take
+# their ExRAM byte and CHR tile from a frame table (GetAnimatedBuildingTile,
+# bank $0D); every other tile from its TileGfxPtrLo/Hi list at X * 2.
+# ApplyTileAnimation then swaps in a frame for roads, coast, fire and $B3, and
+# a lightning bolt over unpowered buildings. The ExRAM byte gives the 4 KiB
+# CHR page (bits 0-5) and palette (bits 6-7). anim_frame steps every 32 video
+# frames at speeds 1 and 2 (128 at speed 0); everything repeats every 4 steps.
+
+# tile: (frame table, bytes per part, frame mask)
+BUILDING_ANIM = {0x60: ("AnimTiles60", 8, 3), 0x61: ("AnimTiles61", 8, 3),
+                 0x63: ("AnimTiles63", 8, 3), 0x71: ("AnimTiles71", 4, 1),
+                 0x72: ("AnimTiles72", 4, 1),
+                 **{0x41 + i: (f"AnimTiles{0x41 + i:02X}", 8, 3) for i in range(8)}}
+ANIM_FRAMES = 4
+ANIM_DELAY = (32, 60)   # seconds per step, as a fraction
 
 
-def cell_gfx(rom, cells, pos):
-    """(ExRAM byte, CHR tile) for the cell at pos, or None if it has none."""
-    t, part = cells[pos], 0
-    if 0x80 <= t < 0x90:
-        off = rom.table("PartAnchorOffsets")[t & 0x0F] - 256
-        if not 0 <= pos + off < len(cells):
-            return None
-        t, part = cells[pos + off], (t & 0x0F) + 1
-    if t in ANIMATED:
-        e, c = rom.table(ANIMATED[t])[part * 8:part * 8 + 2]
-        return e, c
+def road_piece(t):
+    """ClassifyAnimatedTile's index for a road or crossing tile, or None."""
+    if 0x91 <= t <= 0x9B:
+        return t - 0x91
+    if 0xB7 <= t <= 0xBA:
+        return t - 0xAC
+    if t in (0xE0, 0xE1):
+        return t - 0xD1     # 15 and 16: past the end of RoadAnimTiles
+    return None
+
+
+def road_frame(rom, piece, level, frame):
+    """RoadAnimTiles entry for a piece at traffic level 0 (5-10) or 1 (11-15).
+    Read from the ROM rather than the table so pieces 15 and 16 read on into
+    AnimTilesBE as the game does."""
+    bank, addr, _ = TABLES["RoadAnimTiles"]
+    e, c = rom.read(bank, addr + ((piece * 2 + level) * 8) + (frame & 3) * 2, 2)
+    return e, c
+
+
+def anim_override(rom, t, part, frame, x=0, y=0):
+    """(ExRAM, CHR) ApplyTileAnimation gives for groups 4 and 8 (coast, $B3,
+    fire), which don't depend on the simulation; None for other tiles."""
+    if part == 0 and 0xBE <= t <= 0xCD:
+        i = (t - 0xBE) * 4 + (frame & 1) * 2
+        return tuple(rom.table("AnimTilesBE")[i:i + 2])
+    if part == 0 and t in (0xB3, 0xE6):
+        index = 0 if t == 0xB3 else 1
+        f = (frame & 3) * 2
+        if index == 0:
+            f = ((x ^ y) * 2 + f) & 6
+        i = index * 8 + f
+        return tuple(rom.table("AnimTilesB3")[i:i + 2])
+    return None
+
+
+def traffic_level(ram, x, y):
+    """ReadMap7962Level: None below 5, else 0 (5-10) or 1 (11-15), from the
+    38x38 nibble traffic map ($7962) in a dump of $6000-$7FFF."""
+    b = ram[0x7962 - 0x6000 + (y >> 1) * 19 + (x >> 2)]
+    v = b & 0x0F if (x >> 1) & 1 else b >> 4
+    if v < 5:
+        return None
+    return 0 if v < 11 else 1
+
+
+def unpowered(ram, pos):
+    """IsTileUnpowered: the tile's power_bitmap ($7690) bit is clear."""
+    return not ram[0x7690 - 0x6000 + (pos >> 3)] & (0x80 >> (pos & 7))
+
+
+def tile_gfx(rom, t, part, frame=0, x=0, y=0, stadium=True, ram=None):
+    """(ExRAM byte, CHR tile) for map tile t (an anchor tile) and part, at
+    anim_frame `frame`; None if the tile has no graphics. With `ram`, a dump
+    of $6000-$7FFF, roads show traffic and unpowered buildings their bolt."""
+    if t < 0x90 and ram is not None and frame & 1 and part == 0 and unpowered(ram, y * MAP_W + x):
+        return 0x02, 0x87
+    if t in BUILDING_ANIM and (t != 0x63 or stadium):
+        name, size, mask = BUILDING_ANIM[t]
+        i = part * size + (frame & mask) * 2
+        return tuple(rom.table(name)[i:i + 2])
+    g = anim_override(rom, t, part, frame, x, y)
+    if g is not None:
+        return g
+    if part == 0 and ram is not None and road_piece(t) is not None:
+        level = traffic_level(ram, x, y)
+        if level is not None:
+            return road_frame(rom, road_piece(t), level, frame)
     if t >= 255:
         return None
     ptr = rom.table("TileGfxPtrLo")[t] | rom.table("TileGfxPtrHi")[t] << 8
@@ -392,24 +467,138 @@ def cell_gfx(rom, cells, pos):
     return e, c
 
 
-def render_map(rom, cells, palette):
-    """RGB rows of a whole map drawn with the game's tiles and one
-    background palette set."""
+def cell_gfx(rom, cells, pos, frame=0, stadium=True, ram=None):
+    """(ExRAM byte, CHR tile) for the cell at pos, or None if it has none."""
+    t, part = cells[pos], 0
+    if 0x80 <= t < 0x90:
+        off = rom.table("PartAnchorOffsets")[t & 0x0F] - 256
+        if not 0 <= pos + off < len(cells):
+            return None
+        t, part = cells[pos + off], (t & 0x0F) + 1
+        pos += off
+    return tile_gfx(rom, t, part, frame, pos % MAP_W, pos // MAP_W, stadium, ram)
+
+
+def draw_tile(rom, rows, x0, y0, gfx, palette, scale=1):
+    """Draw one background tile into RGB rows at pixel (x0, y0)."""
     rgb = nespal.PALETTE
+    exram, tile = gfx
+    pix = tile_pixels(rom.chr, (exram & 0x3F) * PAGE + tile * 16)
+    pal = exram >> 6
+    colours = [rgb[palette[0] & 0x3F]] + [rgb[palette[pal * 4 + i] & 0x3F] for i in (1, 2, 3)]
+    for y in range(8 * scale):
+        line = [colours[c] for c in pix[y // scale] for _ in range(scale)]
+        rows[y0 + y][x0:x0 + 8 * scale] = line
+
+
+def render_map(rom, cells, palette, frame=0, stadium=False, ram=None):
+    """RGB rows of a whole map drawn with the game's tiles and one
+    background palette set, at anim_frame `frame`. Traffic and the bolts on
+    unpowered buildings need the simulation's maps: they are drawn only
+    with `ram`, a dump of $6000-$7FFF. The stadium moves only while
+    residential demand is not negative, so it is still unless `stadium`."""
     size = MAP_W * 8
     rows = [[(255, 0, 255)] * size for _ in range(size)]
     for pos in range(len(cells)):
-        g = cell_gfx(rom, cells, pos)
-        if g is None:
-            continue
-        exram, tile = g
-        pix = tile_pixels(rom.chr, (exram & 0x3F) * PAGE + tile * 16)
-        pal = exram >> 6
-        colours = [rgb[palette[0] & 0x3F]] + [rgb[palette[pal * 4 + i] & 0x3F] for i in (1, 2, 3)]
-        y0, x0 = (pos // MAP_W) * 8, (pos % MAP_W) * 8
-        for y in range(8):
-            rows[y0 + y][x0:x0 + 8] = [colours[c] for c in pix[y]]
+        g = cell_gfx(rom, cells, pos, frame, stadium, ram)
+        if g is not None:
+            draw_tile(rom, rows, (pos % MAP_W) * 8, (pos // MAP_W) * 8, g, palette)
     return rows
+
+
+def extract_ram_city(rom, out, path, month):
+    """Draw a city from a dump of PRG RAM $6000-$7FFF (8 KiB: city_map,
+    power_bitmap, traffic_map), with traffic and bolts, still and animated."""
+    ram = pathlib.Path(path).read_bytes()
+    if len(ram) != 0x2000:
+        sys.exit(f"{path}: expected an 8 KiB dump of $6000-$7FFF, got {len(ram)} bytes")
+    d = out / "maps"
+    d.mkdir(parents=True, exist_ok=True)
+    bg, _ = palette_sets(rom)
+    palette = bg[rom.table("MonthPalettes")[month]]
+    stem = pathlib.Path(path).stem
+    frames = [[[c + (255,) for c in row]
+               for row in render_map(rom, ram[:MAP_W * MAP_W], palette, f, True, ram)]
+              for f in range(ANIM_FRAMES)]
+    png.write_rgba(d / f"{stem}_tiles.png", frames[0])
+    png.write_apng(d / f"{stem}_anim.png", frames, *ANIM_DELAY)
+    print(f"ram: {stem}_tiles.png and {stem}_anim.png in {d}")
+
+
+# ---------------------------------------------------------------- tile animations
+
+def part_positions(rom, parts):
+    """(dx, dy) of each part from the anchor: part p sits where its $80+p-1
+    tile's PartAnchorOffsets entry points back to the anchor from."""
+    pos = [(0, 0)]
+    for p in range(1, parts):
+        back = 256 - rom.table("PartAnchorOffsets")[p - 1]
+        pos.append((back % MAP_W, back // MAP_W))
+    return pos
+
+
+def animation_entries(rom):
+    """[(description, width, height, frames, fn(frame) -> {(x, y): gfx})]
+    for every animated tile, as the sheet lays them out."""
+    entries = []
+    for t, (name, size, mask) in sorted(BUILDING_ANIM.items()):
+        parts = len(rom.table(name)) // size
+        pos = part_positions(rom, parts)
+        w = max(dx for dx, _ in pos) + 1
+        h = max(dy for _, dy in pos) + 1
+        note = " (only while residential demand is not negative)" if t == 0x63 else ""
+        entries.append((f"tile ${t:02X}, {w}x{h} building, {name}{note}", w, h, mask + 1,
+                        lambda f, t=t, pos=pos: {p: tile_gfx(rom, t, i, f)
+                                                 for i, p in enumerate(pos)}))
+    for level, band in ((0, "5-10"), (1, "11-15")):
+        entries.append((f"roads $91-$9B, crossings $B7-$BA and $E0/$E1, traffic {band}"
+                        " (RoadAnimTiles; $E0/$E1 read past its end)", 17, 1, 4,
+                        lambda f, level=level: {(p, 0): road_frame(rom, p, level, f)
+                                                for p in range(17)}))
+    entries.append(("coast $BE-$CD (AnimTilesBE)", 16, 1, 2,
+                    lambda f: {(i, 0): anim_override(rom, 0xBE + i, 0, f) for i in range(16)}))
+    entries.append(("tile $B3 (each cell starts at frame (x xor y) & 3) and fire $E6"
+                    " (AnimTilesB3)", 2, 1, 4,
+                    lambda f: {(0, 0): anim_override(rom, 0xB3, 0, f),
+                               (1, 0): anim_override(rom, 0xE6, 0, f)}))
+    entries.append(("unpowered building: tile $87 of page $02 over the anchor on odd steps",
+                    1, 1, 2, lambda f: {(0, 0): (0x02, 0x87)} if f & 1 else {}))
+    return entries
+
+
+def extract_animations(rom, out):
+    d = out / "animations"
+    d.mkdir(parents=True, exist_ok=True)
+    bg, _ = palette_sets(rom)
+    jan = bg[rom.table("MonthPalettes")[0]]
+    scale, gap, back = 2, 8, (40, 40, 40)
+    entries = animation_entries(rom)
+    tile = 8 * scale
+    width = gap + max(e[1] for e in entries) * tile * ANIM_FRAMES + gap * (ANIM_FRAMES + 1)
+    height = gap + sum(e[2] * tile + gap for e in entries)
+
+    def sheet(frame_of):
+        rows = [[back] * width for _ in range(height)]
+        y = gap
+        for _, w, h, n, fn in entries:
+            for col, f in frame_of(n):
+                x = gap + col * (w * tile + gap)
+                for (cx, cy), g in fn(f).items():
+                    if g is not None:
+                        draw_tile(rom, rows, x + cx * tile, y + cy * tile, g, jan, scale)
+            y += h * tile + gap
+        return [[c + (255,) for c in row] for row in rows]
+
+    # Every frame side by side, and one copy of each animating
+    png.write_rgba(d / "tile_animations.png", sheet(lambda n: [(f, f) for f in range(n)]))
+    png.write_apng(d / "tile_animations_anim.png",
+                   [sheet(lambda n, s=s: [(0, s % n)]) for s in range(ANIM_FRAMES)], *ANIM_DELAY)
+    lines = [f"row {i}: {e[0]}, {e[3]} frames" for i, e in enumerate(entries)]
+    (d / "tile_animations.txt").write_text(
+        "Rows of tile_animations.png (frames left to right) and tile_animations_anim.png,\n"
+        "drawn with January's palette set; one step every 32 video frames at speeds 1-2.\n\n"
+        + "\n".join(lines) + "\n")
+    print(f"animations: {len(entries)} rows")
 
 
 def extract_maps(rom, out):
@@ -431,6 +620,9 @@ def extract_maps(rom, out):
         rows = render_map(rom, cells, jan)
         png.write_rgba(d / f"map_{n}_{name.lower().replace(' ', '_')}_tiles.png",
                        [[c + (255,) for c in row] for row in rows])
+        frames = [[[c + (255,) for c in row] for row in render_map(rom, cells, jan, f)]
+                  for f in range(ANIM_FRAMES)]
+        png.write_apng(d / f"map_{n}_{name.lower().replace(' ', '_')}_anim.png", frames, *ANIM_DELAY)
         filled = sum(1 for c in cells if c != EMPTY)
         lines.append(f"map {n} {name}: CHR ${start:05X}, {used} packed bytes, "
                      f"{filled} of {len(cells)} cells set")
@@ -563,7 +755,7 @@ def check_labels(path):
 EXTRACTORS = {"chr": extract_chr, "palettes": extract_palettes,
               "metasprites": extract_metasprites, "movers": extract_movers,
               "samples": extract_samples,
-              "maps": extract_maps}
+              "maps": extract_maps, "animations": extract_animations}
 
 
 def main():
@@ -571,6 +763,10 @@ def main():
     ap.add_argument("--rom", default=None, help="base ROM (default baserom/simcity.nes)")
     ap.add_argument("--out", default=str(ROOT / "assets"), type=pathlib.Path)
     ap.add_argument("--check-labels", metavar="LBL")
+    ap.add_argument("--ram", metavar="DUMP",
+                    help="draw the city in an 8 KiB dump of $6000-$7FFF instead")
+    ap.add_argument("--month", type=int, default=0, choices=range(12),
+                    help="month whose palette --ram uses (0 = January)")
     ap.add_argument("what", nargs="*", help="any of: " + ", ".join(EXTRACTORS))
     args = ap.parse_args()
     for w in args.what:
@@ -580,6 +776,9 @@ def main():
         check_labels(args.check_labels)
         return
     rom = Rom(args.rom) if args.rom else Rom()
+    if args.ram:
+        extract_ram_city(rom, args.out, args.ram, args.month)
+        return
     for name in args.what or EXTRACTORS:
         EXTRACTORS[name](rom, args.out)
 

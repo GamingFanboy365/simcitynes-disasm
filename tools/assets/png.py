@@ -1,9 +1,9 @@
 """Minimal PNG reading and writing with the Python standard library only.
 
-Writes 8-bit indexed (palette) images and 8-bit RGBA images. Reads any
-non-interlaced PNG with bit depth 8, plus palette and greyscale images at
-bit depth 1, 2 or 4: enough for files written here and for files saved
-again by ordinary image editors.
+Writes 8-bit indexed (palette) images, 8-bit RGBA images and animated
+RGBA images (APNG). Reads any non-interlaced PNG with bit depth 8, plus
+palette and greyscale images at bit depth 1, 2 or 4: enough for files
+written here and for files saved again by ordinary image editors.
 """
 
 import struct
@@ -40,6 +40,32 @@ def write_rgba(path, pixels):
     """pixels: list of rows of (r, g, b, a)."""
     rows = [[v for px in row for v in px] for row in pixels]
     _write(path, len(pixels[0]), len(pixels), 6, rows)
+
+
+def write_apng(path, frames, delay_num, delay_den):
+    """Animated PNG: frames is a list of RGBA images (rows of (r, g, b, a)),
+    all the same size; each is shown for delay_num / delay_den seconds and
+    the animation loops. Viewers without APNG support show the first frame."""
+    width, height = len(frames[0][0]), len(frames[0])
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
+    out = [SIGNATURE, _chunk(b"IHDR", ihdr),
+           _chunk(b"acTL", struct.pack(">II", len(frames), 0))]
+    seq = 0
+    for n, pixels in enumerate(frames):
+        raw = b"".join(b"\x00" + bytes(v for px in row for v in px) for row in pixels)
+        data = zlib.compress(raw, 9)
+        # fcTL: sequence, size, offset 0,0, delay, dispose none, blend source
+        out.append(_chunk(b"fcTL", struct.pack(">IIIIIHHBB", seq, width, height, 0, 0,
+                                               delay_num, delay_den, 0, 0)))
+        seq += 1
+        if n == 0:
+            out.append(_chunk(b"IDAT", data))
+        else:
+            out.append(_chunk(b"fdAT", struct.pack(">I", seq) + data))
+            seq += 1
+    out.append(_chunk(b"IEND", b""))
+    with open(path, "wb") as f:
+        f.write(b"".join(out))
 
 
 def _unfilter(data, width, height, bpp, stride):
