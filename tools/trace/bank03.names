@@ -3,7 +3,7 @@
 # All names and comments here are this project's own.
 
 A000 DrawFunds ; Far-called by bank $0C/$0D when the status line is redrawn: formats funds into tile_buffer and queues it at screen row 28, column 22 (relative to the scroll)
-A00A FundsToDigits ; Writes funds as 7 digit tiles at $0701-$0707 (leading zeros become $DF blanks) and puts tile $30 just before the first digit. Tentative: $30 is the "$" sign
+A00A FundsToDigits ; Writes funds as 7 digit tiles at $0701-$0707 (leading zeros become $DF blanks) and puts tile $30 just before the first digit. tile $30 is the "$" sign (the status bar shows "$20000")
 A026 @digit_loop
 A03C @store_digit
 A04A @next_digit
@@ -143,7 +143,7 @@ A9FA @undo_subtract
 AA25 BannerNumPowLo 6 ; Low bytes of 1, 10 ... 100,000
 AA2B BannerNumPowMid 6 ; Middle bytes of the same powers of ten
 AA31 BannerNumPowHi 6 ; High bytes of the same powers of ten
-AA37 StoreBannerItem ; For banners 2, 11 and 13-26 (not 21) stores an item number ($0F, 1, or 2-14) in the first free slot of $0616-$0619. Tentative: the slots hold gifts the player places later, see notes
+AA37 StoreBannerItem ; For banners 2, 11 and 13-26 (not 21) stores an item number ($0F, 1, or 2-14) in the first free slot of $0616-$0619. the slots hold presents waiting to be placed: slot type s becomes map tile $6F+s, placed with tool $0D
 AA5A @store_item
 AA60 @find_slot
 AA69 @slot_found
@@ -217,7 +217,7 @@ B0C9 @set_x
 B0DD DrawYesChosen ; Draws metasprite $0C at (x $60, y $88)
 B0E5 DrawNoChosen ; Draws metasprite $0D at (x $90, y $88)
 B0EB DrawChosenMarkAtX ; A = x: draws metasprite sprite_id at (A, y $88) with attributes 0; shared tail of DrawYesChosen/DrawNoChosen
-B0F8 LoadCityWithPrompt ; If save_exists is 0 plays effect 2 and returns. Otherwise sets start_type 0, asks (AskYesNoLoad), and on Yes runs LoadCity, fades out and drops 16 bytes of stack. Tentative: that restarts the game with the loaded city
+B0F8 LoadCityWithPrompt ; If save_exists is 0 plays effect 2 and returns. Otherwise sets start_type 0, asks (AskYesNoLoad), and on Yes runs LoadCity, fades out and drops 16 bytes of stack. Checked in FCEUX: after Yes the city reloads and play goes on in the city view loaded city
 B103 @has_save
 B12E @done
 B130 AskYesNoLoad ; Like AskYesNo but with $8B = $10 (a different window)
@@ -253,7 +253,7 @@ B30B @store_counter
 B30F PowerOffAnimSteps 14 ; Interleaved pairs (read as +0 and +1). Pairs (limit, metasprite): the first pair whose limit is above $0582 is drawn; $FF = nothing
 B31D GenerateMap ; Far-called by bank $09 for a new city: seeds rng_state from map_number and builds a random map in city_map; about 1 in 6 maps use GenBorderedMap
 B354 @normal_map
-B371 GenBorderedMap ; Fills a 2-tile border of value 2 around a 0 interior, roughens its inner edge with StampSmallBrush, then runs the usual finishing passes. Tentative: an island map
+B371 GenBorderedMap ; Fills a 2-tile border of value 2 around a 0 interior, roughens its inner edge with StampSmallBrush, then runs the usual finishing passes. Value 2 becomes open water ($BD), so the map is an island ringed by water
 B379 @fill_loop
 B393 @set_value
 B3A8 @start_roughen
@@ -264,7 +264,7 @@ B460 ClearCityMap ; Zeroes city_map and power_bitmap ($6000-$768F)
 B46A @clear_loop
 B474 @check_end
 B481 PickGenStart ; Sets ($0573, $0574) and ($0575, $0576) to the same random point, each 26-50
-B49E GenWalksFromStart ; From the start point: WalkWideBrush in a random direction, then in the opposite one, then WalkSmallBrush in a random direction 0-3. Tentative: a river
+B49E GenWalksFromStart ; From the start point: WalkWideBrush in a random direction, then in the opposite one, then WalkSmallBrush in a random direction 0-3. The wide brush makes water and coast with a boat channel ($FE) down its centre: a river
 B4DE WalkWideBrush ; Random walk from ($0575, $0576) in direction $057E, running StampWideBrush each step until the point leaves the map; sometimes snaps back to $057F
 B4F0 @try_turn_left
 B4FA @try_snap_back
@@ -275,13 +275,13 @@ B520 @try_turn_left
 B52A @try_snap_back
 B537 @step
 B53D @done
-B53E GenScatterPatches ; Runs ScatterWalk at 23-72 random points, then ShapeScatterEdges twice. Tentative: forests
+B53E GenScatterPatches ; Runs ScatterWalk at 23-72 random points, then ShapeScatterEdges twice. The patches become tiles $CE-$DF: forests
 B549 @patch_loop
 B568 ScatterWalk ; Random walk of 23-82 steps from ($0575, $0576), writing 5 to each empty (0) cell it visits
 B57F @step_loop
 B5B5 @next_step
 B5BA @done
-B5BB GenBlobs ; 1-5 random centres, each with 1-7 stamps (StampSmallBrush or, 20%, StampWideBrush) within 3 cells of it. Tentative: lakes
+B5BB GenBlobs ; 1-5 random centres, each with 1-7 stamps (StampSmallBrush or, 20%, StampWideBrush) within 3 cells of it. The stamps make water and coast, so these are lakes
 B5C5 @centre_loop
 B5E5 @stamp_loop
 B610 @wide_stamp
@@ -390,3 +390,21 @@ BC3F @byte_loop
 BC56 CrcAddByte ; Adds A to the running SaveChecksum value in tmp2/tmp2+1 (8 shift-right steps, XOR $C005 when a 1 falls out)
 BC62 @bit_loop
 BC76 @next_bit
+ACD6 RunTicker ; Called by Nmi while ticker_active: every 8 pixels of ticker_scroll_x, queues the next character of message ticker_message (or the debug-mode text) on nametable row (scroll_y/2+27) mod 30, a blank once the text's $FF is reached; stops when ticker_count reaches the message's TickerLengths entry
+ACDB @ticker_on
+ACE6 @scroll_step
+AD0C @done
+AD0D @next_char
+AD21 @debug_off_text
+AD25 @have_text
+AD30 @message_text
+AD3D @queue_char
+AD49 @row_ok
+AD94 @advance
+AD9E @past_end
+ADA5 TickerLengths 25 ; Per message: characters to scroll (the text, then blanks) before the ticker stops
+BC84 TickerGodOn 28 ; "I AM GOD   I WISH YOU HAPPY", $FF: shown when debug mode (option_flags bit 4) is turned on
+BCA0 TickerGodOff 21 ; "I AM GOD   DEBUG OFF", $FF: shown when it is turned off
+BCB5 TickerTextLo 25 ; Low bytes of the 25 ticker message texts, indexed by ticker_message
+BCCE TickerTextHi 25 ; High bytes of the same
+BCE7 TickerTexts 693 ; The 25 messages, each ended by $FF; letters are $0A-$23 (A-Z), digits $00-$09, $DF a blank. List in docs/bank03.md

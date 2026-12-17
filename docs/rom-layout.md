@@ -117,7 +117,7 @@ places:
 |-------|---------|---------|------|
 | `Nmi` (`$E258`) | `$05` | `$0D` | calls `$8CC8` and `$8000` |
 | `Nmi` (`$E35B`) | `$0A` | `$00` | calls `$A003` (bank `$00`, the sound driver), which jumps into the sound-effect code in the last 2 KiB of bank `$0A` |
-| `Nmi` (`$E38F`) | `$07` | `$03` | calls `$ACD6` (bank `$03`) |
+| `Nmi` (`$E38F`) | `$07` | `$03` | calls `RunTicker` (`$ACD6`, bank `$03`) |
 | `DrawMetaspriteFlip` (`$E5E9`) | unchanged | `$02` | reads metasprite data from bank `$02` |
 | `DrawMetaspriteClip` (`$E64C`) | `$08` | unchanged | reads metasprite data from bank `$08` |
 

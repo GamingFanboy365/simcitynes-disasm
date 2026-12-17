@@ -66,7 +66,7 @@ statistics, then branches on `start_type` (`$05A1`):
 
 | `start_type` | Setup |
 |--------------|-------|
-| 0 | Far-calls `$B143` in bank `$03`. **Tentative:** loading a saved city. |
+| 0 | Far-calls `LoadCity` (`$B143`) in bank `$03`: loads the saved city. Checked in FCEUX through Load City. |
 | 1 | New city. `funds` from `StartFundsLo/Hi` by difficulty (`$05FE`): 20,000, 10,000 or 5,000. Year 1900. The clear loop at the top of `InitNewGame` (`$05ED`–`$06CB`) has already set `$05FE` to 0, so this is always 20,000. Verified in FCEUX: all three choices start with 20,000. |
 | 2 | Scenario number `scenario` (`$059D`): year from `ScenarioYearLo/Hi`, funds 20,000, end year = start + `ScenarioLength`, notice mask from `ScenarioNoticeMask`, speed 2. |
 | 3 | Funds 20,000, year 1900, `city_class` 0. **Tentative:** the practice game the Guide calls "SimCity (1900)". |
@@ -109,9 +109,10 @@ return addresses on the stack, so the rest of that group is skipped:
   with no `$0688`; `$05EF` over 150 with no `$0689`. The last three also set
   `$06AE`–`$06B0`, which `UpdateCityScore` uses as penalties. A check that
   fires (`AdvisorRequest`) stores its number in `$053B` and sets `$0539`;
-  `Nmi` then calls `$ACD6` in bank `$03`.
-  **Tentative:** these are the "citizens demand a stadium / seaport /
-  airport / fire department / police" notices.
+  `RunTicker` (bank `$03`, called by `Nmi`) then scrolls message number
+  = check number. Checks 6–10 give "RESIDENTS DEMAND A STADIUM", "INDUSTRY
+  REQUIRES A SEA PORT", "COMMERCE REQUIRES AN AIRPORT" and "CITIZENS DEMAND
+  A FIRE / POLICE DEPARTMENT"; the full list is in [bank03.md](bank03.md).
 - **Milestones**: 27 one-time checks through `MilestoneCheckLo/Hi`. Each one
   is skipped if its bit in `$060C`–`$060F` is set, and sets it when it
   fires. The message number goes to `$D8`, and `$0515` is set. They test population thresholds (`MilestonePop`: 2,000; 10,000;

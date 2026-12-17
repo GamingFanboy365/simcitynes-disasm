@@ -167,7 +167,7 @@ PlaySfx2_20:
 PlaySfx2_40:
         lda     #$40
         bne     SetSfx2Request
-; Queues 32 tiles of $DF to the nametable row ($3E/2+27) mod 30. Tentative: blanks the row just below the visible screen
+; Queues 32 tiles of $DF to the nametable row ($3E/2+27) mod 30. Row 27 from the scroll is the ticker's row (RunTicker uses the same formula): blanks the message ticker
 QueueTileRowDF:
         lda     scroll_y
         lsr     a
@@ -1392,7 +1392,7 @@ IsRailLink:
 PartOriginOffsetWords:
         .byte   $4C,$00,$4D,$00,$01,$00,$98,$00
         .byte   $99,$00,$9A,$00,$4E,$00,$02,$00
-; Carry set if A is below $90 or $A7-$B1. Tentative: tiles that carry power
+; Carry set if A is below $90 or $A7-$B1. Zones and buildings ($00-$8F) and power lines ($A7-$B1)
 IsWireLink:
         cmp     #$90
         bcc     @is_link
@@ -2550,7 +2550,7 @@ UnusedPaletteFragment:
         jsr     LoadPalette
         rts
 
-; $AC = $FF. Tentative: asks for the redraw that RebuildScreen waits on
+; $AC = $FF. Asks for the tool icons to be recoloured (RecolorToolbar)
 SetFlagAC:
         lda     #$FF
         sta     toolbar_recolor
@@ -2569,7 +2569,7 @@ SetMenuIconExram83:
         jsr     QueueMenuIconExram83
         rts
 
-; Same with $82. Tentative: the two set the item's highlighted and normal palette
+; Same with $82. $83 (open menu) and $82 (closed) keep palette 2 and switch the icon's CHR page from 3 to 2, so the open menu's icon looks different
 SetMenuIconExram82:
         ldx     menu_number
         lda     MenuIconWidth,x
@@ -3122,7 +3122,7 @@ TileGfxLists:
         .byte   $07,$6B,$07,$6C,$07,$7C,$07,$7D
         .byte   $07,$7E,$07,$E9,$07,$7C,$07,$7D
         .byte   $07,$EA,$07,$EB
-; Draws metasprite 7 at ($51/2+12, $52/2+83) and metasprite 6 at (8,$48). Tentative: the view box on a minimap
+; Draws metasprite 7 at ($51/2+12, $52/2+83) and metasprite 6 at (8,$48). Shown while the view scrolls: a pink box marked 'MAP' with a white square that moves with the view
 DrawViewMarkerSprites:
         lda     #$07
         sta     sprite_id

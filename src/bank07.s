@@ -270,7 +270,7 @@ AffordToolCosts:
         .byte   $0A,$00,$64,$00,$64,$00,$64,$00
         .byte   $F4,$01,$F4,$01,$B8,$0B,$B8,$0B
         .byte   $88,$13,$00,$00,$88,$13,$10,$27
-; Picks the tile ($CA) for line tool $B7 laid over tile $C7 (crossings $B7-$BC, $E0-$EC by neighbours), adds bulldozing to $34 and charges with SpendFunds; carry set if not allowed. Tentative: roads, rails and power lines
+; Picks the tile ($CA) for line tool $B7 laid over tile $C7 (crossings $B7-$BC, $E0-$EC by neighbours), adds bulldozing to $34 and charges with SpendFunds; carry set if not allowed. Tool 1 is road, 2 power line, 3 rail (each crosses the other two)wer lines
 ChooseLineTile:
         lda     cursor_tile
         cmp     #$90
@@ -2438,7 +2438,7 @@ BudgetCursorY:
 ; Cursor X for each side ($0584 bit 0)
 BudgetCursorX:
         .byte   $AC,$B4
-; Draws 4 sprites picked by $0597 (BudgetTimerSprites) and one by $0596 bits 4-5. Tentative: shows how long until the idle exit
+; Draws 4 sprites picked by $0597 (BudgetTimerSprites) and one by $0596 bits 4-5. The budget screen shows an hourglass marked 'waiting...'; it leaves by itself when budget_idle reaches 7
 DrawIdleTimerSprites:
         ldx     #$10
         stx     tmp0
@@ -2558,7 +2558,7 @@ BlinkBudgetSprite:
 ; Attribute (palette) for each 8-frame phase
 BlinkPalettes:
         .byte   $02,$02,$02,$00,$00,$02
-; Draws the 4 corner sprites at $952D at X $0139, Y $0138. Tentative: a frame on the map
+; Draws the 4 corner sprites at $952D at X $0139, Y $0138. The red box on the Maps screen that marks the area the city view shows
 DrawCornerSprites:
         lda     #$00
         sta     tmp2+1
@@ -2759,7 +2759,7 @@ FixedSprites:
         .byte   $80,$92,$00,$50,$80,$93,$00,$58
         .byte   $80,$94,$00,$60,$80,$A0,$00,$68
         .byte   $80,$A1,$00,$70,$80,$A2,$00,$78
-; A = tile: stores it in one of 6 sprites picked by the lowest set bit of $015E (bit 7 picks the second three). Tentative: up/down arrows over editable digits
+; A = tile: stores it in one of 6 sprites picked by the lowest set bit of $015E (bit 7 picks the second three). The red up/down arrows beside the budget values you can change
 SetDigitArrowTile:
         pha
         ldy     #$FF

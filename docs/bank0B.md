@@ -99,8 +99,8 @@ Francisco scenario, 6.8% of 4,777 checks gave the wrong answer: see
 `AdvanceTileAnimation` looks for tiles `$E7`–`$EA` anywhere on the map and
 moves each one on a step (`$E7`→`$E8`→`$E9`→`$EA`→`$B4`), using
 `TileAnimationNext`. It repeats, yielding between sweeps, until none are
-left. **Tentative:** this is the explosion that leaves rubble when
-something is destroyed.
+left. `ExplodeTileAt` starts them (1 in 4 as a fire, `$E6`) for the air
+crash, the monster and the tornado, through `StartBlastAtXY` in bank `$05`.
 
 ## Data
 

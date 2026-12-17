@@ -978,7 +978,7 @@ UpdateIndZone:  ldx     #$04
 
 @done:  rts
 
-; Tiles $50 and up: counts power plants ($60, $61), police ($50), fire ($51), stadium ($63), airport ($64), seaport ($62); Tentative identities
+; Tiles $50 and up: counts power plants ($60, $61), police ($50), fire ($51), stadium ($63), airport ($64), seaport ($62); identities checked against their drawn tiles
 UpdateSpecialZone:  cmp     #$60
         bne     @not_coal
         lda     coal_plant_count
@@ -3295,7 +3295,7 @@ BlockToCursor:  lda     block_x
         sta     map_y
         rts
 
-; X/Y = map position: if the 38x38 map there is 10 or more, asks for advisor message $18 and sfx2 $02. Tentative: helicopter report
+; X/Y = map position: if the 38x38 map there is 10 or more, asks for advisor message $18 and sfx2 $02. Called every 256 frames with mover 0's (the helicopter's) position; message $18 is "HEAVY TRAFFIC REPORTED"
 CheckTrafficAt:  lda     map_x
         pha
         lda     map_y

@@ -1919,7 +1919,7 @@ StepMapFrame:
         sta     map_frame_y,x
 @done:  rts
 
-; Queues the $05B4 - 1 bytes from $05B5 at $2462 with ExRAM $59. Tentative: the city name
+; Queues the $05B4 - 1 bytes from $05B5 at $2462 with ExRAM $59. The city name ('CISCO' in San Francisco) shown on the city and map screens
 DrawCityName:
         ldy     name_strings
         dey
@@ -2475,7 +2475,7 @@ SetupEventLogScreen:
         farcall DrawValueList, $F7, $F9
         rts
 
-; Far-called by bank $07: draws the word at $061A+$0120 in field $011F and advances $0120 by 2. Tentative: an event's year
+; Far-called by bank $07: draws the word at $061A+$0120 in field $011F and advances $0120 by 2. LogEvent stores sim_year after each event byte; this draws it
 DrawNextLogYear:
         ldx     menu_counters+1
         lda     event_log,x
@@ -2710,7 +2710,7 @@ WaitQueuesDrainedCheckFirst:
         bne     WaitQueuesDrained
         rts
 
-; Sets $0105 = $0113 | $80 and waits for NMI. Tentative: the NMI thread switch then waits for that layer's data to be ready
+; Sets $0105 = $0113 | $80 and waits for NMI. Nmi then keeps running the second thread until that map's sim_busy bit clears, so the screen waits for the layer's data
 PostLayerRequest:
         lda     menu_item
         ora     #$80

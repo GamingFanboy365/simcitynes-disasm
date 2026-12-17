@@ -22,7 +22,7 @@ A09E PlaySfx04 ; Sets sfx_request bit 2 (3-frame effect); played by ModeUseTool 
 A0A2 PlaySfx08 ; Sets sfx_request bit 3 (10-frame effect in bank $0A); played by ModeUseTool after placing tiles
 A0A6 PlaySfx2_20 ; Sets sfx2_request bit 5 (20-frame sweep); played by ModeSelectIcon when a new tool is chosen
 A0AA PlaySfx2_40 ; Sets sfx2_request bit 6 (10-frame sweep); played by ChooseTool0BVariant and ChooseTool0CVariant
-A0AE QueueTileRowDF ; Queues 32 tiles of $DF to the nametable row ($3E/2+27) mod 30. Tentative: blanks the row just below the visible screen
+A0AE QueueTileRowDF ; Queues 32 tiles of $DF to the nametable row ($3E/2+27) mod 30. Row 27 from the scroll is the ticker's row (RunTicker uses the same formula): blanks the message ticker
 A0BA @have_row
 A0E7 @fill_loop
 A0F1 SwapRedrawRect ; Swaps the 5 bytes at $53-$57 (redraw_rect) with $5D-$61 (redraw_rect_next)
@@ -162,7 +162,7 @@ A875 @not_link
 A877 @check_part
 A899 @not_rail_origin
 A89C PartOriginOffsetWords 16 ; 8 words: how far back from part tile $80-$87 its structure's origin tile is
-A8AC IsWireLink ; Carry set if A is below $90 or $A7-$B1. Tentative: tiles that carry power
+A8AC IsWireLink ; Carry set if A is below $90 or $A7-$B1. Zones and buildings ($00-$8F) and power lines ($A7-$B1)
 A8B8 @is_link
 A8BA @not_link
 A8BC BulldozeAtCursor ; Finds the structure under the cursor, checks it with ChooseClearTile, then fills its whole footprint with $CB; carry set if refused
@@ -279,9 +279,9 @@ B32B @return_band
 B32E @below_5
 B32F NibbleMasks 2 ; $F0, $0F: picks the high or low nibble (read by the $7962 map reader)
 B331 UnusedPaletteFragment ; Loads palettes 0 and $80. Nothing refers to it
-B33C SetFlagAC ; $AC = $FF. Tentative: asks for the redraw that RebuildScreen waits on
+B33C SetFlagAC ; $AC = $FF. Asks for the tool icons to be recoloured (RecolorToolbar)
 B341 SetMenuIconExram83 ; Queues ExRAM bytes $83 over menu item $88 (row $1C, width/column from MenuIconWidth/MenuIconColumn)
-B358 SetMenuIconExram82 ; Same with $82. Tentative: the two set the item's highlighted and normal palette
+B358 SetMenuIconExram82 ; Same with $82. $83 (open menu) and $82 (closed) keep palette 2 and switch the icon's CHR page from 3 to 2, so the open menu's icon looks different
 B36F MenuIconColumn 6 ; Column offset of menu item $88 (0-5)
 B375 MenuIconWidth 6 ; Width in tiles of menu item $88
 B37B CalcMenuIconExramAddr ; tmp0 = ExRAM ($5C00) address of menu item $88 after scrolling; tmp2/tmp4 = run lengths split where the row or screen wraps
@@ -312,7 +312,7 @@ B7F1 LeftPanelExram 147 ; Its ExRAM bytes (CHR page and palette), in the same or
 B884 TileGfxPtrLo 255 ; LookupTileGfx (bank $0C): low byte of each map tile's graphics list; 0 for tiles that have none
 B983 TileGfxPtrHi 255 ; High bytes
 BA82 TileGfxLists 1060 ; Per map tile, one pair per part: ExRAM byte (CHR page, palette), then CHR tile
-BEA6 DrawViewMarkerSprites ; Draws metasprite 7 at ($51/2+12, $52/2+83) and metasprite 6 at (8,$48). Tentative: the view box on a minimap
+BEA6 DrawViewMarkerSprites ; Draws metasprite 7 at ($51/2+12, $52/2+83) and metasprite 6 at (8,$48). Shown while the view scrolls: a pink box marked "MAP" with a white square that moves with the view
 BED0 DrawEdgeMarkerSprites ; Draws metasprites 8-11 at top, bottom, left and right of the view; a set bit in EdgeMarkerBlinkBits would make one blink
 BED5 @marker_loop
 BEDB @next_marker

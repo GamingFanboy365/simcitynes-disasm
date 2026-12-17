@@ -1540,11 +1540,11 @@ DrawMoverMetasprite:
 @done:  stx     oam_used
         rts
 
-; Writes a tile-$AE behind-background sprite at Y=$DF before a sprite near the bottom edge. Tentative: hides the part outside the play area
+; Writes a tile-$AE behind-background sprite at Y=$DF before a sprite near the bottom edge. Hides sprite lines below the screen bottom (line $E0); see PutTopMaskSprite
 PutBottomMaskSprite:
         lda     #$DF
         bne     PutMaskSpriteAtY
-; Same as PutBottomMaskSprite but at Y=$2F for a sprite near the top edge
+; Same as PutBottomMaskSprite but at Y=$2F for a sprite near the top edge: hides its lines over the top panel (above line $38)
 PutTopMaskSprite:
         lda     #$2F
 ; A = Y: writes a tile-$AE behind-background sprite at that Y, X from the current piece; shared body of PutBottomMaskSprite/PutTopMaskSprite
@@ -1759,7 +1759,7 @@ MapDotOffsetY:
 ; X adjustment for each mover's map dot
 MapDotOffsetX:
         .byte   $04,$04,$04,$04,$04,$FC
-; Saves tmp0-tmp5 and far-calls bank $0B $BD74 with map X,Y: puts tile $E7 (1 in 4: $E6) there. Tentative: the explosion that turns to rubble
+; Saves tmp0-tmp5 and far-calls bank $0B $BD74 with map X,Y: puts tile $E7 (1 in 4: $E6) there. Used by the air crash, the monster and the tornado; AdvanceTileAnimation (bank $0B) steps $E7-$EA to rubble ($B4)
 StartBlastAtXY:
         lda     tmp0
         pha

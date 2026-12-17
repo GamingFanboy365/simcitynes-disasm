@@ -360,7 +360,7 @@ SCHEMATIC = (
     (0xE0, 0xE5, (160, 160, 200)),   # road, rail and wire crossings over water
     (0xE6, 0xE6, (255, 60, 0)),      # fire
     (0xE7, 0xEA, (255, 160, 0)),     # explosion
-    (0xFE, 0xFE, (0, 220, 220)),     # boat channel (only in Detroit's map)
+    (0xFE, 0xFE, (0, 220, 220)),     # boat channel (Detroit, and generated rivers)
 )
 
 

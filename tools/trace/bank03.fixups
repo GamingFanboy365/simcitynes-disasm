@@ -14,3 +14,5 @@ symbol save_frontend
 symbol save_scenarios_won
 symbol save_bonus_unlocked
 symbol save_valid
+lda     #$84\n        ldx     #$BC ==> lda     #<TickerGodOn\n        ldx     #>TickerGodOn
+lda     #$A0\n        ldx     #$BC ==> lda     #<TickerGodOff\n        ldx     #>TickerGodOff

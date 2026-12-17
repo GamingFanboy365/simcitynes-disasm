@@ -15,3 +15,5 @@ BBDC
 BBEA
 # called from bank $04
 A488
+# called by Nmi (the message ticker)
+ACD6

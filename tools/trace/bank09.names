@@ -212,7 +212,7 @@ AE0D StepMapFrame ; A = D-pad bits: moves $0138 (Up/Down) or $0139 (Left/Right) 
 AE19 @increase
 AE28 @decrease
 AE36 @done
-AE37 DrawCityName ; Queues the $05B4 - 1 bytes from $05B5 at $2462 with ExRAM $59. Tentative: the city name
+AE37 DrawCityName ; Queues the $05B4 - 1 bytes from $05B5 at $2462 with ExRAM $59. The city name ("CISCO" in San Francisco) shown on the city and map screens
 AE57 @copy_loop
 AE7B @attr_loop
 AE85 @done
@@ -267,7 +267,7 @@ B24E @store_result
 B253 ReadStatWord ; A = item: tmp0 = the 16-bit value its StatPtrs entry points to
 B26C StatPtrs 38 ; Interleaved pairs (read as +0 and +1). Address of each statistic's value (19 words)
 B292 SetupEventLogScreen ; Far-calls DrawValueList (bank $07), which draws the event log ($061A) when $0117 is $0A
-B29A DrawNextLogYear ; Far-called by bank $07: draws the word at $061A+$0120 in field $011F and advances $0120 by 2. Tentative: an event's year
+B29A DrawNextLogYear ; Far-called by bank $07: draws the word at $061A+$0120 in field $011F and advances $0120 by 2. LogEvent stores sim_year after each event byte; this draws it
 B2B5 ExitOnBCopy ; States 10 and 11: same code as ExitOnB
 B2BE @done
 B2BF SetupLoanScreen ; For state $0C only: far-calls LoanScreenInit (bank $07) and moves to state $0D
@@ -296,7 +296,7 @@ B414 @subtract_loop
 B428 @draw_balance
 B430 WaitQueuesDrained ; Waits for NMIs until ppu_queue and ram_queue are both empty
 B433 WaitQueuesDrainedCheckFirst ; As WaitQueuesDrained, but returns at once if they already are
-B440 PostLayerRequest ; Sets $0105 = $0113 | $80 and waits for NMI. Tentative: the NMI thread switch then waits for that layer's data to be ready
+B440 PostLayerRequest ; Sets $0105 = $0113 | $80 and waits for NMI. Nmi then keeps running the second thread until that map's sim_busy bit clears, so the screen waits for the layer's data
 B44B ComputeBudgetAmounts ; Budget rows 1-4: amount = round(requested * percentage / 100), one a frame
 B450 @row_loop
 B478 @copy_product

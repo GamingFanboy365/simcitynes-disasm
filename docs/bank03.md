@@ -46,6 +46,66 @@ writes it. The names are in `include/ram.inc`.
 separately and is not covered by the checksum, but `ClearSaveRam` zeroes it
 with the rest.
 
+## Message ticker (`RunTicker`, `$ACD6`)
+
+`Nmi` calls `RunTicker` every frame with this bank at `$A000`. While
+`ticker_active` is set it scrolls `ticker_message` along row 27 of the
+screen (counted from the scroll): every 8 pixels of `ticker_scroll_x` it
+queues the next character. It stops when `ticker_count` reaches the
+message's `TickerLengths` entry. In debug mode it shows `TickerGodOn` or
+`TickerGodOff` instead.
+
+The texts are at `TickerTexts`, through `TickerTextLo/Hi`. Each ends with
+`$FF`; `$00`–`$09` are digits, `$0A`–`$23` are A–Z and `$DF` is a blank.
+Messages `$00`–`$0F` come from the advisor checks in bank `$0A` (check
+number = message number); the rest come from events.
+
+| Number | Text |
+|--------|------|
+| `$00` | MORE RESIDENTIAL ZONES NEEDED |
+| `$01` | MORE COMMERCIAL ZONES NEEDED |
+| `$02` | MORE INDUSTRIAL ZONES NEEDED |
+| `$03` | MORE ROADS REQUIRED |
+| `$04` | INADEQUATE RAIL SYSTEM |
+| `$05` | BUILD A POWER PLANT |
+| `$06` | RESIDENTS DEMAND A STADIUM |
+| `$07` | INDUSTRY REQUIRES A SEA PORT |
+| `$08` | COMMERCE REQUIRES AN AIRPORT |
+| `$09` | CITIZENS DEMAND A FIRE DEPARTMENT |
+| `$0A` | CITIZENS DEMAND A POLICE DEPARTMENT |
+| `$0B` | BLACKOUTS REPORTED  CHECK POWER MAP |
+| `$0C` | CITIZENS UPSET  THE TAX RATE IS TOO HIGH |
+| `$0D` | ROADS DETERIORATING  DUE TO LACK OF FUNDS |
+| `$0E` | FIRE DEPARTMENTS NEED FUNDING |
+| `$0F` | POLICE DEPARTMENTS NEED FUNDING |
+| `$10` | A PLANE HAS CRASHED |
+| `$11` | SHIPWRECK REPORTED |
+| `$12` | A TRAIN CRASHED |
+| `$13` | A HELICOPTER CRASHED |
+| `$14` | UNEMPLOYMENT RATE IS HIGH |
+| `$15` | YOUR CITY HAS GONE BROKE |
+| `$16` | EXPLOSION DETECTED |
+| `$17` | BROWNOUTS  BUILD ANOTHER POWER PLANT |
+| `$18` | HEAVY TRAFFIC REPORTED |
+
+`RunTicker` was missed by the first trace: only bank `$0F` called it, through
+a raw address, so it sat in the source as plain bytes until it was added
+to `tools/trace/bank03.entries`.
+
+## Map generator (`GenerateMap`)
+
+A new city's map comes from `map_number`, which seeds the random numbers.
+The passes write values 2–5 into `city_map`, and two last passes turn them
+into tiles: 2 becomes open water (`$BD`), 3 coast, 4 the boat channel
+(`$FE`), and the scatter patches forest (`$CE`–`$DF`); 0 becomes empty land
+(`$90`).
+
+- About 1 map in 6 runs `GenBorderedMap`: water all round a land interior,
+  so an island.
+- The others run `GenWalksFromStart` (a river: the wide brush has the boat
+  channel in its centre), then `GenBlobs` (lakes), then `GenScatterPatches`
+  (forests).
+
 ## Loading a city
 
 `LoadCity` (`$B143`) is far-called by `InitNewGame` (bank `$0A`) when

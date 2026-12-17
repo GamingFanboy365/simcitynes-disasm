@@ -195,8 +195,8 @@
 8ADC @store_y
 8B02 @store_x
 8B09 @done
-8B0C PutBottomMaskSprite ; Writes a tile-$AE behind-background sprite at Y=$DF before a sprite near the bottom edge. Tentative: hides the part outside the play area
-8B10 PutTopMaskSprite ; Same as PutBottomMaskSprite but at Y=$2F for a sprite near the top edge
+8B0C PutBottomMaskSprite ; Writes a tile-$AE behind-background sprite at Y=$DF before a sprite near the bottom edge. Hides sprite lines below the screen bottom (line $E0); see PutTopMaskSprite
+8B10 PutTopMaskSprite ; Same as PutBottomMaskSprite but at Y=$2F for a sprite near the top edge: hides its lines over the top panel (above line $38)
 8B12 PutMaskSpriteAtY ; A = Y: writes a tile-$AE behind-background sprite at that Y, X from the current piece; shared body of PutBottomMaskSprite/PutTopMaskSprite
 8B39 PutLeftMaskSprite ; Turns the current OAM slot into a tile-$AE behind-background sprite at X=$2F and writes the real sprite in the next slot
 8B7A DirToTarget ; Direction 0-7 from $0506/$0507 to $0508/$0509; when equal returns $FF (mover 3 with Y=3: its own direction unless at the tile centre)
@@ -221,7 +221,7 @@
 8C4C MapDotAttrs 6 ; Attribute byte for each mover's map dot
 8C52 MapDotOffsetY 6 ; Y adjustment for each mover's map dot
 8C58 MapDotOffsetX 6 ; X adjustment for each mover's map dot
-8C5E StartBlastAtXY ; Saves tmp0-tmp5 and far-calls bank $0B $BD74 with map X,Y: puts tile $E7 (1 in 4: $E6) there. Tentative: the explosion that turns to rubble
+8C5E StartBlastAtXY ; Saves tmp0-tmp5 and far-calls bank $0B $BD74 with map X,Y: puts tile $E7 (1 in 4: $E6) there. Used by the air crash, the monster and the tornado; AdvanceTileAnimation (bank $0B) steps $E7-$EA to rubble ($B4)
 8C8A DrawCursorMetasprite ; Draws bank $0F metasprite $4E at X=$4F, Y=$50 into oam_buffer (tail of UpdateCursorSprite)
 8C9C @piece_loop
 8CC5 @done

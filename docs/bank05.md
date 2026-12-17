@@ -59,8 +59,8 @@ bank 0).
 ## `UpdateCursorSprite` (`$8CC8`)
 
 Sets the sprite position `$4E`–`$50` from `$BA`/`$BB`. The tile comes from
-the table at `$9EC8`, indexed by `$B7`. **Tentative:** this is the map cursor,
-and `$B7` is the selected tool.
+the table at `$9EC8`, indexed by `tool` (`$B7`): the cursor's look depends on
+the selected tool.
 
 ## Data
 

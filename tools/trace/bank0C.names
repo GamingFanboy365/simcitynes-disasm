@@ -83,7 +83,7 @@
 8548 @done
 854B ModeDrawDate ; Mode $0D ($0513 set): far-calls bank $03 $ADBE (builds digits from sim_year), then clears $0513
 855C @done
-855F ModeAnimateView ; Mode $0E ($0532 set): increments $0535 and asks for a redraw of the whole map view. Tentative: $0535 is an animation frame used by the tile lookups in bank $0D
+855F ModeAnimateView ; Mode $0E ($0532 set): increments $0535 and asks for a redraw of the whole map view. $0535 is anim_frame, the step ApplyTileAnimation (bank $0D) uses; checked in FCEUX
 8582 @done
 8585 ModeDrawFunds ; Mode $0F ($36 set): far-calls bank $03 $A000 (builds digits from funds), then clears $36
 8595 @done
@@ -180,7 +180,7 @@
 8B5F QueueMapColumnOverLeftPanel ; Queues one column of map graphics (tiles and ExRAM) at $7A/$7B, written downwards, wrapping at the nametable bottom
 8B98 @next_cell
 8BF8 @done
-8BF9 DrawToolLabel ; Maps bank $02 and queues the 12-tile label for the selected tool $B7 (variant from $C8/$C9, or slot $0527 for tool $0D) on the last row of the top panel. Tentative: the tool's name
+8BF9 DrawToolLabel ; Maps bank $02 and queues the 12-tile label for the selected tool $B7 (variant from $C8/$C9, or slot $0527 for tool $0D) on the last row of the top panel. The tool's name, e.g. "BullDozeArea"
 8C1D @not_tool_0b
 8C28 @not_tool_0c
 8C37 @have_label_index

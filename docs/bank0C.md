@@ -75,7 +75,7 @@ a while to read its tables.
 ## Other routines
 
 - `DrawDemandMeter` (`$9980`) reads the scaled demand values that bank `$0A`
-  stores at `$0502`–`$0504`. **Tentative:** it draws the demand indicator.
+  stores at `$0502`–`$0504`, and draws the R C I meter in the left panel.
 
 ## Unused code
 

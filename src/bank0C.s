@@ -759,7 +759,7 @@ ModeDrawDate:
         sta     date_redraw
 @done:  jmp     FinishModeStep
 
-; Mode $0E ($0532 set): increments $0535 and asks for a redraw of the whole map view. Tentative: $0535 is an animation frame used by the tile lookups in bank $0D
+; Mode $0E ($0532 set): increments $0535 and asks for a redraw of the whole map view. $0535 is anim_frame, the step ApplyTileAnimation (bank $0D) uses; checked in FCEUX
 ModeAnimateView:
         jsr     QueuesBusy
         bcs     @done
@@ -1720,7 +1720,7 @@ QueueMapColumnOverLeftPanel:
 
 @done:  rts
 
-; Maps bank $02 and queues the 12-tile label for the selected tool $B7 (variant from $C8/$C9, or slot $0527 for tool $0D) on the last row of the top panel. Tentative: the tool's name
+; Maps bank $02 and queues the 12-tile label for the selected tool $B7 (variant from $C8/$C9, or slot $0527 for tool $0D) on the last row of the top panel. The tool's name, e.g. 'BullDozeArea'
 DrawToolLabel:
         lda     bank_A000
         pha

@@ -17,17 +17,18 @@
 .export FormatBannerNumber, BannerNumPowLo, BannerNumPowMid, BannerNumPowHi
 .export StoreBannerItem, SetBannerFollowUpYear, SimYearPlusA
 .export DrawBannerFrame, FrameRowAddress, QueueFrameRow, FrameRowOffsets
-.export FrameRowAttrs, FrameRowTiles, BannerQueuesBusy, DrawDate, DateToText
-.export YearToDigits, NextYearDigit, MonthToText, YearDigitPowers
-.export MonthNames, DateDisplayAddress, QueueDateText, RunSaveMenuChoice
-.export SaveCityWithPrompt, SaveCity, AskYesNo, RunYesNoPrompt
-.export DrawYesNoCursor, DrawYesChosen, DrawNoChosen, DrawChosenMarkAtX
-.export LoadCityWithPrompt, AskYesNoLoad, LoadCity, QuitToPowerOff
-.export QuitToTitle, PowerOffScreen, ClearScreenAndExram, DrawPowerOffText
-.export DrawPowerOffSprites, PowerOffAnimSteps, GenerateMap, GenBorderedMap
-.export SetGenTile, ClearCityMap, PickGenStart, GenWalksFromStart
-.export WalkWideBrush, WalkSmallBrush, GenScatterPatches, ScatterWalk
-.export GenBlobs, StepPlotPoint, StepWalkPoint, DirectionDx, DirectionDy
+.export FrameRowAttrs, FrameRowTiles, BannerQueuesBusy, RunTicker
+.export TickerLengths, DrawDate, DateToText, YearToDigits, NextYearDigit
+.export MonthToText, YearDigitPowers, MonthNames, DateDisplayAddress
+.export QueueDateText, RunSaveMenuChoice, SaveCityWithPrompt, SaveCity
+.export AskYesNo, RunYesNoPrompt, DrawYesNoCursor, DrawYesChosen
+.export DrawNoChosen, DrawChosenMarkAtX, LoadCityWithPrompt, AskYesNoLoad
+.export LoadCity, QuitToPowerOff, QuitToTitle, PowerOffScreen
+.export ClearScreenAndExram, DrawPowerOffText, DrawPowerOffSprites
+.export PowerOffAnimSteps, GenerateMap, GenBorderedMap, SetGenTile
+.export ClearCityMap, PickGenStart, GenWalksFromStart, WalkWideBrush
+.export WalkSmallBrush, GenScatterPatches, ScatterWalk, GenBlobs
+.export StepPlotPoint, StepWalkPoint, DirectionDx, DirectionDy
 .export StampWideBrush, WideBrushValues, WideBrushDx, WideBrushDy
 .export StampSmallBrush, SmallBrushValues, SmallBrushDx, SmallBrushDy
 .export PlotGenTile, PlotPointInBounds, WalkPointInRange, ShapeScatterEdges
@@ -37,7 +38,8 @@
 .export NextPopulationDigit, PopDigitPowLo, PopDigitPowMid, PopDigitPowHi
 .export PopulationDisplayAddress, QueuePopulationText, CheckBannerPadCombo
 .export ApplyBannerPadCombo, EraseSaveAndReset, StoreSaveChecksum
-.export CheckSaveRam, ClearSaveRam, SaveChecksum, CrcAddByte
+.export CheckSaveRam, ClearSaveRam, SaveChecksum, CrcAddByte, TickerGodOn
+.export TickerGodOff, TickerTextLo, TickerTextHi, TickerTexts
 
 ; Labels other banks may use (they are auto-imported there).
 
@@ -50,7 +52,7 @@ DrawFunds:
         jsr     QueueFundsText
         rts
 
-; Writes funds as 7 digit tiles at $0701-$0707 (leading zeros become $DF blanks) and puts tile $30 just before the first digit. Tentative: $30 is the '$' sign
+; Writes funds as 7 digit tiles at $0701-$0707 (leading zeros become $DF blanks) and puts tile $30 just before the first digit. tile $30 is the '$' sign (the status bar shows '$20000')
 FundsToDigits:
         lda     funds
         ldx     funds+1
@@ -1449,7 +1451,7 @@ BannerNumPowMid:
 ; High bytes of the same powers of ten
 BannerNumPowHi:
         .byte   $00,$00,$00,$00,$00,$01
-; For banners 2, 11 and 13-26 (not 21) stores an item number ($0F, 1, or 2-14) in the first free slot of $0616-$0619. Tentative: the slots hold gifts the player places later, see notes
+; For banners 2, 11 and 13-26 (not 21) stores an item number ($0F, 1, or 2-14) in the first free slot of $0616-$0619. the slots hold presents waiting to be placed: slot type s becomes map tile $6F+s, placed with tool $0D
 StoreBannerItem:
         ldx     #$0F
         lda     banner_number
@@ -1732,35 +1734,121 @@ BannerQueuesBusy:
 @busy:  sec
         rts
 
-        .byte   $A5,$40,$F0,$01,$60,$AD,$3C,$05
-        .byte   $D0,$06,$8D,$3D,$05,$8D,$3A,$05
-        .byte   $AD,$3A,$05,$29,$07,$F0,$20,$AD
-        .byte   $3A,$05,$18,$69,$02,$8D,$3A,$05
-        .byte   $AD,$3C,$05,$AE,$3B,$05,$DD,$A5
-        .byte   $AD,$90,$0B,$A9,$00,$8D,$39,$05
-        .byte   $8D,$3C,$05,$8D,$37,$05,$60,$AD
-        .byte   $37,$05,$C9,$03,$D0,$1C,$AD,$0A
-        .byte   $06,$29,$10,$F0,$06,$A9,$84,$A2
-        .byte   $BC,$D0,$04,$A9,$A0,$A2,$BC,$85
-        .byte   $15,$86,$16,$A9,$01,$8D,$3B,$05
-        .byte   $D0,$0D,$AE,$3B,$05,$BD,$B5,$BC
-        .byte   $85,$15,$BD,$CE,$BC,$85,$16,$A5
-        .byte   $3E,$4A,$18,$69,$1B,$C9,$1E,$90
-        .byte   $02,$E9,$1E,$A2,$20,$8E,$06,$52
-        .byte   $8D,$05,$52,$AD,$05,$52,$AE,$06
-        .byte   $52,$85,$17,$AD,$3C,$05,$29,$1F
-        .byte   $18,$65,$17,$EE,$3C,$05,$85,$17
-        .byte   $8A,$69,$20,$85,$18,$A6,$0D,$CA
-        .byte   $CA,$CA,$CA,$86,$0D,$AC,$3D,$05
-        .byte   $A5,$17,$9D,$00,$03,$E8,$A5,$18
-        .byte   $9D,$00,$03,$E8,$A9,$01,$9D,$00
-        .byte   $03,$E8,$B1,$15,$C9,$FF,$F0,$10
-        .byte   $9D,$00,$03,$EE,$3D,$05,$AD,$3A
-        .byte   $05,$18,$69,$02,$8D,$3A,$05,$60
-        .byte   $A9,$DF,$9D,$00,$03,$D0,$EF,$3D
-        .byte   $3C,$3C,$33,$36,$33,$3A,$3C,$3C
-        .byte   $41,$43,$43,$48,$49,$3D,$3F,$33
-        .byte   $32,$2F,$34,$39,$38,$32,$44,$36
+; Called by Nmi while ticker_active: every 8 pixels of ticker_scroll_x, queues the next character of message ticker_message (or the debug-mode text) on nametable row (scroll_y/2+27) mod 30, a blank once the text's $FF is reached; stops when ticker_count rea
+RunTicker:
+        lda     display_mode
+        beq     @ticker_on
+        rts
+
+@ticker_on:
+        lda     ticker_count
+        bne     @scroll_step
+        sta     ticker_text_index
+        sta     ticker_scroll_x
+@scroll_step:
+        lda     ticker_scroll_x
+        and     #$07
+        beq     @next_char
+        lda     ticker_scroll_x
+        clc
+        adc     #$02
+        sta     ticker_scroll_x
+        lda     ticker_count
+        ldx     ticker_message
+        cmp     TickerLengths,x
+        bcc     @done
+        lda     #$00
+        sta     ticker_active
+        sta     ticker_count
+        sta     banner_pad_combo
+@done:  rts
+
+@next_char:
+        lda     banner_pad_combo
+        cmp     #$03
+        bne     @message_text
+        lda     option_flags
+        and     #$10
+        beq     @debug_off_text
+        lda     #<TickerGodOn
+        ldx     #>TickerGodOn
+        bne     @have_text
+@debug_off_text:
+        lda     #<TickerGodOff
+        ldx     #>TickerGodOff
+@have_text:
+        sta     nmi_ptr
+        stx     nmi_ptr+1
+        lda     #$01
+        sta     ticker_message
+        bne     @queue_char
+@message_text:
+        ldx     ticker_message
+        lda     TickerTextLo,x
+        sta     nmi_ptr
+        lda     TickerTextHi,x
+        sta     nmi_ptr+1
+@queue_char:
+        lda     scroll_y
+        lsr     a
+        clc
+        adc     #$1B
+        cmp     #$1E
+        bcc     @row_ok
+        sbc     #$1E
+@row_ok:ldx     #$20
+        stx     MMC5_MUL_B
+        sta     MMC5_MUL_A
+        lda     MMC5_MUL_A
+        ldx     MMC5_MUL_B
+        sta     nmi_tmp
+        lda     ticker_count
+        and     #$1F
+        clc
+        adc     nmi_tmp
+        inc     ticker_count
+        sta     nmi_tmp
+        txa
+        adc     #$20
+        sta     nmi_tmp+1
+        ldx     ppu_queue_read
+        dex
+        dex
+        dex
+        dex
+        stx     ppu_queue_read
+        ldy     ticker_text_index
+        lda     nmi_tmp
+        sta     ppu_queue,x
+        inx
+        lda     nmi_tmp+1
+        sta     ppu_queue,x
+        inx
+        lda     #$01
+        sta     ppu_queue,x
+        inx
+        lda     (nmi_ptr),y
+        cmp     #$FF
+        beq     @past_end
+        sta     ppu_queue,x
+        inc     ticker_text_index
+@advance:
+        lda     ticker_scroll_x
+        clc
+        adc     #$02
+        sta     ticker_scroll_x
+        rts
+
+@past_end:
+        lda     #$DF
+        sta     ppu_queue,x
+        bne     @advance
+; Per message: characters to scroll (the text, then blanks) before the ticker stops
+TickerLengths:
+        .byte   $3D,$3C,$3C,$33,$36,$33,$3A,$3C
+        .byte   $3C,$41,$43,$43,$48,$49,$3D,$3F
+        .byte   $33,$32,$2F,$34,$39,$38,$32,$44
+        .byte   $36
 ; Far-called by bank $0C/$0D: formats sim_year and the month into tile_buffer and queues it at row 26, column 22 (from the scroll)
 DrawDate:
         jsr     DateToText
@@ -2186,7 +2274,7 @@ DrawChosenMarkAtX:
         sta     sprite_attr
         jmp     DrawMetaspriteFlip
 
-; If save_exists is 0 plays effect 2 and returns. Otherwise sets start_type 0, asks (AskYesNoLoad), and on Yes runs LoadCity, fades out and drops 16 bytes of stack. Tentative: that restarts the game with the loaded city
+; If save_exists is 0 plays effect 2 and returns. Otherwise sets start_type 0, asks (AskYesNoLoad), and on Yes runs LoadCity, fades out and drops 16 bytes of stack. Checked in FCEUX: after Yes the city reloads and play goes on in the city view loaded city
 LoadCityWithPrompt:
         lda     save_exists
         bne     @has_save
@@ -2512,7 +2600,7 @@ GenerateMap:
         sta     bankswitch_lock
         rts
 
-; Fills a 2-tile border of value 2 around a 0 interior, roughens its inner edge with StampSmallBrush, then runs the usual finishing passes. Tentative: an island map
+; Fills a 2-tile border of value 2 around a 0 interior, roughens its inner edge with StampSmallBrush, then runs the usual finishing passes. Value 2 becomes open water ($BD), so the map is an island ringed by water
 GenBorderedMap:
         lda     #$4B
         sta     gen_x
@@ -2663,7 +2751,7 @@ PickGenStart:
         sta     gen_walk_y
         rts
 
-; From the start point: WalkWideBrush in a random direction, then in the opposite one, then WalkSmallBrush in a random direction 0-3. Tentative: a river
+; From the start point: WalkWideBrush in a random direction, then in the opposite one, then WalkSmallBrush in a random direction 0-3. The wide brush makes water and coast with a boat channel ($FE) down its centre: a river
 GenWalksFromStart:
         ldx     #$04
         jsr     RandomBelowX
@@ -2739,7 +2827,7 @@ WalkSmallBrush:
 
 @done:  rts
 
-; Runs ScatterWalk at 23-72 random points, then ShapeScatterEdges twice. Tentative: forests
+; Runs ScatterWalk at 23-72 random points, then ShapeScatterEdges twice. The patches become tiles $CE-$DF: forests
 GenScatterPatches:
         ldx     #$32
         jsr     RandomBelowX
@@ -2800,7 +2888,7 @@ ScatterWalk:
         bne     @step_loop
 @done:  rts
 
-; 1-5 random centres, each with 1-7 stamps (StampSmallBrush or, 20%, StampWideBrush) within 3 cells of it. Tentative: lakes
+; 1-5 random centres, each with 1-7 stamps (StampSmallBrush or, 20%, StampWideBrush) within 3 cells of it. The stamps make water and coast, so these are lakes
 GenBlobs:
         ldx     #$05
         jsr     RandomBelowX
@@ -3703,115 +3791,128 @@ CrcAddByte:
         sta     tmp2+1
         rts
 
+; 'I AM GOD   I WISH YOU HAPPY', $FF: shown when debug mode (option_flags bit 4) is turned on
+TickerGodOn:
         .byte   $12,$DF,$0A,$16,$DF,$10,$18,$0D
         .byte   $DF,$DF,$DF,$12,$DF,$20,$12,$1C
         .byte   $11,$DF,$22,$18,$1E,$DF,$11,$0A
-        .byte   $19,$19,$22,$FF,$12,$DF,$0A,$16
-        .byte   $DF,$10,$18,$0D,$DF,$DF,$DF,$0D
-        .byte   $0E,$0B,$1E,$10,$DF,$18,$0F,$0F
-        .byte   $FF,$E7,$05,$22,$3F,$53,$6A,$7E
-        .byte   $99,$B6,$D3,$F5,$19,$3D,$66,$90
-        .byte   $AE,$CE,$E2,$F5,$05,$1A,$34,$4D
-        .byte   $60,$85,$BC,$BD,$BD,$BD,$BD,$BD
-        .byte   $BD,$BD,$BD,$BD,$BD,$BE,$BE,$BE
-        .byte   $BE,$BE,$BE,$BE,$BE,$BF,$BF,$BF
-        .byte   $BF,$BF,$BF,$16,$18,$1B,$0E,$DF
-        .byte   $1B,$0E,$1C,$12,$0D,$0E,$17,$1D
-        .byte   $12,$0A,$15,$DF,$23,$18,$17,$0E
-        .byte   $1C,$DF,$17,$0E,$0E,$0D,$0E,$0D
-        .byte   $FF,$16,$18,$1B,$0E,$DF,$0C,$18
-        .byte   $16,$16,$0E,$1B,$0C,$12,$0A,$15
+        .byte   $19,$19,$22,$FF
+; 'I AM GOD   DEBUG OFF', $FF: shown when it is turned off
+TickerGodOff:
+        .byte   $12,$DF,$0A,$16,$DF,$10,$18,$0D
+        .byte   $DF,$DF,$DF,$0D,$0E,$0B,$1E,$10
+        .byte   $DF,$18,$0F,$0F,$FF
+; Low bytes of the 25 ticker message texts, indexed by ticker_message
+TickerTextLo:
+        .byte   $E7,$05,$22,$3F,$53,$6A,$7E,$99
+        .byte   $B6,$D3,$F5,$19,$3D,$66,$90,$AE
+        .byte   $CE,$E2,$F5,$05,$1A,$34,$4D,$60
+        .byte   $85
+; High bytes of the same
+TickerTextHi:
+        .byte   $BC,$BD,$BD,$BD,$BD,$BD,$BD,$BD
+        .byte   $BD,$BD,$BD,$BE,$BE,$BE,$BE,$BE
+        .byte   $BE,$BE,$BE,$BF,$BF,$BF,$BF,$BF
+        .byte   $BF
+; The 25 messages, each ended by $FF; letters are $0A-$23 (A-Z), digits $00-$09, $DF a blank. List in docs/bank03.md
+TickerTexts:
+        .byte   $16,$18,$1B,$0E,$DF,$1B,$0E,$1C
+        .byte   $12,$0D,$0E,$17,$1D,$12,$0A,$15
         .byte   $DF,$23,$18,$17,$0E,$1C,$DF,$17
         .byte   $0E,$0E,$0D,$0E,$0D,$FF,$16,$18
-        .byte   $1B,$0E,$DF,$12,$17,$0D,$1E,$1C
-        .byte   $1D,$1B,$12,$0A,$15,$DF,$23,$18
+        .byte   $1B,$0E,$DF,$0C,$18,$16,$16,$0E
+        .byte   $1B,$0C,$12,$0A,$15,$DF,$23,$18
         .byte   $17,$0E,$1C,$DF,$17,$0E,$0E,$0D
         .byte   $0E,$0D,$FF,$16,$18,$1B,$0E,$DF
-        .byte   $1B,$18,$0A,$0D,$1C,$DF,$1B,$0E
-        .byte   $1A,$1E,$12,$1B,$0E,$0D,$FF,$12
-        .byte   $17,$0A,$0D,$0E,$1A,$1E,$0A,$1D
-        .byte   $0E,$DF,$1B,$0A,$12,$15,$DF,$1C
-        .byte   $22,$1C,$1D,$0E,$16,$FF,$0B,$1E
-        .byte   $12,$15,$0D,$DF,$0A,$DF,$19,$18
-        .byte   $20,$0E,$1B,$DF,$19,$15,$0A,$17
-        .byte   $1D,$FF,$1B,$0E,$1C,$12,$0D,$0E
-        .byte   $17,$1D,$1C,$DF,$0D,$0E,$16,$0A
-        .byte   $17,$0D,$DF,$0A,$DF,$1C,$1D,$0A
-        .byte   $0D,$12,$1E,$16,$FF,$12,$17,$0D
-        .byte   $1E,$1C,$1D,$1B,$22,$DF,$1B,$0E
-        .byte   $1A,$1E,$12,$1B,$0E,$1C,$DF,$0A
-        .byte   $DF,$1C,$0E,$0A,$DF,$19,$18,$1B
-        .byte   $1D,$FF,$0C,$18,$16,$16,$0E,$1B
-        .byte   $0C,$0E,$DF,$1B,$0E,$1A,$1E,$12
-        .byte   $1B,$0E,$1C,$DF,$0A,$17,$DF,$0A
-        .byte   $12,$1B,$19,$18,$1B,$1D,$FF,$0C
-        .byte   $12,$1D,$12,$23,$0E,$17,$1C,$DF
-        .byte   $0D,$0E,$16,$0A,$17,$0D,$DF,$0A
-        .byte   $DF,$0F,$12,$1B,$0E,$DF,$0D,$0E
+        .byte   $12,$17,$0D,$1E,$1C,$1D,$1B,$12
+        .byte   $0A,$15,$DF,$23,$18,$17,$0E,$1C
+        .byte   $DF,$17,$0E,$0E,$0D,$0E,$0D,$FF
+        .byte   $16,$18,$1B,$0E,$DF,$1B,$18,$0A
+        .byte   $0D,$1C,$DF,$1B,$0E,$1A,$1E,$12
+        .byte   $1B,$0E,$0D,$FF,$12,$17,$0A,$0D
+        .byte   $0E,$1A,$1E,$0A,$1D,$0E,$DF,$1B
+        .byte   $0A,$12,$15,$DF,$1C,$22,$1C,$1D
+        .byte   $0E,$16,$FF,$0B,$1E,$12,$15,$0D
+        .byte   $DF,$0A,$DF,$19,$18,$20,$0E,$1B
+        .byte   $DF,$19,$15,$0A,$17,$1D,$FF,$1B
+        .byte   $0E,$1C,$12,$0D,$0E,$17,$1D,$1C
+        .byte   $DF,$0D,$0E,$16,$0A,$17,$0D,$DF
+        .byte   $0A,$DF,$1C,$1D,$0A,$0D,$12,$1E
+        .byte   $16,$FF,$12,$17,$0D,$1E,$1C,$1D
+        .byte   $1B,$22,$DF,$1B,$0E,$1A,$1E,$12
+        .byte   $1B,$0E,$1C,$DF,$0A,$DF,$1C,$0E
+        .byte   $0A,$DF,$19,$18,$1B,$1D,$FF,$0C
+        .byte   $18,$16,$16,$0E,$1B,$0C,$0E,$DF
+        .byte   $1B,$0E,$1A,$1E,$12,$1B,$0E,$1C
+        .byte   $DF,$0A,$17,$DF,$0A,$12,$1B,$19
+        .byte   $18,$1B,$1D,$FF,$0C,$12,$1D,$12
+        .byte   $23,$0E,$17,$1C,$DF,$0D,$0E,$16
+        .byte   $0A,$17,$0D,$DF,$0A,$DF,$0F,$12
+        .byte   $1B,$0E,$DF,$0D,$0E,$19,$0A,$1B
+        .byte   $1D,$16,$0E,$17,$1D,$FF,$0C,$12
+        .byte   $1D,$12,$23,$0E,$17,$1C,$DF,$0D
+        .byte   $0E,$16,$0A,$17,$0D,$DF,$0A,$DF
+        .byte   $19,$18,$15,$12,$0C,$0E,$DF,$0D
+        .byte   $0E,$19,$0A,$1B,$1D,$16,$0E,$17
+        .byte   $1D,$FF,$0B,$15,$0A,$0C,$14,$18
+        .byte   $1E,$1D,$1C,$DF,$1B,$0E,$19,$18
+        .byte   $1B,$1D,$0E,$0D,$DF,$DF,$0C,$11
+        .byte   $0E,$0C,$14,$DF,$19,$18,$20,$0E
+        .byte   $1B,$DF,$16,$0A,$19,$FF,$0C,$12
+        .byte   $1D,$12,$23,$0E,$17,$1C,$DF,$1E
+        .byte   $19,$1C,$0E,$1D,$DF,$DF,$1D,$11
+        .byte   $0E,$DF,$1D,$0A,$21,$DF,$1B,$0A
+        .byte   $1D,$0E,$DF,$12,$1C,$DF,$1D,$18
+        .byte   $18,$DF,$11,$12,$10,$11,$FF,$1B
+        .byte   $18,$0A,$0D,$1C,$DF,$0D,$0E,$1D
+        .byte   $0E,$1B,$12,$18,$1B,$0A,$1D,$12
+        .byte   $17,$10,$DF,$DF,$0D,$1E,$0E,$DF
+        .byte   $1D,$18,$DF,$15,$0A,$0C,$14,$DF
+        .byte   $18,$0F,$DF,$0F,$1E,$17,$0D,$1C
+        .byte   $FF,$0F,$12,$1B,$0E,$DF,$0D,$0E
         .byte   $19,$0A,$1B,$1D,$16,$0E,$17,$1D
-        .byte   $FF,$0C,$12,$1D,$12,$23,$0E,$17
-        .byte   $1C,$DF,$0D,$0E,$16,$0A,$17,$0D
-        .byte   $DF,$0A,$DF,$19,$18,$15,$12,$0C
-        .byte   $0E,$DF,$0D,$0E,$19,$0A,$1B,$1D
-        .byte   $16,$0E,$17,$1D,$FF,$0B,$15,$0A
-        .byte   $0C,$14,$18,$1E,$1D,$1C,$DF,$1B
-        .byte   $0E,$19,$18,$1B,$1D,$0E,$0D,$DF
-        .byte   $DF,$0C,$11,$0E,$0C,$14,$DF,$19
-        .byte   $18,$20,$0E,$1B,$DF,$16,$0A,$19
-        .byte   $FF,$0C,$12,$1D,$12,$23,$0E,$17
-        .byte   $1C,$DF,$1E,$19,$1C,$0E,$1D,$DF
-        .byte   $DF,$1D,$11,$0E,$DF,$1D,$0A,$21
-        .byte   $DF,$1B,$0A,$1D,$0E,$DF,$12,$1C
-        .byte   $DF,$1D,$18,$18,$DF,$11,$12,$10
-        .byte   $11,$FF,$1B,$18,$0A,$0D,$1C,$DF
-        .byte   $0D,$0E,$1D,$0E,$1B,$12,$18,$1B
-        .byte   $0A,$1D,$12,$17,$10,$DF,$DF,$0D
-        .byte   $1E,$0E,$DF,$1D,$18,$DF,$15,$0A
-        .byte   $0C,$14,$DF,$18,$0F,$DF,$0F,$1E
-        .byte   $17,$0D,$1C,$FF,$0F,$12,$1B,$0E
-        .byte   $DF,$0D,$0E,$19,$0A,$1B,$1D,$16
-        .byte   $0E,$17,$1D,$1C,$DF,$17,$0E,$0E
-        .byte   $0D,$DF,$0F,$1E,$17,$0D,$12,$17
-        .byte   $10,$FF,$19,$18,$15,$12,$0C,$0E
-        .byte   $DF,$0D,$0E,$19,$0A,$1B,$1D,$16
-        .byte   $0E,$17,$1D,$1C,$DF,$17,$0E,$0E
-        .byte   $0D,$DF,$0F,$1E,$17,$0D,$12,$17
-        .byte   $10,$FF,$0A,$DF,$19,$15,$0A,$17
-        .byte   $0E,$DF,$11,$0A,$1C,$DF,$0C,$1B
-        .byte   $0A,$1C,$11,$0E,$0D,$FF,$1C,$11
-        .byte   $12,$19,$20,$1B,$0E,$0C,$14,$DF
-        .byte   $1B,$0E,$19,$18,$1B,$1D,$0E,$0D
-        .byte   $FF,$0A,$DF,$1D,$1B,$0A,$12,$17
-        .byte   $DF,$0C,$1B,$0A,$1C,$11,$0E,$0D
-        .byte   $FF,$0A,$DF,$11,$0E,$15,$12,$0C
-        .byte   $18,$19,$1D,$0E,$1B,$DF,$0C,$1B
-        .byte   $0A,$1C,$11,$0E,$0D,$FF,$1E,$17
-        .byte   $0E,$16,$19,$15,$18,$22,$16,$0E
-        .byte   $17,$1D,$DF,$1B,$0A,$1D,$0E,$DF
-        .byte   $12,$1C,$DF,$11,$12,$10,$11,$FF
-        .byte   $22,$18,$1E,$1B,$DF,$0C,$12,$1D
-        .byte   $22,$DF,$11,$0A,$1C,$DF,$10,$18
-        .byte   $17,$0E,$DF,$0B,$1B,$18,$14,$0E
-        .byte   $FF,$0E,$21,$19,$15,$18,$1C,$12
-        .byte   $18,$17,$DF,$0D,$0E,$1D,$0E,$0C
-        .byte   $1D,$0E,$0D,$FF,$0B,$1B,$18,$20
-        .byte   $17,$18,$1E,$1D,$1C,$DF,$DF,$0B
-        .byte   $1E,$12,$15,$0D,$DF,$0A,$17,$18
-        .byte   $1D,$11,$0E,$1B,$DF,$19,$18,$20
-        .byte   $0E,$1B,$DF,$19,$15,$0A,$17,$1D
-        .byte   $FF,$11,$0E,$0A,$1F,$22,$DF,$1D
-        .byte   $1B,$0A,$0F,$0F,$12,$0C,$DF,$1B
-        .byte   $0E,$19,$18,$1B,$1D,$0E,$0D,$FF
-        .byte   $1B,$0E,$19,$18,$1B,$1D,$0E,$0D
-        .byte   $FF,$00,$04,$08,$00,$00,$14,$C0
-        .byte   $00,$00,$44,$0D,$00,$00,$AC,$97
-        .byte   $20,$08,$77,$7A,$00,$00,$E3,$6C
-        .byte   $04,$00,$4D,$5E,$FF,$FF,$FF,$FF
-        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$7F,$FF
+        .byte   $1C,$DF,$17,$0E,$0E,$0D,$DF,$0F
+        .byte   $1E,$17,$0D,$12,$17,$10,$FF,$19
+        .byte   $18,$15,$12,$0C,$0E,$DF,$0D,$0E
+        .byte   $19,$0A,$1B,$1D,$16,$0E,$17,$1D
+        .byte   $1C,$DF,$17,$0E,$0E,$0D,$DF,$0F
+        .byte   $1E,$17,$0D,$12,$17,$10,$FF,$0A
+        .byte   $DF,$19,$15,$0A,$17,$0E,$DF,$11
+        .byte   $0A,$1C,$DF,$0C,$1B,$0A,$1C,$11
+        .byte   $0E,$0D,$FF,$1C,$11,$12,$19,$20
+        .byte   $1B,$0E,$0C,$14,$DF,$1B,$0E,$19
+        .byte   $18,$1B,$1D,$0E,$0D,$FF,$0A,$DF
+        .byte   $1D,$1B,$0A,$12,$17,$DF,$0C,$1B
+        .byte   $0A,$1C,$11,$0E,$0D,$FF,$0A,$DF
+        .byte   $11,$0E,$15,$12,$0C,$18,$19,$1D
+        .byte   $0E,$1B,$DF,$0C,$1B,$0A,$1C,$11
+        .byte   $0E,$0D,$FF,$1E,$17,$0E,$16,$19
+        .byte   $15,$18,$22,$16,$0E,$17,$1D,$DF
+        .byte   $1B,$0A,$1D,$0E,$DF,$12,$1C,$DF
+        .byte   $11,$12,$10,$11,$FF,$22,$18,$1E
+        .byte   $1B,$DF,$0C,$12,$1D,$22,$DF,$11
+        .byte   $0A,$1C,$DF,$10,$18,$17,$0E,$DF
+        .byte   $0B,$1B,$18,$14,$0E,$FF,$0E,$21
+        .byte   $19,$15,$18,$1C,$12,$18,$17,$DF
+        .byte   $0D,$0E,$1D,$0E,$0C,$1D,$0E,$0D
+        .byte   $FF,$0B,$1B,$18,$20,$17,$18,$1E
+        .byte   $1D,$1C,$DF,$DF,$0B,$1E,$12,$15
+        .byte   $0D,$DF,$0A,$17,$18,$1D,$11,$0E
+        .byte   $1B,$DF,$19,$18,$20,$0E,$1B,$DF
+        .byte   $19,$15,$0A,$17,$1D,$FF,$11,$0E
+        .byte   $0A,$1F,$22,$DF,$1D,$1B,$0A,$0F
+        .byte   $0F,$12,$0C,$DF,$1B,$0E,$19,$18
+        .byte   $1B,$1D,$0E,$0D,$FF,$1B,$0E,$19
+        .byte   $18,$1B,$1D,$0E,$0D,$FF,$00,$04
+        .byte   $08,$00,$00,$14,$C0,$00,$00,$44
+        .byte   $0D,$00,$00,$AC,$97,$20,$08,$77
+        .byte   $7A,$00,$00,$E3,$6C,$04,$00,$4D
+        .byte   $5E,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        .byte   $FF,$FF,$FF,$7F,$FF,$FF,$FF,$FF
         .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
-        .byte   $FF,$FF,$FF,$FF,$FF,$FF,$FF,$DF
-        .byte   $FF,$FF,$FF,$FF,$00,$00,$21,$CC
-        .byte   $00,$00,$20,$B4,$00,$20,$2F,$09
-        .byte   $04,$00,$81,$20,$4B,$80,$2A,$76
-        .byte   $98,$50,$27,$E0,$15,$B5,$26,$B1
-        .byte   $BA,$EC,$D2,$49
+        .byte   $FF,$FF,$FF,$FF,$DF,$FF,$FF,$FF
+        .byte   $FF,$00,$00,$21,$CC,$00,$00,$20
+        .byte   $B4,$00,$20,$2F,$09,$04,$00,$81
+        .byte   $20,$4B,$80,$2A,$76,$98,$50,$27
+        .byte   $E0,$15,$B5,$26,$B1,$BA,$EC,$D2
+        .byte   $49

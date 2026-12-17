@@ -101,9 +101,11 @@ reasoning stays visible.
   - **Renames:** `hospital_count`, `school_count`, `hospital_need`,
     `school_need`, `UpdateHospital`, `UpdateSchool`, `PlaceHospitalOrSchool`,
     `park_count`, `forest_count`, `water_count`, `airport_pos`.
-  - **Still Tentative:** `$7D` is a 3×3 building the train disappears
-    into. Presents are 3×3 and one of them is a Train Station, which would
-    fit, but no code ties the two together yet.
+  - **Train Station:** `$7D` is a 3×3 building the train disappears
+    into. Milestone check 26 wants 150 rail tiles, as the guide's Train
+    Station does, and gives banner `$1A`; that banner stores slot type 14,
+    which is placed as tile `$6F`+14 = `$7D`. Check 25 (200 parks) likewise
+    gives tile `$7C`, the Large Park.
 
 - **Bank `$07`, `city_map+2029`:** it is the graph history. `GraphBarHeight`
   runs with PRG RAM bank 0 mapped at `$6000`, so `$67ED` is the same byte
@@ -133,3 +135,26 @@ reasoning stays visible.
   and named in `include/ram.inc`; see [bank0B.md](bank0B.md#memory-used-by-this-thread).
 - **Bank `$03`, `RunYesNoPrompt` store to `$E8AF`:** a store to ROM; listed
   in the wiki under *Store to ROM*.
+- **The last Tentative notes in the source:** each was settled by the code,
+  by FCEUX screenshots, or both, and the comments now say what was found:
+  - **Screens:** the `$` sign, the tool's name ("BullDozeArea"), the city
+    name, the budget screen's "waiting..." hourglass and its red up/down
+    arrows, "Education Fund" as budget row 4, "Assessed Value" on the
+    evaluation screen, the red view box on the Maps screen, the "MAP" box
+    shown while scrolling, and the open menu's icon (ExRAM `$83`/`$82`
+    switch its graphics page, not its palette).
+  - **Code:** the map generator's passes (island, river with a boat
+    channel, lakes, forests, from the tiles each value becomes); the line
+    tools (1 road, 2 power line, 3 rail, from the crossings each makes);
+    the plane's landing and take-off frames; the funding levels; the loan
+    flags; `PostLayerRequest` (from `Nmi`'s thread pick); the row
+    `QueueTileRowDF` blanks (the ticker's own row); the mask sprites;
+    and the explosion's callers (air crash, monster, tornado).
+  - **Advisor messages:** every check queues the message with its own
+    number, and the texts match (stadium, sea port, airport, fire and
+    police department, low fire and police funding).
+- **Untraced code at bank `$03` `$ACD6`:** the message ticker. Only bank
+  `$0F` called it, through a raw address, so the tracer never started there
+  and it sat in the source as bytes. It is now traced as `RunTicker`, with
+  its length table and texts named. The progress tracker counted those
+  bytes as "in source" all along, so it could not have caught this.

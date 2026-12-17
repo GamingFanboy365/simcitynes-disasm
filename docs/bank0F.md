@@ -53,13 +53,21 @@ its own part of the hardware stack.
   two switchable banks and its PRG-RAM write setting. `current_thread`
   says which one is running.
 - **Choosing a thread.** Each frame the NMI handler saves the running
-  thread, picks one, restores it, and returns into it with `RTI`. The main
-  thread is picked when `$0106` is nonzero or any button is held on
-  controller 1. The rest of the decision, which involves `$0105`, `$0108`
-  and `$0113`, isn't worked out yet. So the main thread (input and screen)
-  takes priority, and the second thread gets the rest of the time.
-  **Tentative:** other sources say the second thread runs the city
-  simulation. That fits it starting in bank `$0B`, but hasn't been traced.
+  thread, picks one, restores it, and returns into it with `RTI`:
+  - If `layer_wait_request` (`$0105`) has bit 7 set, the second thread runs
+    until the `sim_busy` bit it names clears; then the bit is dropped and
+    the main thread runs. `PostLayerRequest` (bank `$09`) sets it, so a map
+    screen waits for that map's data.
+  - Otherwise the main thread runs when `main_thread_busy` (`$0106`) is
+    nonzero or any button is held on controller 1.
+  - Otherwise it runs once the map open on screen (`menu_item`, `$0113`)
+    has its bit set in `sim_updated` (`$0108`), and sets `layer_updated`
+    so the screen redraws it.
+  - Otherwise the second thread runs.
+
+  So the main thread (input and screen) takes priority, and the second
+  thread gets the rest of the time. The second thread starts at `SimLoop`
+  in bank `$0B` and runs the city simulation (see [bank0B.md](bank0B.md)).
 
 ## NMI handler (`Nmi`)
 
@@ -75,11 +83,11 @@ its own part of the hardware stack.
   - one step of each update queue (see below)
   - scroll, and the scanline IRQ setup
   - reading the controllers
-  - per-frame work in bank `$05`, called through `$8CC8` and `$8000`
+  - per-frame work in bank `$05`: `UpdateCursorSprite` and `UpdateMovers`
   - the thread switch
   - sound, through `$A003` in bank `$00`
-  - another routine at `$ACD6` in bank `$03`, called when certain
-    conditions are met
+  - the message ticker, `RunTicker` in bank `$03` (see
+    [bank03.md](bank03.md))
   - frame and time counters
 - **Soft reset.** If A+B+Select+Start are all held on controller 1
   (`pad1_held & $F0 = $F0`), the handler jumps to `Reset` (`$E3B2`).

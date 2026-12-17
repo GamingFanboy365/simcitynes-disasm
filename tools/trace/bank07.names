@@ -28,7 +28,7 @@
 815D @can_afford
 815F @cannot_afford
 8163 AffordToolCosts 32 ; Used only by CannotAfford. 16 little-endian costs indexed by tool: 1, 10, 5, 20, 10, 100, 100, 100, 500, 500, 3000, 3000, 5000, 0, 5000, 10000
-8183 ChooseLineTile ; Picks the tile ($CA) for line tool $B7 laid over tile $C7 (crossings $B7-$BC, $E0-$EC by neighbours), adds bulldozing to $34 and charges with SpendFunds; carry set if not allowed. Tentative: roads, rails and power lines
+8183 ChooseLineTile ; Picks the tile ($CA) for line tool $B7 laid over tile $C7 (crossings $B7-$BC, $E0-$EC by neighbours), adds bulldozing to $34 and charges with SpendFunds; carry set if not allowed. Tool 1 is road, 2 power line, 3 rail (each crosses the other two)wer lines
 8194 @check_bulldoze
 81B4 @add_bulldoze_cost
 81BA @spend
@@ -281,7 +281,7 @@
 9386 @have_side
 9392 BudgetCursorY 7 ; Cursor Y for each row ($0584/2)
 9399 BudgetCursorX 2 ; Cursor X for each side ($0584 bit 0)
-939B DrawIdleTimerSprites ; Draws 4 sprites picked by $0597 (BudgetTimerSprites) and one by $0596 bits 4-5. Tentative: shows how long until the idle exit
+939B DrawIdleTimerSprites ; Draws 4 sprites picked by $0597 (BudgetTimerSprites) and one by $0596 bits 4-5. The budget screen shows an hourglass marked "waiting..."; it leaves by itself when budget_idle reaches 7
 93A9 @timer_loop
 93C8 @tick_loop
 93D4 @done
@@ -295,7 +295,7 @@
 94A9 @other_list
 94B4 @done
 94C7 BlinkPalettes 6 ; Attribute (palette) for each 8-frame phase
-94CD DrawCornerSprites ; Draws the 4 corner sprites at $952D at X $0139, Y $0138. Tentative: a frame on the map
+94CD DrawCornerSprites ; Draws the 4 corner sprites at $952D at X $0139, Y $0138. The red box on the Maps screen that marks the area the city view shows
 94E6 DrawMarkerSprites ; Draws the 12-sprite list at $953E at X $0139, Y $0138
 94FC DrawSpriteListCopy ; Same code as DrawSpriteList
 9500 @next_sprite
@@ -314,7 +314,7 @@
 966E DrawFixedSprites ; Copies the 8 sprites in FixedSprites to oam_buffer at $60
 9672 @copy_loop
 9681 FixedSprites 32 ; 8 sprites in a row (tiles $90-$94, $A0-$A2)
-96A1 SetDigitArrowTile ; A = tile: stores it in one of 6 sprites picked by the lowest set bit of $015E (bit 7 picks the second three). Tentative: up/down arrows over editable digits
+96A1 SetDigitArrowTile ; A = tile: stores it in one of 6 sprites picked by the lowest set bit of $015E (bit 7 picks the second three). The red up/down arrows beside the budget values you can change
 96AB @have_base
 96AE @find_bit
 96BB DigitArrowSlots 6 ; oam_buffer offsets of those sprites' tile bytes

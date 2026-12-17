@@ -31,11 +31,6 @@
 .export PopProductHigh, Divide16, Multiply8x8, Multiply16x8, Multiply32x8
 .export Multiply16x16, Unused_FFA2, UnknownWords_FFE0, Vectors
 
-; Addresses in other banks
-Bank05_8000 = $8000
-Bank05_8CC8 = $8CC8
-Bank03_ACD6 = $ACD6
-
 ; Labels other banks may use (they are auto-imported there).
 
 .segment "BANK0F"
@@ -321,13 +316,13 @@ NmiScrollAndThreads:  jsr     UpdateScroll
         cmp     #$01
         beq     @after_movers
         pha
-        jsr     Bank05_8CC8
+        jsr     UpdateCursorSprite
         pla
         bne     @check_movers
         jsr     DrawEventIndicator
 @check_movers:  lda     movers_active
         beq     @after_movers
-        jsr     Bank05_8000
+        jsr     UpdateMovers
 @after_movers:  lda     display_mode
         beq     @maybe_hide_sprites
         lda     movers_active
@@ -422,7 +417,7 @@ NmiScrollAndThreads:  jsr     UpdateScroll
 @flush_ram_queue:  jsr     FlushRamQueue
 ; dec nmi_busy, then NmiTail
 NmiReleaseBusy:  dec     nmi_busy
-; End of every NMI: sound (bank $0A/$00), the second thread's multiplier operands, bank $03 $ACD6 when due, color-cycle index $BE, soft reset, $0524/$0525 counters, frame_done
+; End of every NMI: sound (bank $0A/$00), the second thread's multiplier operands, RunTicker (bank $03), color-cycle index $BE, soft reset, $0524/$0525 counters, frame_done
 NmiTail:  lda     #$FA
         sta     MMC5_PRG_BANK_8000
         lda     #$F0
@@ -447,7 +442,7 @@ NmiTail:  lda     #$FA
         sta     MMC5_PRG_BANK_A000
         lda     #$F7
         sta     MMC5_PRG_BANK_8000
-        jsr     Bank03_ACD6
+        jsr     RunTicker
         lda     bank_A000
         sta     MMC5_PRG_BANK_A000
         lda     bank_8000
