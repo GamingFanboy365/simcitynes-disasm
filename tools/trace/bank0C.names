@@ -213,6 +213,17 @@
 8E81 @no_right_split
 8E89 @check_bottom_split
 8EA0 @no_bottom_split
+8EA9 UnusedQueueBoxTiles ; Nothing refers to it. Queues the 10x4 tiles of UnusedBoxTiles at panel_addr (as UnusedWindowPosition sets it), wrapping at the nametable's right and bottom edges
+8EBB @row_loop
+8ED5 @tile_loop
+8F02 @next_row
+8F29 @done
+8F32 UnusedQueueBoxExram ; Nothing refers to it. Queues ExRAM byte $41 (CHR page 1, palette 1) for the same 10x4 area
+8F43 @row_loop
+8F5D @byte_loop
+8F89 @next_row
+8FB0 @done
+8FB3 UnusedBoxTiles 40 ; 10x4 tiles: a frame ($70-$78) around two rows of 8 ($79-$80, $DC blanks). On CHR page 1, which UnusedQueueBoxExram picks, they form no frame, so the graphics they were drawn for are gone
 8FDB RunMenuWindow ; Moves a hand cursor in the open menu window until A picks an item that closes it (carry set, A = item) or B cancels (carry clear). A on the window's top-left corner drags the window
 8FF3 @start_at_corner
 8FFB @loop

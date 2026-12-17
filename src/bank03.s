@@ -20,15 +20,15 @@
 .export FrameRowAttrs, FrameRowTiles, BannerQueuesBusy, RunTicker
 .export TickerLengths, DrawDate, DateToText, YearToDigits, NextYearDigit
 .export MonthToText, YearDigitPowers, MonthNames, DateDisplayAddress
-.export QueueDateText, RunSaveMenuChoice, SaveCityWithPrompt, SaveCity
-.export AskYesNo, RunYesNoPrompt, DrawYesNoCursor, DrawYesChosen
-.export DrawNoChosen, DrawChosenMarkAtX, LoadCityWithPrompt, AskYesNoLoad
-.export LoadCity, QuitToPowerOff, QuitToTitle, PowerOffScreen
-.export ClearScreenAndExram, DrawPowerOffText, DrawPowerOffSprites
-.export PowerOffAnimSteps, GenerateMap, GenBorderedMap, SetGenTile
-.export ClearCityMap, PickGenStart, GenWalksFromStart, WalkWideBrush
-.export WalkSmallBrush, GenScatterPatches, ScatterWalk, GenBlobs
-.export StepPlotPoint, StepWalkPoint, DirectionDx, DirectionDy
+.export QueueDateText, UnusedQueueExramRow, RunSaveMenuChoice
+.export SaveCityWithPrompt, SaveCity, AskYesNo, RunYesNoPrompt
+.export DrawYesNoCursor, DrawYesChosen, DrawNoChosen, DrawChosenMarkAtX
+.export LoadCityWithPrompt, AskYesNoLoad, LoadCity, QuitToPowerOff
+.export QuitToTitle, PowerOffScreen, ClearScreenAndExram, DrawPowerOffText
+.export DrawPowerOffSprites, PowerOffAnimSteps, GenerateMap, GenBorderedMap
+.export SetGenTile, ClearCityMap, PickGenStart, GenWalksFromStart
+.export WalkWideBrush, WalkSmallBrush, GenScatterPatches, ScatterWalk
+.export GenBlobs, StepPlotPoint, StepWalkPoint, DirectionDx, DirectionDy
 .export StampWideBrush, WideBrushValues, WideBrushDx, WideBrushDy
 .export StampSmallBrush, SmallBrushValues, SmallBrushDx, SmallBrushDy
 .export PlotGenTile, PlotPointInBounds, WalkPointInRange, ShapeScatterEdges
@@ -2036,15 +2036,46 @@ QueueDateText:
 @done:  stx     ppu_queue_write
         rts
 
-        .byte   $A6,$10,$A5,$00,$9D,$00,$04,$E8
-        .byte   $A5,$01,$09,$5C,$9D,$00,$04,$E8
-        .byte   $A5,$02,$9D,$00,$04,$E8,$A9,$02
-        .byte   $9D,$00,$04,$E8,$C6,$02,$D0,$F6
-        .byte   $A5,$03,$F0,$1F,$85,$02,$A9,$00
-        .byte   $85,$03,$A5,$00,$29,$E0,$9D,$00
-        .byte   $04,$E8,$A5,$01,$09,$5C,$9D,$00
-        .byte   $04,$E8,$A5,$02,$9D,$00,$04,$E8
-        .byte   $4C,$22,$AF,$86,$10,$60
+; Nothing refers to it. Queues ExRAM byte $02 (CHR page 2) for tmp2 tiles at tmp0 (+$5C00), then tmp2+1 more from the start of the same row, like the date and funds fields do with tiles
+UnusedQueueExramRow:
+        ldx     ram_queue_write
+        lda     tmp0
+        sta     ram_queue,x
+        inx
+        lda     tmp0+1
+        ora     #$5C
+        sta     ram_queue,x
+        inx
+        lda     tmp2
+        sta     ram_queue,x
+        inx
+@byte_loop:
+        lda     #$02
+        sta     ram_queue,x
+        inx
+        dec     tmp2
+        bne     @byte_loop
+        lda     tmp2+1
+        beq     @done
+        sta     tmp2
+        lda     #$00
+        sta     tmp2+1
+        lda     tmp0
+        and     #$E0
+        sta     ram_queue,x
+        inx
+        lda     tmp0+1
+        ora     #$5C
+        sta     ram_queue,x
+        inx
+        lda     tmp2
+        sta     ram_queue,x
+        inx
+        jmp     @byte_loop
+
+@done:  stx     ram_queue_write
+        rts
+
 ; Far-called by bank $0C with X = menu item: 0 SaveCityWithPrompt, 1 LoadCityWithPrompt, 2 QuitToTitle, 3 QuitToPowerOff (each far-called with PRG RAM bank 0 at $8000)
 RunSaveMenuChoice:
         txa

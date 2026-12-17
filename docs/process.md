@@ -134,6 +134,12 @@ disassembled, and the result is written into the README's tracker.
   the better measure of how much is understood, though a name can still be
   Tentative.
 
+Byte coverage can't tell code that was never traced from real data: both
+are written out as source. `tools/find_untraced.py` looks for that. It decodes
+every run of data bytes as 6502 code and lists the blocks that look like real
+routines; each hit is read by hand before it is traced. Its rules are in the
+script's header.
+
 ## How sure we are: confidence labels
 
 Every claim in `docs/` and `wiki/` carries one of these labels:

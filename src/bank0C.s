@@ -21,7 +21,8 @@
 .export QueueMapColumnOverLeftPanel, DrawToolLabel, Tool0DLabels
 .export ToolLabelAddress, QueueToolLabelTiles, QueueToolLabelExram
 .export ChooseTool0CVariant, OpenTool0CWindow, ChooseTool0BVariant
-.export OpenTool0BWindow, UnusedWindowPosition, RunMenuWindow
+.export OpenTool0BWindow, UnusedWindowPosition, UnusedQueueBoxTiles
+.export UnusedQueueBoxExram, UnusedBoxTiles, RunMenuWindow
 .export SetMenuCursorBounds, MoveMenuCursor, DragWindowOutline
 .export StartWindowDrag, WindowCornerTiles, DropWindow, PickMenuItem
 .export CityClassSongs, MenuToggleBits, MenuItemCounts, MenuItemBoxesLo
@@ -2110,45 +2111,164 @@ UnusedWindowPosition:
         sta     panel_rows_rest
         rts
 
-        .byte   $A5,$7A,$48,$A5,$7B,$48,$A6,$00
-        .byte   $A0,$00,$A5,$7C,$85,$02,$A5,$7D
-        .byte   $85,$03,$A5,$7E,$85,$04,$A5,$7F
-        .byte   $85,$05,$A5,$7A,$9D,$00,$03,$E8
-        .byte   $A5,$7B,$9D,$00,$03,$E8,$A5,$04
-        .byte   $9D,$00,$03,$E8,$B9,$B3,$8F,$9D
-        .byte   $00,$03,$E8,$C8,$C6,$04,$D0,$F4
-        .byte   $A5,$05,$F0,$1D,$85,$04,$A9,$00
-        .byte   $85,$05,$A5,$7A,$29,$E0,$9D,$00
-        .byte   $03,$E8,$A5,$7B,$9D,$00,$03,$E8
-        .byte   $A5,$04,$9D,$00,$03,$E8,$4C,$D5
-        .byte   $8E,$A5,$7A,$18,$69,$20,$85,$7A
-        .byte   $A5,$7B,$69,$00,$85,$7B,$C6,$02
-        .byte   $D0,$A8,$A5,$03,$F0,$12,$85,$02
-        .byte   $A9,$00,$85,$03,$A5,$7A,$29,$1F
-        .byte   $85,$7A,$A9,$20,$85,$7B,$D0,$92
-        .byte   $86,$00,$68,$85,$7B,$68,$85,$7A
-        .byte   $60,$A6,$01,$A5,$7B,$18,$69,$3C
-        .byte   $85,$7B,$A5,$7C,$85,$02,$A5,$7D
-        .byte   $85,$03,$A5,$7E,$85,$04,$A5,$7F
-        .byte   $85,$05,$A5,$7A,$9D,$00,$04,$E8
-        .byte   $A5,$7B,$9D,$00,$04,$E8,$A5,$04
-        .byte   $9D,$00,$04,$E8,$A9,$41,$9D,$00
-        .byte   $04,$E8,$C8,$C6,$04,$D0,$F5,$A5
-        .byte   $05,$F0,$1D,$85,$04,$A9,$00,$85
-        .byte   $05,$A5,$7A,$29,$E0,$9D,$00,$04
-        .byte   $E8,$A5,$7B,$9D,$00,$04,$E8,$A5
-        .byte   $04,$9D,$00,$04,$E8,$4C,$5D,$8F
-        .byte   $A5,$7A,$18,$69,$20,$85,$7A,$A5
-        .byte   $7B,$69,$00,$85,$7B,$C6,$02,$D0
-        .byte   $A9,$A5,$03,$F0,$12,$85,$02,$A9
-        .byte   $00,$85,$03,$A5,$7A,$29,$1F,$85
-        .byte   $7A,$A9,$5C,$85,$7B,$D0,$93,$86
-        .byte   $01,$60,$70,$74,$74,$74,$74,$74
-        .byte   $74,$74,$74,$76,$71,$DC,$79,$7A
-        .byte   $7B,$7C,$DC,$DC,$DC,$77,$72,$DC
-        .byte   $7D,$7E,$79,$7C,$7F,$7B,$80,$77
-        .byte   $73,$75,$75,$75,$75,$75,$75,$75
-        .byte   $75,$78
+; Nothing refers to it. Queues the 10x4 tiles of UnusedBoxTiles at panel_addr (as UnusedWindowPosition sets it), wrapping at the nametable's right and bottom edges
+UnusedQueueBoxTiles:
+        lda     panel_addr
+        pha
+        lda     panel_addr+1
+        pha
+        ldx     tmp0
+        ldy     #$00
+        lda     panel_rows
+        sta     tmp2
+        lda     panel_rows_rest
+        sta     tmp2+1
+@row_loop:
+        lda     panel_cols
+        sta     tmp4
+        lda     panel_cols_rest
+        sta     tmp4+1
+        lda     panel_addr
+        sta     ppu_queue,x
+        inx
+        lda     panel_addr+1
+        sta     ppu_queue,x
+        inx
+        lda     tmp4
+        sta     ppu_queue,x
+        inx
+@tile_loop:
+        lda     UnusedBoxTiles,y
+        sta     ppu_queue,x
+        inx
+        iny
+        dec     tmp4
+        bne     @tile_loop
+        lda     tmp4+1
+        beq     @next_row
+        sta     tmp4
+        lda     #$00
+        sta     tmp4+1
+        lda     panel_addr
+        and     #$E0
+        sta     ppu_queue,x
+        inx
+        lda     panel_addr+1
+        sta     ppu_queue,x
+        inx
+        lda     tmp4
+        sta     ppu_queue,x
+        inx
+        jmp     @tile_loop
+
+@next_row:
+        lda     panel_addr
+        clc
+        adc     #$20
+        sta     panel_addr
+        lda     panel_addr+1
+        adc     #$00
+        sta     panel_addr+1
+        dec     tmp2
+        bne     @row_loop
+        lda     tmp2+1
+        beq     @done
+        sta     tmp2
+        lda     #$00
+        sta     tmp2+1
+        lda     panel_addr
+        and     #$1F
+        sta     panel_addr
+        lda     #$20
+        sta     panel_addr+1
+        bne     @row_loop
+@done:  stx     tmp0
+        pla
+        sta     panel_addr+1
+        pla
+        sta     panel_addr
+        rts
+
+; Nothing refers to it. Queues ExRAM byte $41 (CHR page 1, palette 1) for the same 10x4 area
+UnusedQueueBoxExram:
+        ldx     tmp0+1
+        lda     panel_addr+1
+        clc
+        adc     #$3C
+        sta     panel_addr+1
+        lda     panel_rows
+        sta     tmp2
+        lda     panel_rows_rest
+        sta     tmp2+1
+@row_loop:
+        lda     panel_cols
+        sta     tmp4
+        lda     panel_cols_rest
+        sta     tmp4+1
+        lda     panel_addr
+        sta     ram_queue,x
+        inx
+        lda     panel_addr+1
+        sta     ram_queue,x
+        inx
+        lda     tmp4
+        sta     ram_queue,x
+        inx
+@byte_loop:
+        lda     #$41
+        sta     ram_queue,x
+        inx
+        iny
+        dec     tmp4
+        bne     @byte_loop
+        lda     tmp4+1
+        beq     @next_row
+        sta     tmp4
+        lda     #$00
+        sta     tmp4+1
+        lda     panel_addr
+        and     #$E0
+        sta     ram_queue,x
+        inx
+        lda     panel_addr+1
+        sta     ram_queue,x
+        inx
+        lda     tmp4
+        sta     ram_queue,x
+        inx
+        jmp     @byte_loop
+
+@next_row:
+        lda     panel_addr
+        clc
+        adc     #$20
+        sta     panel_addr
+        lda     panel_addr+1
+        adc     #$00
+        sta     panel_addr+1
+        dec     tmp2
+        bne     @row_loop
+        lda     tmp2+1
+        beq     @done
+        sta     tmp2
+        lda     #$00
+        sta     tmp2+1
+        lda     panel_addr
+        and     #$1F
+        sta     panel_addr
+        lda     #$5C
+        sta     panel_addr+1
+        bne     @row_loop
+@done:  stx     tmp0+1
+        rts
+
+; 10x4 tiles: a frame ($70-$78) around two rows of 8 ($79-$80, $DC blanks). On CHR page 1, which UnusedQueueBoxExram picks, they form no frame, so the graphics they were drawn for are gone
+UnusedBoxTiles:
+        .byte   $70,$74,$74,$74,$74,$74,$74,$74
+        .byte   $74,$76,$71,$DC,$79,$7A,$7B,$7C
+        .byte   $DC,$DC,$DC,$77,$72,$DC,$7D,$7E
+        .byte   $79,$7C,$7F,$7B,$80,$77,$73,$75
+        .byte   $75,$75,$75,$75,$75,$75,$75,$78
 ; Moves a hand cursor in the open menu window until A picks an item that closes it (carry set, A = item) or B cancels (carry clear). A on the window's top-left corner drags the window
 RunMenuWindow:
         lda     #$36

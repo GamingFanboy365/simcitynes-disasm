@@ -84,7 +84,15 @@ disassemble cleanly:
 
 | Address | Size | What it does |
 |---------|------|--------------|
-| `UnusedWindowPosition` (`$8E36`) | 421 bytes | works out a nametable address from the scroll position (`$3D`, `$3E`) for a window 10 tiles wide, like the banner code in bank `$00` |
+| `UnusedWindowPosition` (`$8E36`) | 115 bytes | works out a nametable address from the scroll position (`$3D`, `$3E`) for a window 10 tiles wide and 4 high, like the banner code in bank `$00` |
+| `UnusedQueueBoxTiles` (`$8EA9`) | 137 bytes | queues the 10×4 tiles of `UnusedBoxTiles` there, wrapping at the nametable's edges |
+| `UnusedQueueBoxExram` (`$8F32`) | 129 bytes | queues ExRAM byte `$41` for the same area |
+| `UnusedBoxTiles` (`$8FB3`) | 40 bytes | the box: a frame (tiles `$70`–`$78`) around two rows of eight (`$79`–`$80`, `$DC` blanks) |
+
+The last three were found by `tools/find_untraced.py`: they sat in the source
+as bytes because nothing reaches them. The ExRAM byte picks CHR page 1, where
+these tiles make no frame; on no page do they make a frame with readable
+text. So the box's graphics were moved or dropped before this build.
 | `UnusedCancelMapRedraw` (`$9D0B`) | 5 bytes | `lda #0` / `sta $53` / `rts` |
 | `UnusedSecRts` (`$9D80`) | 2 bytes | `sec` / `rts` |
 

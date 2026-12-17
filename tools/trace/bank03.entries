@@ -17,3 +17,5 @@ BBEA
 A488
 # called by Nmi (the message ticker)
 ACD6
+# unused: nothing refers to it (found by the untraced-code scan)
+AF0C

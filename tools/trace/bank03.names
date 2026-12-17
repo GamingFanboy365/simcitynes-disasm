@@ -190,6 +190,9 @@ AEB5 @no_carry
 AEBA QueueDateText ; Queues the date field from tile_buffer to the PPU, splitting it where the row wraps
 AEDA @tile_loop
 AF09 @done
+AF0C UnusedQueueExramRow ; Nothing refers to it. Queues ExRAM byte $02 (CHR page 2) for tmp2 tiles at tmp0 (+$5C00), then tmp2+1 more from the start of the same row, like the date and funds fields do with tiles
+AF22 @byte_loop
+AF4F @done
 AF52 RunSaveMenuChoice ; Far-called by bank $0C with X = menu item: 0 SaveCityWithPrompt, 1 LoadCityWithPrompt, 2 QuitToTitle, 3 QuitToPowerOff (each far-called with PRG RAM bank 0 at $8000)
 AF72 @not_save
 AF7F @not_load

@@ -158,3 +158,18 @@ reasoning stays visible.
   and it sat in the source as bytes. It is now traced as `RunTicker`, with
   its length table and texts named. The progress tracker counted those
   bytes as "in source" all along, so it could not have caught this.
+- **Search for untraced code:** `tools/find_untraced.py` decodes every run of
+  data bytes as 6502 code and lists blocks that look like real routines
+  (rules in the script's header). Two were code:
+  - bank `$0C` `$8EA9` and `$8F32`: two routines that draw an unused 10×4
+    box, with its 40 tiles at `$8FB3`. Now traced as `UnusedQueueBoxTiles`,
+    `UnusedQueueBoxExram` and `UnusedBoxTiles`.
+  - bank `$03` `$AF0C`: the unused screen code already in the wiki, still
+    written as bytes. Now traced as `UnusedQueueExramRow`.
+
+  The other hits were tables whose bytes happen to decode: a music note
+  stream in bank `$00` (`PatternData`, `$A986`), `Bank04Data` (`$95E1`),
+  a metasprite in bank `$08` (`$8785`), and, before the scan learned bank
+  `$0A`'s second segment, the sound engine counted twice. No `jsr`, `jmp`
+  or far call in traced code targets a label in data. Neither bank `$0C`
+  routine was in the dead-code emulator check; nothing refers to them.
