@@ -870,7 +870,7 @@ ShiftHistory10:
         jsr     WramWriteDisable
         ldx     #$00
         lda     res_pop+1
-        cmp     tile19_count
+        cmp     hospital_count
         bcc     @below_a
         bne     @above_a
         beq     @store_a
@@ -880,10 +880,10 @@ ShiftHistory10:
 @above_a:
         ldx     #$01
 @store_a:
-        stx     tile19_need
+        stx     hospital_need
         ldx     #$00
         lda     res_pop+1
-        cmp     tile1a_count
+        cmp     school_count
         bcc     @below_b
         bne     @above_b
         beq     @store_b
@@ -893,7 +893,7 @@ ShiftHistory10:
 @above_b:
         ldx     #$01
 @store_b:
-        stx     tile1a_need
+        stx     school_need
         rts
 
 ; Once a decade: scrolls the long graph series
@@ -1008,7 +1008,7 @@ YearlyBudget:
         sta     fire_request
         pla
         sta     fire_request+1
-        lda     tile1a_count
+        lda     school_count
         pha
         lda     #$32
         pha
@@ -1375,7 +1375,7 @@ AssessCityValue:
         pha
         lda     #$01
         pha
-        lda     tile19_count
+        lda     hospital_count
         pha
         jsr     Multiply16x8
         pla
@@ -2243,7 +2243,7 @@ MilestonePop70k:
 MilestoneTileB2Count:
         jsr     PresentListFull
         bne     MilestoneNotMet2
-        lda     tile_b2_count
+        lda     park_count
         cmp     #$C8
         bcc     MilestoneNotMet2
         bcs     MilestoneReached

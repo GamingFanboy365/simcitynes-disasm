@@ -282,17 +282,17 @@ StepMover:
         iny
         jmp     StepFineAxis
 
-; If mover 1 heads in direction 1-3 and stands on tile64_pos, starts its sequence ($0146=$88, $0147=$20) and turns it east
+; If mover 1 heads in direction 1-3 and stands on airport_pos, starts its sequence ($0146=$88, $0147=$20) and turns it east
 CheckMover1AtBase:
         lda     mover_dir+1
         beq     @done
         cmp     #$04
         bcs     @done
         lda     mover_pos+2
-        cmp     tile64_pos
+        cmp     airport_pos
         bne     @done
         lda     mover_pos+3
-        cmp     tile64_pos+1
+        cmp     airport_pos+1
         bne     @done
         lda     #$88
         sta     mover1_sequence

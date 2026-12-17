@@ -37,7 +37,7 @@
 81B3 @draw_sprite
 81B9 Mover1SeqFrames 9 ; Frame numbers for mover 1's timed sequence, indexed by the low bits of $0146 (0 = sequence over)
 81C2 StepMover ; Moves mover $0143 one pixel in its direction ($0564+index), both axes, through StepFineAxis
-81DA CheckMover1AtBase ; If mover 1 heads in direction 1-3 and stands on tile64_pos, starts its sequence ($0146=$88, $0147=$20) and turns it east
+81DA CheckMover1AtBase ; If mover 1 heads in direction 1-3 and stands on airport_pos, starts its sequence ($0146=$88, $0147=$20) and turns it east
 8202 @done
 8203 MoverBit0 ; Called by UpdateMovers for bit 0 (the helicopter): on frame_mod8 = 0 turns or steps toward its target, picking a random new one on arrival; then draws
 821A @head_to_target

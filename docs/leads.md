@@ -80,6 +80,31 @@ only partly covered there.
 Leads that have been checked, with what was found. Each is kept here so the
 reasoning stays visible.
 
+- **What several map tiles are:** settled by drawing them with the game's own
+  tiles (`tools/assets/extract.py`) and, for the counters, by the order of
+  the statistics screen.
+  - **Drawings:** `$50` is a "P" building (police station), `$51` an "F"
+    building (fire station), `$62` has an anchor sign (seaport), `$63` an
+    oval field (stadium), `$64` a runway with planes (airport) and `$19` a
+    red cross (hospital). `$B2`/`$B3` are park, `$BD` open water,
+    `$BE`–`$CD` coast and `$CE`–`$DF` forest. `$E2`/`$E3` are rail drawn as
+    a dashed line over water, where the train isn't drawn.
+  - **Statistics screen:** `DrawStatLine` (bank `$09`) draws items 7–`$0E`
+    in consecutive fields, from `$0681`, `$067F`, the stadium, fire, police,
+    airport and seaport counts, then the power plants. The guide lists that
+    column as School, Hospitals, Stadium, Fire Station, Police Station, Air
+    Port, Sea Port, Power Plants. The six counts the drawings already identify
+    line up, so `$0681` counts schools (tile `$1A`) and `$067F` hospitals.
+  - **Area counts:** items `$13`–`$1A` show the four words at `$0698`
+    (park, forest, open land, water), the order the guide gives. Milestone
+    check 25 wants 200 park tiles, as the guide's Large Park present does.
+  - **Renames:** `hospital_count`, `school_count`, `hospital_need`,
+    `school_need`, `UpdateHospital`, `UpdateSchool`, `PlaceHospitalOrSchool`,
+    `park_count`, `forest_count`, `water_count`, `airport_pos`.
+  - **Still Tentative:** `$7D` is a 3×3 building the train disappears
+    into. Presents are 3×3 and one of them is a Train Station, which would
+    fit, but no code ties the two together yet.
+
 - **Bank `$07`, `city_map+2029`:** it is the graph history. `GraphBarHeight`
   runs with PRG RAM bank 0 mapped at `$6000`, so `$67ED` is the same byte
   the simulation sees as `$87ED`. It is now written `graph_history_6000`.

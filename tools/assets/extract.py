@@ -349,14 +349,14 @@ SCHEMATIC = (
     (0x91, 0x9B, (60, 60, 60)),      # road pieces
     (0x9C, 0xA6, (120, 70, 40)),     # rail pieces
     (0xA7, 0xB1, (220, 200, 0)),     # power line pieces
-    (0xB2, 0xB3, (110, 190, 110)),   # tool 4's tiles (Tentative: parks)
+    (0xB2, 0xB3, (110, 190, 110)),   # park (tool 4's tiles)
     (0xB4, 0xB4, (130, 110, 90)),    # rubble
     (0xB5, 0xB5, (90, 150, 255)),    # flood water
     (0xB6, 0xB6, (150, 150, 150)),   # other
     (0xB7, 0xBC, (90, 90, 90)),      # road, rail and wire crossings
-    (0xBD, 0xBD, (30, 70, 180)),     # open water (Tentative)
-    (0xBE, 0xCD, (90, 140, 210)),    # coast tiles a flood can spread from (Tentative)
-    (0xCE, 0xDF, (20, 120, 40)),     # trees (Tentative)
+    (0xBD, 0xBD, (30, 70, 180)),     # open water
+    (0xBE, 0xCD, (90, 140, 210)),    # coast (a flood can spread from these)
+    (0xCE, 0xDF, (20, 120, 40)),     # forest
     (0xE0, 0xE5, (160, 160, 200)),   # road, rail and wire crossings over water
     (0xE6, 0xE6, (255, 60, 0)),      # fire
     (0xE7, 0xEA, (255, 160, 0)),     # explosion

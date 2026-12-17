@@ -9,8 +9,8 @@
 .export SimulateTile, CountFlag4Tile, UpdateFireTile, FireSpreadLoop
 .export CodeReadAsBitMasks, UpdateFloodTile, UpdateRadiationTile
 .export UpdateRoadTile, DecayTransportTile, UpdateRailTile, UpdateZone
-.export UpdateTile19, UpdateTile1A, RevertToEmptyResZone, UpdateTile19Done
-.export UpdateResZone, PlaceTile19Or1A, UpdateComZone, CheckComPair
+.export UpdateHospital, UpdateSchool, RevertToEmptyResZone, UpdateTile19Done
+.export UpdateResZone, PlaceHospitalOrSchool, UpdateComZone, CheckComPair
 .export CheckResPair, ZonePairDX, ZonePairDY, ComPairTile, ResPairTile
 .export UpdateIndZone, UpdateSpecialZone, AddPoliceCover
 .export SpecialZoneNotPolice, AddFireCover, SpecialZoneNotFire, IncZoneCount
@@ -238,13 +238,13 @@ ScanWholeMap:
         bcs     @mover0_busy
         ora     #$01
         sta     movers_active
-        ldy     tile64_pos
+        ldy     airport_pos
         iny
         iny
         sty     mover_pos
         iny
         sty     mover_target
-        ldy     tile64_pos+1
+        ldy     airport_pos+1
         iny
         iny
         sty     mover_pos+1
@@ -263,12 +263,12 @@ ScanWholeMap:
         sta     mover1_sequence
         lda     #$20
         sta     mover1_seq_timer
-        lda     tile64_pos
+        lda     airport_pos
         sta     mover_target+2
         clc
         adc     #$03
         sta     mover_pos+2
-        ldy     tile64_pos+1
+        ldy     airport_pos+1
         sty     mover_pos+3
         iny
         iny
@@ -420,31 +420,31 @@ SimulateTile:  ldy     sim_cursor_tile
         sty     tile_anim_pending
 @exit:  rts
 
-; TileFlags bit 2 tiles: counts $B2-$B3 in $0698, $BD-$CD in $069E, $CE-$DF in $069A. Tentative: parks, water and trees
+; TileFlags bit 2 tiles: counts park ($B2-$B3) in park_count, water and coast ($BD-$CD) in water_count, forest ($CE-$DF) in forest_count
 CountFlag4Tile:  lda     sim_cursor_tile
         cmp     #$B2
         bcc     @done
         cmp     #$B4
         bcs     @not_b2_b3
-        inc     tile_b2_count
+        inc     park_count
         bne     @counted_b2
-        inc     tile_b2_count+1
+        inc     park_count+1
 @counted_b2:  rts
 
 @not_b2_b3:  cmp     #$BD
         bcc     @done
         cmp     #$CE
         bcs     @not_bd_cd
-        inc     tile_bd_cd_count
+        inc     water_count
         bne     @counted_bd
-        inc     tile_bd_cd_count+1
+        inc     water_count+1
 @counted_bd:  rts
 
 @not_bd_cd:  cmp     #$E0
         bcs     @done
-        inc     tile_ce_df_count
+        inc     forest_count
         bne     @done
-        inc     tile_ce_df_count+1
+        inc     forest_count+1
 @done:  rts
 
 ; Tile $E6: 1 in 16 burns out to $B4, else may set burnable neighbours (TileFlags bit 6) on fire
@@ -633,13 +633,13 @@ UpdateZone:  jsr     GetPowerBit
         bne     @not_tile_19
         ldx     #$04
         jsr     IncZoneStateCount
-        jmp     UpdateTile19
+        jmp     UpdateHospital
 
 @not_tile_19:  cmp     #$1A
         bne     @residential
         ldx     #$04
         jsr     IncZoneStateCount
-        jmp     UpdateTile1A
+        jmp     UpdateSchool
 
 @residential:  jmp     UpdateResZone
 
@@ -649,30 +649,30 @@ UpdateZone:  jsr     GetPowerBit
 
 @industrial:  jmp     UpdateIndZone
 
-; Counts tile $19 in $067F; while $06A8 is negative, 1 in 21 turns it back into an empty zone ($00)
-UpdateTile19:  inc     tile19_count
+; Hospital (tile $19): counts it in hospital_count; while hospital_need is negative, 1 in 21 turns it back into an empty zone ($00)
+UpdateHospital:  inc     hospital_count
         bne     @counted
-        inc     tile19_count+1
-@counted:  lda     tile19_need
+        inc     hospital_count+1
+@counted:  lda     hospital_need
         bpl     UpdateTile19Done
         lda     #$15
         jsr     RandomBelow
         bne     UpdateTile19Done
         beq     RevertToEmptyResZone
-; Same as UpdateTile19 for tile $1A, using $0681 and $06A9
-UpdateTile1A:  inc     tile1a_count
+; School (tile $1A): same as UpdateHospital, with school_count and school_need
+UpdateSchool:  inc     school_count
         bne     @counted
-        inc     tile1a_count+1
-@counted:  lda     tile1a_need
+        inc     school_count+1
+@counted:  lda     school_need
         bpl     UpdateTile19Done
         lda     #$15
         jsr     RandomBelow
         bne     UpdateTile19Done
-; Shared tail of UpdateTile19/UpdateTile1A: sets the tile to $00 (empty residential zone)
+; Shared tail of UpdateHospital/UpdateSchool: sets the tile to $00 (empty residential zone)
 RevertToEmptyResZone:  lda     #$00
         jmp     SetMapTile
 
-; Shared RTS of UpdateTile19 and UpdateTile1A
+; Shared RTS of UpdateHospital and UpdateSchool
 UpdateTile19Done:  rts
 
 ; Zone tiles $00-$18: adds its population, checks a trip, then grows or shrinks it from demand ($05F3) and land value
@@ -738,7 +738,7 @@ UpdateResZone:  ldx     #$00
         lda     sim_tmp+3
         and     #$03
         bne     @grow
-        jmp     PlaceTile19Or1A
+        jmp     PlaceHospitalOrSchool
 
 @grow:  jsr     GetLandClass
         jmp     GrowResZone
@@ -754,25 +754,25 @@ UpdateResZone:  ldx     #$00
 
 @done:  rts
 
-; Turns the zone into tile $19 or $1A when $06A8 or $06A9 is positive, then clears that value
-PlaceTile19Or1A:  jsr     NextRandom
+; Turns the zone into a hospital ($19) or school ($1A) when hospital_need or school_need is positive, then clears that value
+PlaceHospitalOrSchool:  jsr     NextRandom
         bpl     @try_1a
-        lda     tile19_need
+        lda     hospital_need
         bmi     @done
         beq     @done
         lda     #$19
         jsr     SetMapTile
         lda     #$00
-        sta     tile19_need
+        sta     hospital_need
         rts
 
-@try_1a:  lda     tile1a_need
+@try_1a:  lda     school_need
         bmi     @done
         beq     @done
         lda     #$1A
         jsr     SetMapTile
         lda     #$00
-        sta     tile1a_need
+        sta     school_need
 @done:  rts
 
 ; Zone tiles $20-$38: like UpdateResZone, using demand $05F4
@@ -1061,9 +1061,9 @@ SpecialZoneNotFire:  cmp     #$76
         bmi     @airport_counted
         inc     airport_count
 @airport_counted:  lda     map_x
-        sta     tile64_pos
+        sta     airport_pos
         lda     map_y
-        sta     tile64_pos+1
+        sta     airport_pos+1
         rts
 
 @not_airport:  cmp     #$62

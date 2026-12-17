@@ -238,7 +238,7 @@ mover_index        = $0143        ; Mover being updated (0-5)
 mover5_step        = $0145        ; Step 0-26 of mover 5's frame cycle (Mover5Frames)
 mover1_sequence    = $0146        ; Bit 7: mover 1 is in its timed sequence (Mover1RunSequence); low bits count the steps down (4 from ScanWholeMap, 8 from CheckMover1AtBase). Tentative: plane take-off and landing
 mover1_seq_timer   = $0147        ; Frames until mover 1's sequence moves to its next step (reloaded with $20)
-tile64_pos         = $0148        ; 2 bytes, Map X,Y of the last tile $64 (a 4x4 block) the map scan found (bank $0B); movers 0 and 1 start near it. Tentative: the airport
+airport_pos        = $0148        ; 2 bytes, Map X,Y of the last airport (tile $64, a 4x4 runway with planes) the map scan found (bank $0B); movers 0 and 1, the helicopter and plane, start near it
 mover4_frame_timer = $014A        ; Mover-4 steps left on the current animation frame (from the duration script)
 mover4_script_pos  = $014B        ; Index into mover 4's duration/frame scripts; $20 = the turning pose, while it stands still
 mover4_axis        = $014C        ; Bit 7: mover 4 started (StartMover4 ran); bit 0: axis it walks on, 0 X, 1 Y
@@ -324,7 +324,7 @@ mover_target       = $0558        ; 12 bytes, Target tile X,Y of each mover 0-5
 mover_dir          = $0564        ; 4 bytes, Direction 0-7 (N clockwise) of movers 0-3; StepMover moves that way, it picks the frame. Movers 4/5 use their own state
 mover_goal_dir     = $0568        ; 4 bytes, Direction TurnMoverTowardGoal turns mover_dir toward, per mover 0-3
 mover_turn_step    = $056C        ; 4 bytes, +1/-1 added to mover_dir each step until it equals mover_goal_dir, then 0 (not turning); from TurnStepTable or Mover3CurveDir
-mover3_hidden      = $0571        ; Nonzero: mover 3 is not drawn and keeps its axis off track: 1/2 after tile $7D (or a block whose corner is $7D), 3 on tiles $E2/$E3. Tentative: tunnels
+mover3_hidden      = $0571        ; Nonzero: mover 3 (the train) is not drawn and keeps its axis off track: 1/2 after tile $7D (or a block whose corner is $7D), 3 on rail over water ($E2/$E3, drawn as a dashed line). Tentative: $7D, a 3x3 building, is the Train Station present
 mover3_pick_count  = $0572        ; Bumped at each junction/crossing tile; its low bits pick between turning and going straight
 gen_x              = $0573        ; GenerateMap: X of the start point / loop cell
 gen_y              = $0574        ; GenerateMap: Y of the start point / loop cell
@@ -426,14 +426,14 @@ res_zones          = $0677        ; 2 bytes, Zone counts from the scan; $0675 ho
 com_zones          = $0679        ; 2 bytes
 ind_zones          = $067B        ; 2 bytes
 problem6_count     = $067D        ; Cleared by ClearScanTotals but never incremented, so always 0; AssessCityValue adds it to police_count, Problem6Value returns 5 x it
-tile19_count       = $067F        ; 2 bytes, Tiles $19 found by the scan (UpdateTile19); ShiftHistory10 compares it with res_pop's high byte; AssessCityValue weight 400
-tile1a_count       = $0681        ; 2 bytes, Tiles $1A found by the scan (UpdateTile1A); compared with res_pop's high byte; YearlyBudget makes budget row 4's request $0654 = 50 x it
-police_count       = $0683        ; Tiles $50. Tentative
-fire_station_count = $0684        ; Tiles $51. Tentative
-stadium_count      = $0685        ; Tiles $63. Tentative
+hospital_count     = $067F        ; 2 bytes, Hospitals (tile $19, drawn with a red cross) found by the scan (UpdateHospital); ShiftHistory10 compares it with res_pop's high byte; AssessCityValue weight 400; the stats screen's Hospitals line
+school_count       = $0681        ; 2 bytes, Schools (tile $1A) found by the scan (UpdateSchool); compared with res_pop's high byte; YearlyBudget makes budget row 4's request $0654 = 50 x it; the stats screen's School line, just above Hospitals
+police_count       = $0683        ; Police stations (tile $50, a "P" building); the stats screen's Police Station line
+fire_station_count = $0684        ; Fire stations (tile $51, an "F" building); the stats screen's Fire Station line
+stadium_count      = $0685        ; Stadiums (tile $63, an oval field); the stats screen's Stadium line
 coal_plant_count   = $0686        ; Tiles $60
 nuclear_plant_count = $0687        ; Tiles $61 (the meltdown looks for this tile)
-seaport_count      = $0688        ; Tiles $62. Tentative
+seaport_count      = $0688        ; Seaports (tile $62, an anchor sign); the stats screen's Sea Port line
 airport_count      = $0689        ; Tiles $64
 road_count         = $068A        ; 2 bytes
 rail_count         = $068C        ; 2 bytes
@@ -442,17 +442,17 @@ built_zones        = $0690        ; 2 bytes, Zone tiles counted with a building 
 empty_zones        = $0692        ; 2 bytes, Empty zone tiles ($00, $20, $40) counted by IncZoneStateCount X=2; stat entry 4
 other_zones        = $0694        ; 2 bytes, Tiles $50 and up, $19 and $1A counted by IncZoneStateCount X=4 (special buildings); stat entry 5
 zone_total         = $0696        ; 2 bytes, built_zones + empty_zones + other_zones, summed by ScanWholeMap; bank $09 shows stat entries 0-5 as percentages of it
-tile_b2_count      = $0698        ; 2 bytes, Tiles $B2-$B3 counted by CountFlag4Tile (bank $0B), milestone check 25 wants 200; first of the four count words $0698-$069F that DrawStatLine reads by index (stats $13-$1A). Tentative: parks
-tile_ce_df_count   = $069A        ; 2 bytes, Map tiles $CE-$DF counted by CountFlag4Tile; bank $09 shows it /8 and as a percentage of the map. Tentative: one of parks, water or trees
-bare_land_count    = $069C        ; 2 bytes, Map tiles $90 counted by SimulateTile; bank $09 shows it /8 and as a percentage. Tentative: bare land ($90 is the tile ClearWram fills the map with)
-tile_bd_cd_count   = $069E        ; 2 bytes, Map tiles $BD-$CD counted by CountFlag4Tile; bank $09 shows it /8 and as a percentage. Tentative: one of parks, water or trees
+park_count         = $0698        ; 2 bytes, Park tiles $B2-$B3 counted by CountFlag4Tile (bank $0B); milestone check 25 wants 200 (the Large Park present); first of the four count words $0698-$069F that DrawStatLine reads by index (stats $13-$1A: park, forest, open land, water)
+forest_count       = $069A        ; 2 bytes, Forest tiles $CE-$DF counted by CountFlag4Tile; the stats screen shows it /8 and as a percentage of the map
+bare_land_count    = $069C        ; 2 bytes, Bare land (tile $90, which ClearWram fills the map with) counted by SimulateTile; the stats screen's open land, /8 and as a percentage
+water_count        = $069E        ; 2 bytes, Water and coast tiles $BD-$CD counted by CountFlag4Tile; the stats screen's water area, /8 and as a percentage
 tile_anim_pending  = $06A0        ; Nonzero while explosion tiles $E7-$EA remain (AdvanceTileAnimation loops on it)
 sim_cursor_tile    = $06A3        ; Tile at the cursor, after SnapToBuildingCorner
 cursor_snapped     = $06A4        ; 1 if SnapToBuildingCorner moved the cursor to a building corner
 zone_powered       = $06A5
 powered_zones      = $06A6        ; 2 bytes
-tile19_need        = $06A8        ; ShiftHistory10: res_pop high byte vs the tile $19 count ($067F): 1 = one more wanted, 0 = even, $FF = too many. PlaceTile19Or1A adds one and clears it; UpdateTile19 removes them 1 in 21 while negative
-tile1a_need        = $06A9        ; Same as tile19_need for tile $1A, compared with the count at $0681 (UpdateTile1A, PlaceTile19Or1A)
+hospital_need      = $06A8        ; ShiftHistory10: res_pop high byte vs hospital_count: 1 = one more wanted, 0 = even, $FF = too many. PlaceHospitalOrSchool adds one and clears it; UpdateHospital removes them 1 in 21 while negative
+school_need        = $06A9        ; Same as hospital_need for schools (tile $1A, school_count; UpdateSchool, PlaceHospitalOrSchool)
 res_pop_div8       = $06AA        ; 2 bytes, res_pop / 8 (UpdateDemand)
 com_ind_pop        = $06AC        ; 2 bytes, com_pop + ind_pop (UpdateDemand)
 stadium_wanted     = $06AE        ; 1 when advisor check 6 finds res_pop >= 500 and no stadium; stops residential demand rising (AdjustDemand reads $06AE,x, X = 0-2); x85% score

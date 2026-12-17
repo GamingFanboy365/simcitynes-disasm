@@ -2327,9 +2327,9 @@ DrawStatLine:
         sbc     #$13
         and     #$FE
         tax
-        lda     tile_b2_count,x
+        lda     park_count,x
         sta     tmp0
-        lda     tile_b2_count+1,x
+        lda     park_count+1,x
         sta     tmp0+1
         lda     screen_item
         lsr     a
