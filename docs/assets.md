@@ -66,8 +66,26 @@ each of them chooses: the city view uses background set `$0E` in winter,
 
 NES colour numbers are turned into RGB by `nespal.py`, which generates the
 64 colours from the NTSC signal the console outputs, following the method on
-the NESdev wiki's NTSC video page. No palette table from another project is
-used. `nes_master_palette.png` and `.pal` (192 bytes of RGB) show the result.
+the NESdev wiki's NTSC video page: the signal levels, the 12-phase square
+wave for each hue, and the YUV decoding. No palette table from another
+project is used. `nes_master_palette.png` and `.pal` (192 bytes of RGB) show
+the result.
+
+The PPU holds each of the 12 levels of a colour's wave for a whole sample
+period, so `nespal.py` demodulates the wave over each period. An earlier
+version read it at 12 single points instead. That turned every hue by half a
+sample (15 degrees) towards green, so `$28`, the land in the city's winter
+palette, came out chartreuse (166,211,0) instead of yellow. Now each hue
+matches the name the wiki's PPU palettes page gives it: `$x2` blue, `$x6`
+red, `$x7` orange, `$x8` yellow or olive, `$x9` chartreuse, and so on. Two
+effects are still not modelled: the emphasis bits, which the game never sets,
+and the PPU's differential phase distortion. That is a slight extra hue turn
+for brighter rows, which the wiki gives only as an estimate.
+
+Emulators each choose their own palette, so colours differ from any one of
+them. FCEUX's default palette, for example, draws `$28` warmer than this, as
+orange-yellow (243,190,60) where we draw (200,192,0), and its greys a little
+lighter.
 
 ## Metasprites
 
@@ -212,8 +230,8 @@ buildings depend on the simulation, which a starting map hasn't run, so these
 two leave them out. The stadium (`$63`) is also drawn still, because it moves
 only while residential demand is not negative. Compared with an FCEUX
 screenshot of San Francisco at the start of the scenario, the tiles are the
-same; the land looks greener here only because our generated master palette
-draws colour `$28` greener than FCEUX's.
+same. The colours differ slightly, because FCEUX uses its own palette (see
+[Palettes](#palettes)).
 
 ### A city from a RAM dump
 
